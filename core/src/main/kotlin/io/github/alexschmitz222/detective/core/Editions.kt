@@ -41,4 +41,12 @@ object Editions {
     )
 
     fun of(key: String): Edition? = builtIn.firstOrNull { it.key == key }
+
+    private val tints = mapOf(
+        "person.gloria" to Tint.RED, "person.gatow" to Tint.YELLOW, "person.weiss" to Tint.WHITE, "person.orchidee" to Tint.PINK,
+        "person.gruen" to Tint.GREEN, "person.porz" to Tint.BLUE, "person.bloom" to Tint.PURPLE,
+    )
+
+    /** The same in all editions, so it follows from the key and is not stored. Null for weapons and rooms. */
+    fun tint(card: Card): Tint? = tints[card.key]
 }

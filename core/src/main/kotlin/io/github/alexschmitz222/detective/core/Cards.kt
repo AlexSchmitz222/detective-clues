@@ -13,5 +13,8 @@ enum class Category(val id: String) {
 /** [key] is stored and unique within a game. [name] is what is printed on the card, so it does not follow the language of the app. */
 data class Card(val key: String, val category: Category, val name: String, val symbol: String? = null)
 
+/** The colour of a person and of the piece on the board. */
+enum class Tint { RED, YELLOW, WHITE, GREEN, BLUE, PURPLE, PINK }
+
 /** The cards of one published version of the board game. [key] is stored; the app has a text for it. */
 data class Edition(val key: String, val cards: List<Card>)

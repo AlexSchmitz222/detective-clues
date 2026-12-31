@@ -3,6 +3,7 @@ package io.github.alexschmitz222.detective
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,11 +22,13 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,9 +40,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.alexschmitz222.detective.core.Card
+import io.github.alexschmitz222.detective.core.Editions
+import io.github.alexschmitz222.detective.core.Tint
 
 /** A Material Design Icon from `res/drawable`. */
 @Composable
@@ -127,4 +134,20 @@ fun rowColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
 @Composable
 fun FilledRow(action: Modifier, content: @Composable (Modifier) -> Unit) {
     Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer)) { content(action) }
+}
+
+/** The colour of a person, only beside the name: nothing depends on seeing it. */
+@Composable
+fun PersonDot(tint: Tint) = Box(
+    Modifier.size(TintDot).clip(CircleShape).background(tint.color()).border(Spacing.hair, MaterialTheme.colorScheme.outline, CircleShape),
+)
+
+/** The [name] of a card, or of several of which [card] is the first, behind the colour if it is a person. */
+@Composable
+fun CardName(card: Card, modifier: Modifier = Modifier, name: String = card.name, style: TextStyle = LocalTextStyle.current) {
+    val tint = Editions.tint(card)
+    Row(modifier, Arrangement.spacedBy(Spacing.tiny), Alignment.CenterVertically) {
+        if (tint != null) PersonDot(tint)
+        Text(name, style = style)
+    }
 }

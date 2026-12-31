@@ -12,11 +12,15 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 ## Features
 
 - **Table** of all cards with a column for the solution and for each player by name: tap a field for no, yes or maybe.
-  Your own cards are filled in, and so is what each suspicion shows: who had nothing, and the card you saw.
+  A tick crosses out the rest of the row. Your own cards are filled in, and so is what each suspicion shows: who had nothing,
+  and the card you saw.
+- **Colours**: every person has a dot in the colour of the piece on the board.
 - **Suspicions** in five or six taps: the three cards, who shows one, and which card it was if you saw it. Who asks is suggested,
   and the entry saves itself with the last choice. Wrong accusations too.
 - **Cards you showed**: an eye in the table tells who has already seen which of your cards, and you are reminded when the
   same player asks again.
+- **Combining**, if you switch it on: the app works out what must be true, from who passed, who showed a card, wrong accusations
+  and the number of cards in each hand. It never guesses. A tap on such a field tells why, and contradictions are pointed out.
 - **History** of the game; every entry can be changed or deleted.
 - **Hidden mode**: one tap covers your notes, the next one shows them again.
 - Three German editions (classic, 2015, 2023), two to six players, any number of games.
@@ -25,6 +29,18 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 The app needs no permissions and never goes online. Games stay on the phone; Android's cloud backup leaves them out.
 
 The card names of the 2023 edition are partly assumed: please report what differs from your cards.
+
+## Signs in the table
+
+| Sign | Beside a player | In the column "Solution" |
+|---|---|---|
+| Tick | has the card | is the solution |
+| Cross | does not have the card | is not the solution |
+| Question mark | may have it; only a note | may be the solution; only a note |
+| Eye | has seen this card of mine | all have seen this card of mine |
+| Tick or cross in a circle | worked out by the app | worked out by the app |
+
+A tick never means "seen": what was shown to you is in the history. The app explains the signs under "Help" too.
 
 ## Install
 

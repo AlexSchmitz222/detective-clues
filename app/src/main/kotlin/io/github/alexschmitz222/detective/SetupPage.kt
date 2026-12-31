@@ -233,17 +233,23 @@ private fun CardChoice(cards: List<Card>, chosen: List<String>, onChange: (List<
     for (category in Category.entries) Column(Modifier.fillMaxWidth()) {
         Text(stringResource(categoryName(category)), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            for (card in cards.filter { it.category == category }) PickChip(card.name, card.key in chosen) {
+            for (card in cards.filter { it.category == category }) CardChip(card, card.key in chosen) {
                 onChange(if (card.key in chosen) chosen - card.key else chosen + card.key)
             }
         }
     }
 }
 
+@Composable
+fun PickChip(text: String, selected: Boolean, onClick: () -> Unit) = PickChip(selected, onClick) { Text(text) }
+
+@Composable
+fun CardChip(card: Card, selected: Boolean, onClick: () -> Unit) = PickChip(selected, onClick) { CardName(card) }
+
 /** A chip that shows with a tick, not only with its colour, that it is [selected]. */
 @Composable
-fun PickChip(text: String, selected: Boolean, onClick: () -> Unit) = FilterChip(
-    selected, onClick, { Text(text) },
+private fun PickChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) = FilterChip(
+    selected, onClick, label,
     leadingIcon = if (selected) { { SymbolIcon(R.drawable.ic_check_bold, null, size = SmallIcon) } } else null,
 )
 

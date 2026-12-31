@@ -114,8 +114,19 @@ fun Game.noted(): Map<Cell, String> {
     return none + has
 }
 
-/** Every field that needs no mark of mine: [fixed] and [noted]. */
-fun Game.certain(): Map<Cell, String> = noted() + fixed()
+/**
+ * The rest of the row beside a tick of mine: a card is only in one place. My other ticks and crosses in the row stay as they
+ * are, so that a contradiction can be seen and corrected. [known]: a mark under such a field is not on the screen.
+ */
+private fun Game.besideTicks(known: Set<Cell>): Map<Cell, String> = buildMap {
+    for ((ticked, mark) in marks) if (mark == Marks.YES && ticked !in known) for (owner in listOf(SOLUTION) + players.map { it.id }) {
+        val cell = Cell(ticked.card, owner)
+        if (marks[cell] != Marks.YES && marks[cell] != Marks.NO) put(cell, Marks.NO)
+    }
+}
+
+/** Every field that needs no mark of mine: [fixed], [noted], and the crosses beside my own ticks. */
+fun Game.certain(): Map<Cell, String> = (noted() + fixed()).let { known -> besideTicks(known.keys) + known }
 
 /** Which of my cards I showed to whom because of a suspicion. */
 fun Game.seenInEntries(): Set<Cell> =
@@ -123,6 +134,9 @@ fun Game.seenInEntries(): Set<Cell> =
 
 /** Which of my cards another player knows. To show the same one again tells nothing new. */
 fun Game.seen(): Set<Cell> = shownCards + seenInEntries()
+
+/** Which of my cards all others know: nobody takes them for the solution any more. */
+fun Game.seenByAll(): Set<String> = seen().let { seen -> myCards.filter { card -> answering(me).all { Cell(card, it) in seen } }.toSet() }
 
 /** Notes that the player of [cell] saw this card of mine, or takes the note back. */
 fun Game.toggleSeen(cell: Cell): Game = copy(shownCards = if (cell in shownCards) shownCards - cell else shownCards + cell)
@@ -146,18 +160,47 @@ fun Game.restore(entry: Entry, index: Int): Game {
 
 fun Game.mark(cell: Cell, mark: String?): Game = copy(marks = if (mark == null) marks - cell else marks + (cell to mark))
 
-/** Other cards in my hand or on the table: what I had marked in fields that are certain now would only be in the way. */
+/**
+ * Other cards in my hand or on the table: what I had marked in fields that are certain now would only be in the way. With
+ * another number of cards it is open again who has how many.
+ */
 fun Game.withCards(mine: Set<String>, open: Set<String>): Game {
-    val changed = copy(myCards = mine, openCards = open)
+    val sameNumber = mine.size == myCards.size && open.size == openCards.size
+    val changed = copy(myCards = mine, openCards = open, handSizes = if (sameNumber) handSizes else emptyMap())
     return changed.copy(marks = changed.marks - changed.fixed().keys, shownCards = shownCards.filter { it.card in mine }.toSet())
 }
 
-/** What can be wrong with the cards somebody says to have. */
+/**
+ * How many cards this player has; null if that cannot be told. If the cards cannot be dealt evenly and nobody said who got
+ * one more, both numbers are possible. An unusual number in my own hand says that the cards were dealt in another way.
+ */
+fun Game.handSize(player: Int): IntRange? {
+    handSizes[player]?.let { return it..it }
+    if (player == me) return myCards.size..myCards.size
+    return Deal.usual(cards.size, openCards.size, players.size).takeIf { myCards.size in it }
+}
+
+/** How the cards are dealt, and what can be wrong with the ones somebody says to have. */
 object Deal {
+    private fun dealt(cards: Int, open: Int) = (cards - Category.entries.size - open).coerceAtLeast(0)
+
     /** How many cards each player gets if they are dealt as evenly as possible. */
-    fun usual(cards: Int, open: Int, players: Int): IntRange {
-        val dealt = (cards - Category.entries.size - open).coerceAtLeast(0)
-        return dealt / players..(dealt + players - 1) / players
+    fun usual(cards: Int, open: Int, players: Int): IntRange = dealt(cards, open).let { it / players..(it + players - 1) / players }
+
+    /** How many of the others have one card more, if I have [mine]; 0 if there is nothing to ask. */
+    fun othersWithMore(cards: Int, open: Int, players: Int, mine: Int): Int {
+        val usual = usual(cards, open, players)
+        if (usual.first == usual.last || mine !in usual) return 0
+        return dealt(cards, open) % players - if (mine == usual.last) 1 else 0
+    }
+
+    /** The number of cards of each of the [players], if [more] names all others who have one more; else empty. */
+    fun sizes(cards: Int, open: Int, players: List<Int>, me: Int, mine: Int, more: Set<Int>): Map<Int, Int> {
+        val others = more - me
+        val asked = othersWithMore(cards, open, players.size, mine)
+        if (asked == 0 || others.size != asked) return emptyMap()
+        val least = usual(cards, open, players.size).first
+        return players.associateWith { if (it == me) mine else if (it in others) least + 1 else least }
     }
 
     /** The kinds of which all cards are [known], although one of them must be the solution. */

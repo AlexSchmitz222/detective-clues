@@ -133,6 +133,72 @@ class GameTest {
         assertEquals(0..0, Deal.usual(3, 5, 2))
     }
 
+    @Test fun `a tick crosses out the rest of the row`() {
+        val game = sample(3, mine = setOf("weapon.rope")).mark(Cell("room.study", 2), Marks.YES).mark(Cell("room.study", 3), Marks.MAYBE)
+        val certain = game.certain()
+        assertEquals(Marks.NO, certain[Cell("room.study", SOLUTION)])
+        assertEquals(Marks.NO, certain[Cell("room.study", 3)])
+        // The tick itself is mine to change, and so is another tick or cross in the row.
+        assertNull(certain[Cell("room.study", 2)])
+        assertNull(game.mark(Cell("room.study", 3), Marks.YES).certain()[Cell("room.study", 3)])
+        assertNull(game.mark(Cell("room.study", SOLUTION), Marks.NO).certain()[Cell("room.study", SOLUTION)])
+        // Without the tick all of it is open again.
+        assertNull(game.mark(Cell("room.study", 2), null).certain()[Cell("room.study", SOLUTION)])
+    }
+
+    @Test fun `a tick that is covered crosses nothing out`() {
+        // Clara passed, so the tick beside her name is not on the screen any more.
+        val game = sample(3, mine = setOf("weapon.rope")).mark(Cell("room.study", 3), Marks.YES)
+            .put(Suspicion(1, 2, listOf("person.bloom", "weapon.dagger", "room.study"), null, null))
+        assertEquals(Marks.NO, game.certain()[Cell("room.study", 3)])
+        assertNull(game.certain()[Cell("room.study", SOLUTION)])
+    }
+
+    @Test fun `every person has a colour of its own`() {
+        for (edition in Editions.builtIn) {
+            val (persons, others) = edition.cards.partition { it.category == Category.PERSON }
+            assertEquals(persons.size, persons.mapNotNull(Editions::tint).toSet().size, edition.key)
+            assertTrue(others.all { Editions.tint(it) == null })
+        }
+    }
+
+    @Test fun `a card that all others have seen`() {
+        val game = sample(3, me = 1, mine = setOf("weapon.rope", "room.hall")).toggleSeen(Cell("weapon.rope", 2))
+        assertEquals(emptySet(), game.seenByAll())
+        // It counts the same whether it was noted by hand or follows from an entry.
+        val shown = game.put(Suspicion(1, 3, listOf("person.bloom", "weapon.rope", "room.study"), shower = 1, shown = "weapon.rope"))
+        assertEquals(setOf("weapon.rope"), shown.seenByAll())
+        assertEquals(emptySet(), shown.toggleSeen(Cell("weapon.rope", 2)).seenByAll())
+    }
+
+    @Test fun `who has one card more`() {
+        // 18 cards for 4 players: two of them have 5.
+        assertEquals(2, Deal.othersWithMore(21, 0, 4, mine = 4))
+        assertEquals(1, Deal.othersWithMore(21, 0, 4, mine = 5))
+        assertEquals(0, Deal.othersWithMore(21, 0, 4, mine = 7))
+        assertEquals(0, Deal.othersWithMore(21, 0, 3, mine = 6))
+        val players = listOf(1, 2, 3, 4)
+        assertEquals(mapOf(1 to 5, 2 to 4, 3 to 5, 4 to 4), Deal.sizes(21, 0, players, 1, 5, setOf(3)))
+        assertEquals(mapOf(1 to 4, 2 to 5, 3 to 5, 4 to 4), Deal.sizes(21, 0, players, 1, 4, setOf(2, 3)))
+        assertEquals(emptyMap(), Deal.sizes(21, 0, players, 1, 4, setOf(2)))
+    }
+
+    @Test fun `the size of a hand`() {
+        val four = sample(4, mine = setOf("weapon.rope", "room.kitchen", "room.hall", "person.bloom"))
+        assertEquals(4..4, four.handSize(1))
+        assertEquals(4..5, four.handSize(2))
+        assertEquals(5..5, four.copy(handSizes = mapOf(2 to 5)).handSize(2))
+        assertNull(sample(4).handSize(2))
+    }
+
+    @Test fun `another number of cards makes the sizes of the hands open again`() {
+        val game = sample(4, mine = setOf("weapon.rope", "room.kitchen", "room.hall", "person.bloom")).copy(handSizes = mapOf(1 to 4, 2 to 5, 3 to 5, 4 to 4))
+        val same = setOf("weapon.pistol", "room.kitchen", "room.hall", "person.bloom")
+        assertEquals(game.handSizes, game.withCards(same, emptySet()).handSizes)
+        assertEquals(emptyMap(), game.withCards(same + "room.study", emptySet()).handSizes)
+        assertEquals(emptyMap(), game.withCards(same, setOf("room.study")).handSizes)
+    }
+
     @Test fun `one card of every kind must stay unknown`() {
         val cards = sample().cards
         val weapons = cards.filter { it.category == Category.WEAPON }.map { it.key }

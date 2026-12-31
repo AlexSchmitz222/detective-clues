@@ -39,12 +39,13 @@ fun HistoryPage(game: Game, hidden: Boolean, onOpen: (Entry) -> Unit, onDelete: 
     }
 }
 
+/** One entry. A tap opens it; without [onDelete] it cannot be deleted from here. */
 @Composable
-private fun EntryRow(game: Game, entry: Entry, number: Int, onOpen: () -> Unit, onDelete: () -> Unit) {
+fun EntryRow(game: Game, entry: Entry, number: Int, onOpen: () -> Unit, onDelete: (() -> Unit)? = null) {
     val change = stringResource(R.string.change)
     FilledRow(Modifier.clickable(onClickLabel = change, role = Role.Button, onClick = onOpen)) {
         ListItem(
-            headlineContent = { Text(entry.cards.joinToString { key -> game.card(key).name }) },
+            headlineContent = { CardName(game.card(entry.cards.first()), name = entry.cards.joinToString { key -> game.card(key).name }) },
             modifier = it,
             overlineContent = {
                 Text(
@@ -55,7 +56,7 @@ private fun EntryRow(game: Game, entry: Entry, number: Int, onOpen: () -> Unit, 
                 )
             },
             supportingContent = if (entry is Suspicion) { { Answers(game, entry) } } else null,
-            trailingContent = { DeleteButton(stringResource(R.string.delete_entry, number), onDelete) },
+            trailingContent = onDelete?.let { delete -> { DeleteButton(stringResource(R.string.delete_entry, number), delete) } },
             colors = rowColors(),
         )
     }

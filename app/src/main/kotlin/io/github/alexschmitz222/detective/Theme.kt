@@ -9,10 +9,12 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
+import io.github.alexschmitz222.detective.core.Tint
 
 private val RoundedShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -47,6 +49,20 @@ private val HyphenatedTypography = Typography().run {
 /** The small symbol inside a button or chip (next to its text). */
 val SmallIcon = 18.dp
 
+/** The dot before the name of a person. */
+val TintDot = 12.dp
+
+/** The colours of the pieces on the board, the same in light and dark. Always with a frame: some are close to the background. */
+fun Tint.color(): Color = when (this) {
+    Tint.RED -> Color(0xFFD32F2F)
+    Tint.YELLOW -> Color(0xFFFFCA28)
+    Tint.WHITE -> Color(0xFFFFFFFF)
+    Tint.GREEN -> Color(0xFF2E9E40)
+    Tint.BLUE -> Color(0xFF1E6FD9)
+    Tint.PURPLE -> Color(0xFF7B1FA2)
+    Tint.PINK -> Color(0xFFF48FB1)
+}
+
 /** The few distances of the app: between items in a group, between groups, and the outer margin of a page. */
 object Spacing {
     val hair = 1.dp
@@ -64,7 +80,7 @@ object TableSizes {
     /** The smallest field, also the smallest area that is easy to hit. */
     val field = 48.dp
     /** The column with the names of the cards at normal font size; it grows with the font, up to [NAME_SHARE] of the width. */
-    val name = 128.dp
+    val name = 140.dp
     const val NAME_SHARE = 0.4f
     /** The columns grow with the font too, but not without end: they can be scrolled, yet one should see several. */
     const val MAX_COLUMN_SCALE = 1.6f

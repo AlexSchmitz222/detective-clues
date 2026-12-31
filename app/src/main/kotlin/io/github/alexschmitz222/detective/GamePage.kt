@@ -31,6 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import io.github.alexschmitz222.detective.core.Cell
+import io.github.alexschmitz222.detective.core.Deal
 import io.github.alexschmitz222.detective.core.Entry
 import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Game
@@ -48,6 +53,8 @@ private val DraftSaver = listSaver<EntryDraft?, Any?>(
     },
 )
 
+private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null) emptyList() else listOf(cell.card, cell.owner) }, restore = { Cell(it[0] as String, it[1] as Int) })
+
 /** A running game: the table and what happened so far. While [hidden], both are covered, but new entries can still be made. */
 @Composable
 fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit, onSetup: () -> Unit, onBack: () -> Unit) {
@@ -55,6 +62,11 @@ fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (
     // Kept when the sheet is closed by accident; forgotten once it is saved.
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<EntryDraft?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    /** The field of which the user wants to know why the app has filled it in. */
+    var asked by rememberSaveable(stateSaver = CellSaver) { mutableStateOf<Cell?>(null) }
+    var askingMore by rememberSaveable { mutableStateOf(false) }
+    var helping by rememberSaveable { mutableStateOf(false) }
+    val deduction = deductionOf(game)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // The snackbar stays for seconds; by then the game can have changed.
@@ -93,6 +105,17 @@ fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (
         }
     }
 
+    val combining = stringResource(R.string.combine_on)
+    fun combine(handSizes: Map<Int, Int>) {
+        onChange(game.copy(combine = true, handSizes = handSizes))
+        askingMore = false
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(combining, duration = SnackbarDuration.Long)
+        }
+    }
+    val more = Deal.othersWithMore(game.cards.size, game.openCards.size, game.players.size, game.myCards.size)
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < LowHeight
         Column {
@@ -103,15 +126,22 @@ fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (
                         if (hidden) R.drawable.ic_eye_off_outline else R.drawable.ic_eye_outline,
                         stringResource(if (hidden) R.string.show_notes else R.string.hide_notes), { onHide(!hidden) }, active = hidden,
                     )
-                    GameMenu(game.finished, onSetup, { begin(true) }) { onChange(game.copy(finished = !game.finished)) }
+                    GameMenu(
+                        game, onSetup, { begin(true) },
+                        onCombine = { if (game.combine) onChange(game.copy(combine = false)) else if (more > 0) askingMore = true else combine(emptyMap()) },
+                        onFinish = { onChange(game.copy(finished = !game.finished)) },
+                        onHelp = { helping = true },
+                    )
                 }
             }
             PrimaryTabRow(tab) {
                 Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.table)) })
                 Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.history)) })
             }
+            // Would tell what I noted, so not while hidden.
+            deduction?.conflict?.takeIf { !hidden }?.let { ConflictNote(game, it) { entry -> edit(EntryDraft.of(entry)) } }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (tab == 0) TablePage(game, hidden, { onChange(game.toggleSeen(it)) }) { cell, mark -> onChange(game.mark(cell, mark)) }
+                if (tab == 0) TablePage(game, deduction?.cells.orEmpty(), hidden, { onChange(game.toggleSeen(it)) }, { asked = it }) { cell, mark -> onChange(game.mark(cell, mark)) }
                 else HistoryPage(game, hidden, { edit(EntryDraft.of(it)) }, ::delete)
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
@@ -123,6 +153,9 @@ fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (
     draft?.takeIf { editing }?.let { shown ->
         EntrySheet(game, shown, hidden, { draft = it }, { editing = false; if (shown.id != null) draft = null }) { saved(it, shown.id == null) }
     }
+    asked?.takeIf { !hidden }?.let { cell -> WhySheet(game, cell, { asked = null }) { asked = null; edit(EntryDraft.of(it)) } }
+    if (askingMore) MoreCardsSheet(game, more, { askingMore = false }, ::combine)
+    if (helping) HelpSheet { helping = false }
 }
 
 /** The phone lies on the table for an hour and is touched now and then; it should not have to be unlocked each time. */
@@ -136,7 +169,7 @@ private fun KeepScreenOn() {
 }
 
 @Composable
-private fun GameMenu(finished: Boolean, onSetup: () -> Unit, onAccuse: () -> Unit, onFinish: () -> Unit) = Box {
+private fun GameMenu(game: Game, onSetup: () -> Unit, onAccuse: () -> Unit, onCombine: () -> Unit, onFinish: () -> Unit, onHelp: () -> Unit) = Box {
     var shown by remember { mutableStateOf(false) }
     ToolButton(R.drawable.ic_dots_vertical, stringResource(R.string.more), { shown = true })
     DropdownMenu(shown, { shown = false }) {
@@ -149,8 +182,18 @@ private fun GameMenu(finished: Boolean, onSetup: () -> Unit, onAccuse: () -> Uni
             leadingIcon = { SymbolIcon(R.drawable.ic_gavel, null) },
         )
         DropdownMenuItem(
-            { Text(stringResource(if (finished) R.string.continue_game else R.string.finish_game)) }, { shown = false; onFinish() },
-            leadingIcon = { SymbolIcon(if (finished) R.drawable.ic_play else R.drawable.ic_flag_checkered, null) },
+            { Text(stringResource(R.string.combine)) }, { shown = false; onCombine() },
+            Modifier.semantics { toggleableState = ToggleableState(game.combine) },
+            leadingIcon = { SymbolIcon(R.drawable.ic_lightbulb_on_outline, null) },
+            trailingIcon = if (game.combine) { { SymbolIcon(R.drawable.ic_check_bold, null) } } else null,
+        )
+        DropdownMenuItem(
+            { Text(stringResource(if (game.finished) R.string.continue_game else R.string.finish_game)) }, { shown = false; onFinish() },
+            leadingIcon = { SymbolIcon(if (game.finished) R.drawable.ic_play else R.drawable.ic_flag_checkered, null) },
+        )
+        DropdownMenuItem(
+            { Text(stringResource(R.string.help)) }, { shown = false; onHelp() },
+            leadingIcon = { SymbolIcon(R.drawable.ic_help_circle_outline, null) },
         )
     }
 }

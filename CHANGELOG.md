@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- Combining, switched on in the menu of a game: the app works out from all notes which cards must be where, and never guesses.
+  What it has found stands in a circle; a tap shows the entries, marks and numbers of cards it follows from.
+- If the cards do not divide evenly, the app asks who has one more.
+- A note when entries or marks contradict each other, with the first entry that does not fit.
+- Help in the menu of a game: what each sign in the table means.
+- The colour of each person as a dot before the name.
+
+### Changed
+
+- A tick for a player or the solution puts a cross into the open fields of the rest of the row, as a card that was shown does.
+- Once all other players have seen a card of yours, the column of the solution shows an eye too.
+
+### Fixed
+
+- The note that the notes are hidden was out of sight above the table.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

@@ -102,6 +102,10 @@ Regeln:
 - Danach je offenem Feld: Ist das Gegenteil unmöglich? Suche über die Karte mit den wenigsten Orten. Jede gefundene Verteilung belegt viele Felder als offen, nur die übrigen werden geprüft. Höchstens 20.000 Schritte je Frage, sonst bleibt das Feld offen. Nie raten.
 - „Warum?“: Einträge und Markierungen nacheinander weglassen, solange der Schluss gilt; der Rest ist die Begründung. Widerspruch: der erste Eintrag, ab dem es nicht mehr aufgeht.
 - Erschlossene Felder: gleiches Zeichen in einem Kreis, also Form statt nur Farbe. Antippen öffnet „Warum?“. Im Hidden-Modus ebenfalls verdeckt.
+- **Bedeutung der Zeichen** (Wunsch vom 31.12.2026): Haken = der Spieler hat die Karte, in der Spalte „Lösung“ = sie ist die Lösung; er heißt nie „gesehen“. Kreuz = das Gegenteil, Auge = der Spieler hat meine Karte gesehen, Kreis = erschlossen. Steht in der App unter „Hilfe“ im Menü des Spiels.
+- **Auge bei der Lösung** (Wunsch vom 31.12.2026): Haben alle Mitspieler eine Karte von mir gesehen, steht auch in der Spalte „Lösung“ ein Auge.
+- **Farben der Personen** (Wunsch vom 31.12.2026): ein Farbpunkt vor jedem Namen, in der Farbe der Spielfigur.
+- **Haken füllt die Zeile** (Wunsch vom 31.12.2026): Steht bei jemandem ein Haken, bekommen die Lösung und die übrigen Spieler in dieser Zeile ein Kreuz, auch ohne Mitkombinieren.
 - Tests: gegen vollständiges Durchprobieren (3 Spieler, 2+2+3 Karten, mindestens 500 Zufallsspiele); 200 simulierte ganze Spiele, kein Schluss widerspricht der echten Verteilung; Widersprüche; Rechenzeit bei 6 Spielern und 40 Verdächten messen und nennen.
 
 ## Paket 3: Anpassen (0.3.0)
@@ -110,6 +114,7 @@ Regeln:
 - **Kartensymbole:** `mdi:<name>` oder `emoji:<zeichen>`, mitgeliefert und änderbar (`pistol`, `knife-military`, `lasso`, `candelabra`, `pipe-wrench`, `pipe`, `stove`, `piano`, `greenhouse`, `silverware-fork-knife`, `billiards`, `bookshelf`, `sofa`, `door-open`, `desk`; Verfügbarkeit geprüft).
 - **Eigene Ausgaben:** mitgelieferte kopieren, Karten umbenennen, hinzufügen, entfernen. Dazu die Ausgabe 2008 und Klassisch auf Englisch.
 - **Automatisch verdecken** (anfangs aus): Handy flach und etwa 1 s still → verdeckt. Beim Hochnehmen bleibt es verdeckt, bis du auf das Auge tippst. Im Liegen geöffnet, bleibt es offen bis zum nächsten Hinlegen. Nur die App wird verdeckt, die Bildschirmsperre bleibt unberührt. Regel in `core/LayDown.kt` mit Tests, Sensor nur bei offenem Spiel.
+- **Mit derselben Runde spielen** (Wunsch vom 31.12.2026): Beim Anlegen eines Spiels eine frühere Runde auswählen; Ausgabe, Mitspieler, Sitzreihenfolge, „Das bin ich“ und Mitkombinieren werden übernommen, nur die Karten sind neu. Heute ist schon die letzte Runde vorausgefüllt, ohne Auswahl und ohne Mitkombinieren.
 - **Einstellungen:** Sprache, Design, Markierungen, Verdecken, Über, Lizenzen, Änderungen (`AppLanguage.kt`, `AboutPages.kt`, `Changelog.kt`, `SettingToggle`, `ChoiceGroup` aus Path Quest).
 
 ## Paket 4: Kamera (0.4.0)

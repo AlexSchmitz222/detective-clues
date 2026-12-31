@@ -73,7 +73,7 @@ fun AppSheet(
     title: String,
     onDismiss: () -> Unit,
     scroll: ScrollState = rememberScrollState(),
-    footer: @Composable ColumnScope.() -> Unit,
+    footer: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Opens fully: with a stop halfway, "back" would only lower it after the device was turned.

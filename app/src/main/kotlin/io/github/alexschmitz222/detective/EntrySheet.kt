@@ -78,7 +78,7 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
         }
         for (category in Category.entries) Group(stringResource(categoryName(category))) {
             for (card in game.cards.filter { it.category == category }) {
-                PickChip(card.name, card.key == draft.cards[category.ordinal]) { choose(draft.naming(category, card.key)) }
+                CardChip(card, card.key == draft.cards[category.ordinal]) { choose(draft.naming(category, card.key)) }
             }
         }
         val who = draft.who
@@ -90,7 +90,7 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
             val seen = seenCards(game, draft, hidden)
             val mine = draft.answer == game.me
             if (seen.isNotEmpty()) Group(stringResource(if (mine) R.string.which_card_shown else R.string.which_card_seen)) {
-                for (key in seen) PickChip(game.card(key).name, key == draft.shown) { chooseCard(key) }
+                for (key in seen) CardChip(game.card(key), key == draft.shown) { chooseCard(key) }
                 PickChip(stringResource(R.string.not_known), draft.shown == null) { chooseCard(null) }
             }
             // Helps to show the same card again. Not while hidden: it would tell which cards I have.
