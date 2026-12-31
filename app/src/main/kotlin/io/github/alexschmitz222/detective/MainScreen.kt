@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
@@ -18,56 +19,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.alexschmitz222.detective.core.Names
+import io.github.alexschmitz222.detective.core.Versions
 
-enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES }
+enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY }
+
+/** They show notes, so they are covered when the phone is laid down. */
+private val GamePages = setOf(Page.GAME, Page.SETUP, Page.REPLAY)
 
 private val PagesSaver = listSaver<List<Page>, String>(save = { pages -> pages.map { it.name } }, restore = { names -> names.map(Page::valueOf) })
 
-/** The open page; below it in the list are those that "back" leads to. */
+/** Before 0.4.0 the app did not note what the user had seen; the news begin after this version then. */
+private const val UNKNOWN_VERSION = "0.2.0"
+
+/** The introduction for new users, the news after an update, or else the app itself. [onDone]: what [wanted] asks for is done. */
 @Composable
-fun MainScreen(model: GamesModel) {
-    var pages by rememberSaveable(stateSaver = PagesSaver) { mutableStateOf(listOf(Page.GAMES)) }
-    var id by rememberSaveable { mutableStateOf<String?>(null) }
-    var edition by rememberSaveable { mutableStateOf<String?>(null) }
-    /** A game that was just begun and still has a question. */
-    var fresh by rememberSaveable { mutableStateOf(false) }
-    fun open(page: Page) { fresh = false; pages = pages + page }
-    val back = { fresh = false; pages = pages.dropLast(1) }
-    BackHandler(pages.size > 1, back)
+fun MainScreen(model: GamesModel, wanted: Shortcut?, onDone: () -> Unit) {
     val games = model.games ?: return // For the blink of an eye at the start.
-    val game = id?.let(model::game)
-    val from = edition?.let(model.library::edition)
-    // What belongs to a game or an edition cannot be shown without it.
-    val page = pages.last().takeUnless { (it == Page.GAME || it == Page.SETUP) && game == null || it == Page.EDITION && from == null } ?: Page.GAMES
-    if ((page == Page.GAME || page == Page.SETUP) && model.settings.autoHide && !model.settings.hidden) LayDownWatch { model.settings.hidden = true }
+    val settings = model.settings
+    val seen = settings.seenVersion ?: UNKNOWN_VERSION.takeIf { games.isNotEmpty() }
+    // Kept until it is closed: an import on one of its pages makes a new user look like an old one.
+    val new = rememberSaveable { settings.seenVersion == null && games.isEmpty() }
     Surface(Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding()) {
-            when (page) {
-                Page.GAMES -> GamesPage(games, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete) { open(Page.SETTINGS) }
-                Page.NEW -> SetupPage(Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, back) {
-                    model.save(it)
-                    id = it.id
-                    pages = listOf(Page.GAMES, Page.GAME)
-                    fresh = true
-                }
-                Page.SETUP -> SetupPage(emptyList(), game, model.library, model.settings.hidden, back) {
-                    model.save(it)
-                    back()
-                }
-                Page.GAME -> if (game != null) GamePage(
-                    game, model.library, model.settings.hidden, fresh, { model.settings.hidden = it }, model::save, { open(Page.SETUP) }, { open(Page.MARKS) }, back,
-                )
-                Page.SETTINGS -> SettingsPage(model.settings, back, ::open)
-                Page.MARKS -> MarksPage(model.library, model.libraryUnreadable, back, model::save)
-                Page.EDITIONS -> EditionsPage(model.library, model.libraryUnreadable, back, { edition = it; open(Page.EDITION) }, model::save)
-                Page.EDITION -> if (from != null) EditionPage(from, back) {
-                    model.save(model.library.putEdition(it))
-                    back()
-                }
-                Page.LICENCES -> LicencesPage(back)
-                Page.CHANGES -> ChangesPage(back)
-            }
+            if (settings.seenVersion == null || seen != null && Versions.isNewer(BuildConfig.VERSION_NAME, seen))
+                Introduction(model, seen.takeIf { !new }) { settings.seenVersion = BuildConfig.VERSION_NAME }
+            else Pages(model, games, wanted, onDone)
         }
+        if (model.celebrating) Confetti(settings.sound, settings.confetti) { model.celebrating = false }
     }
     if (model.saveFailed) AlertDialog(
         onDismissRequest = { model.saveFailed = false },
@@ -75,4 +53,71 @@ fun MainScreen(model: GamesModel) {
         title = { Text(stringResource(R.string.save_failed)) },
         text = { Text(stringResource(R.string.save_failed_text)) },
     )
+}
+
+/** The open page; below it in the list are those that "back" leads to. */
+@Composable
+private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onDone: () -> Unit) {
+    var pages by rememberSaveable(stateSaver = PagesSaver) { mutableStateOf(listOf(Page.GAMES)) }
+    var id by rememberSaveable { mutableStateOf<String?>(null) }
+    var edition by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Where to begin when a game is played again; null: at the start, and by itself. */
+    var step by rememberSaveable { mutableStateOf<Int?>(null) }
+    /** A game that was just begun and still has a question. */
+    var fresh by rememberSaveable { mutableStateOf(false) }
+    fun open(page: Page) { fresh = false; pages = pages + page }
+    val back = { fresh = false; pages = pages.dropLast(1) }
+    val game = id?.let(model::game)
+    val from = edition?.let(model.library::edition)
+    // What belongs to a game or an edition cannot be shown without it.
+    val page = pages.last().takeUnless { it in GamePages && game == null || it == Page.EDITION && from == null } ?: Page.GAMES
+    LaunchedEffect(page) { CrashLog.mark("page " + page.name) }
+    LaunchedEffect(wanted) {
+        val latest = games.firstNotNullOfOrNull { stored -> (stored as? Readable)?.game?.takeIf { !it.finished } }
+        when (wanted) {
+            null -> return@LaunchedEffect
+            Shortcut.NEW -> pages = listOf(Page.GAMES, Page.NEW)
+            Shortcut.CONTINUE -> if (latest != null) { id = latest.id; pages = listOf(Page.GAMES, Page.GAME) }
+        }
+        onDone()
+    }
+    val tick = rememberTick(model.settings)
+    if (page in GamePages && model.settings.autoHide && !model.settings.hidden) LayDownWatch { model.settings.hidden = true; tick() }
+    val swipe = rememberBackSwipe(pages.size > 1, back)
+    AnimatedContent(
+        if (page == pages.last()) pages else listOf(page), swipe, pageTransition(rememberMotion()) { it.size }, contentKey = { it.last() }, label = "page",
+    ) { shown ->
+        when (shown.last()) {
+            Page.GAMES -> GamesPage(games, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete) { open(Page.SETTINGS) }
+            Page.NEW -> SetupPage(Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, back) {
+                model.save(it)
+                id = it.id
+                pages = listOf(Page.GAMES, Page.GAME)
+                fresh = true
+            }
+            Page.SETUP -> SetupPage(emptyList(), game, model.library, model.settings.hidden, back) {
+                model.save(it)
+                back()
+            }
+            Page.GAME -> if (game != null) GamePage(
+                game, model.library, model.settings.hidden, fresh, { model.settings.hidden = it }, model::save, { open(Page.SETUP) }, { open(Page.MARKS) },
+                { step = it; open(Page.REPLAY) }, tick, { model.celebrating = true }, back,
+            )
+            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, model.settings.hidden, step, { model.settings.hidden = it }, back)
+            Page.SETTINGS -> SettingsPage(model, back, ::open)
+            Page.LOOK -> LookPage(model.settings, back)
+            Page.EFFECTS -> EffectsPage(model.settings, back)
+            Page.BACKUP -> BackupPage(model, back)
+            Page.CRASHES -> CrashReportsPage(back)
+            Page.INTRODUCTION -> Introduction(model, null, back)
+            Page.MARKS -> MarksPage(model.library, model.libraryUnreadable, back, model::save)
+            Page.EDITIONS -> EditionsPage(model.library, model.libraryUnreadable, back, { edition = it; open(Page.EDITION) }, model::save)
+            Page.EDITION -> if (from != null) EditionPage(from, back) {
+                model.save(model.library.putEdition(it))
+                back()
+            }
+            Page.LICENCES -> LicencesPage(back)
+            Page.CHANGES -> ChangesPage(back)
+        }
+    }
 }

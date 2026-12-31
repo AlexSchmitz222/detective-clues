@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective
 
+import android.os.Build
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
@@ -23,12 +27,17 @@ private val RoundedShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
-/** The violet base palette of Material 3, which goes with the logo. */
+/** The violet base palette of Material 3, which goes with the logo, or the colours of the [wallpaper] where Android has them. */
 @Composable
-fun DetectiveTheme(dark: Boolean, content: @Composable () -> Unit) = MaterialTheme(
-    colorScheme = if (dark) darkColorScheme() else lightColorScheme(),
-    shapes = RoundedShapes, typography = HyphenatedTypography, content = content,
-)
+fun DetectiveTheme(dark: Boolean, wallpaper: Boolean, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val colours = when {
+        wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        dark -> darkColorScheme()
+        else -> lightColorScheme()
+    }
+    MaterialTheme(colours, shapes = RoundedShapes, typography = HyphenatedTypography, content = content)
+}
 
 /**
  * Long German words (Heizungsrohr, Billardzimmer) must break at a syllable, not after any letter, when the column is narrow
@@ -62,6 +71,14 @@ fun Tint.color(): Color = when (this) {
     Tint.PINK -> Color(0xFFF48FB1)
 }
 
+/** The confetti: the colours of the pieces on the board, and how far a piece of paper sways. */
+val ConfettiColours = listOf(Tint.RED, Tint.YELLOW, Tint.GREEN, Tint.BLUE, Tint.PURPLE, Tint.PINK).map { it.color() }
+val ConfettiFlutter = 14.dp
+
+/** The symbol at the top of a page of the introduction, and the dots that say how far one is. */
+val IntroductionIcon = 72.dp
+val IntroductionDot = 8.dp
+
 /** The few distances of the app: between items in a group, between groups, and the outer margin of a page. */
 object Spacing {
     val hair = 1.dp
@@ -84,6 +101,8 @@ object TableSizes {
      */
     val name = 148.dp
     val nameMin = 124.dp
+    /** Around a field that has changed, when a game is played again. */
+    val changedFrame = 3.dp
     const val NAME_SHARE = 0.4f
     /** The columns grow with the font too, but not without end: they can be scrolled, yet one should see several. */
     const val MAX_COLUMN_SCALE = 1.6f
@@ -91,6 +110,12 @@ object TableSizes {
 
 /** Below this height (a phone held sideways) the main button moves into the header, so that the table keeps its room. */
 val LowHeight = 480.dp
+
+/** The least height of what can be tapped. */
+val TouchTarget = 48.dp
+
+/** What is said about a step of a game that is played again; the same height for all, so that the table stays in its place. */
+val ReplayText = 136.dp
 
 /** From this width on, divided by the size of the font, all questions about a suspicion fit even with symbols on the cards. */
 val ChipSymbolsWidth = 400.dp

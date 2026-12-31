@@ -4,7 +4,7 @@
 Android app (Kotlin, Compose): a note sheet for Cluedo. Speak German with the owner. Everything in the repository is English,
 except `docs/plan.md`, `values-de/` and `CHANGELOG.de.md`.
 
-- `docs/plan.md` is the approved plan, in packages. One package after the other; packages 1 to 3 are done.
+- `docs/plan.md` is the approved plan, in packages. One package after the other; packages 1 to 4 are done.
 - Commit, tag, push and publish only when asked.
 
 ## Commands
@@ -17,6 +17,12 @@ other emulators or phones.
 - `core/` holds every rule, with tests, and calls nothing from `java.*` or Android: the PWA is to use it too. `app/` only shows.
 - `Game.entries` and `Game.marks` are the truth. What follows from them is worked out anew, never stored.
 - Stored keys (cards, editions, marks, JSON) never change; the tests with files of earlier versions must stay as they are.
+- Every change of a game goes through `GamesModel.save`, where `Game.record` notes it in `Game.changes`. Changes only tell the
+  history; what stands in the table never depends on them. `Replay` works out the steps, also for games without changes.
+- `NoteSheet` is the only place that decides what stands in a field and where it comes from; table, playback and history use it.
+- `BackupJson` and `GameJson` share `content`/`readContent`. An import never changes or deletes what is there.
+- `CrashLog` must work when the rest does not: the crash screen opens before the model is read. No names or cards in the trail.
+- What this user has already seen of the news is `AppSettings.seenVersion`; the news come from the changelogs in the APK.
 - What the user made (`Library`, `files/library.json`) has keys that begin with `own.`. A deleted mark stays in the file, for the
   games that show it. A game holds its own cards, so it never needs its edition.
 - A tick means "has the card" (column solution: "is the solution"), never "I have seen it"; the eye means that a player has seen
@@ -31,4 +37,5 @@ other emulators or phones.
 
 Terms: Spiel/game, Mitspieler/player, Verdacht/suspicion, falsche Anklage/wrong accusation, Lösung/solution, Tabelle/table,
 Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
-offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol.
+offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
+Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.

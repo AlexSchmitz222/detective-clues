@@ -8,6 +8,8 @@ internal fun unsound(message: String): Nothing = throw JsonException(message)
 internal class Fields(value: Any?, private val what: String) {
     private val map = value as? Map<*, *> ?: unsound("$what is not an object")
 
+    fun valueOrNull(key: String): Any? = map[key]
+    fun value(key: String): Any = valueOrNull(key) ?: unsound("$what has no $key")
     fun stringOrNull(key: String): String? = map[key]?.let { it as? String ?: unsound("$key of $what is not a text") }
     fun string(key: String): String = stringOrNull(key) ?: unsound("$what has no $key")
     fun long(key: String): Long = longOrNull(key) ?: unsound("$what has no $key")

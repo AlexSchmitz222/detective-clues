@@ -2,13 +2,17 @@
 package io.github.alexschmitz222.detective
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.alexschmitz222.detective.core.Backup
 import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.Library
+import io.github.alexschmitz222.detective.core.mergeInto
+import io.github.alexschmitz222.detective.core.record
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +42,14 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
     var libraryUnreadable by mutableStateOf(false)
         private set
 
+    /** What came of the last export or import. */
+    var backupNote by mutableStateOf<BackupNote?>(null)
+    var backupBusy by mutableStateOf(false)
+        private set
+
+    /** Whether something is being celebrated on the screen. */
+    var celebrating by mutableStateOf(false)
+
     init {
         viewModelScope.launch {
             val read = withContext(files) { libraryStore.read() }
@@ -51,15 +63,45 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
 
     fun save(game: Game) {
         val known = games.orEmpty()
-        val stored = Readable(game)
+        // Everything the user does goes through here, so nothing is missing when the game is played again.
+        val stored = Readable(game(game.id)?.record(game, System.currentTimeMillis()) ?: game)
         games = if (known.any { it.id == game.id }) known.map { if (it.id == game.id) stored else it } else listOf(stored) + known
-        write { store.write(game) }
+        write { store.write(stored.game) }
     }
 
     fun save(changed: Library) {
         if (libraryUnreadable) return
         library = changed
         write { libraryStore.write(changed) }
+    }
+
+    fun exportTo(uri: Uri) = backup {
+        val backup = Backup(games.orEmpty().mapNotNull { (it as? Readable)?.game }, library)
+        if (withContext(files) { BackupFile.write(getApplication(), uri, backup) }) BackupNote.Saved else BackupNote.NotSaved
+    }
+
+    fun importFrom(uri: Uri) = backup {
+        when (val read = withContext(files) { BackupFile.read(getApplication(), uri) }) {
+            BackupFile.Read.Newer -> BackupNote.Newer
+            BackupFile.Read.Foreign -> BackupNote.Foreign
+            is BackupFile.Read.Sound -> {
+                val merged = read.backup.mergeInto(games.orEmpty().mapNotNull { (it as? Readable)?.game }, library)
+                if (merged.library != library) save(merged.library)
+                merged.added.forEach(::save)
+                games = games.orEmpty().sortedWith(newestFirst)
+                BackupNote.Added(merged.added.size, merged.known)
+            }
+        }
+    }
+
+    private fun backup(action: suspend () -> BackupNote) {
+        if (backupBusy) return
+        backupBusy = true
+        backupNote = null
+        viewModelScope.launch {
+            backupNote = action()
+            backupBusy = false
+        }
     }
 
     private fun write(action: () -> Unit) {

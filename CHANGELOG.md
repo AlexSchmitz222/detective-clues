@@ -5,6 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- Every field keeps its history: hold it to see what stood there when, and which entry or mark was the cause.
+- Play back a game: the table is filled in once more step by step, with a frame around what changes and the cause below it. It runs
+  by itself or by hand. Games from earlier versions can be played back too, but without times of day.
+- Backup: export all games, own marks, symbols and editions as a file, and import them on another phone. Nothing that is there
+  already is changed.
+- An introduction at the first start, and what is new after an update.
+- Who has won, asked at the end of a game, with confetti and a short fanfare if it was you.
+- Colours of the wallpaper instead of violet (Android 12 or newer).
+- Vibration, confetti and sound can each be switched off.
+- Shortcuts at the app icon: last game and new game.
+- After a crash, the app offers a report to read and send. It never sends anything by itself.
+- Settings: reset settings, reset the app, report a problem, latest version on GitHub.
+- Pages slide in and out, and follow the finger when going back.
+
+### Changed
+
+- When the phone is laid down, the notes are covered already on the way down, not only once it lies still.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added

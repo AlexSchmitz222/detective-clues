@@ -3,6 +3,7 @@
 <!-- No permissions on purpose: the app never goes online and needs nothing from the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
+        android:name=".DetectiveApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/full_backup_content"
@@ -16,6 +17,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
     </application>
 </manifest>

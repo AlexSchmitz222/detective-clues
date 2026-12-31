@@ -23,14 +23,20 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 - **Combining**, if you switch it on: the app works out what must be true, from who passed, who showed a card, wrong accusations
   and the number of cards in each hand. It never guesses. A tap on such a field tells why, and contradictions are pointed out.
 - **History** of the game; every entry can be changed or deleted.
-- **Hidden mode**: one tap empties the page, the next one shows your notes again. If you like, laying the phone down does it too.
+- **How it came about**: hold a field to see what stood there when, and why. Or play back the whole game: the table fills in once
+  more, step by step, by itself or by hand.
+- **Hidden mode**: one tap empties the page, the next one shows your notes again. If you like, laying the phone down does it too,
+  already on the way down.
 - **Play again** with the people of an earlier round: only your cards are new.
 - **Editions**: classic, 2008, 2015 and 2023 in German, the British classic in English. Copy one to make your own: rename, add
   or remove cards and choose their symbols.
-- Two to six players, any number of games.
+- **Backup** as a file, to keep or to take along to another phone. An import never changes what is there.
+- Two to six players, any number of games, and who has won them.
+- An introduction, shortcuts at the app icon, colours of the wallpaper, and confetti for the winner. All effects can be switched off.
 - English and German, light and dark, usable with a screen reader and with large fonts.
 
-The app needs no permissions and never goes online. Games stay on the phone; Android's cloud backup leaves them out.
+The app needs no permissions and never goes online. Games stay on the phone, unless you export them; Android's cloud backup leaves
+them out. After a crash the app keeps a report on the phone, which you can read, send or delete. Links to GitHub open in the browser.
 
 The card names of the 2008 and 2023 editions were not compared with the cards: please report what differs from yours.
 

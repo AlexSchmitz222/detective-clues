@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.alexschmitz222.detective"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     // Local release signing: keystore.properties (not in git) points to a key outside the repository.
@@ -44,7 +44,7 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 
     // The changes are shown in the app.
     sourceSets.getByName("main").assets.srcDir("build/generated/changelog")

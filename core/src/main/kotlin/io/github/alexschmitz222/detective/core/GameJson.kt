@@ -11,7 +11,9 @@ class NewerVersionException(val version: Int) : Exception("written by a newer ve
 object GameJson {
     const val VERSION = 1
 
-    fun write(game: Game): String = Json.write(
+    fun write(game: Game): String = Json.write(content(game), indent = 1)
+
+    internal fun content(game: Game): Map<String, Any?> =
         linkedMapOf(
             "version" to VERSION,
             "id" to game.id,
@@ -22,15 +24,15 @@ object GameJson {
             "me" to game.me,
             "my_cards" to game.cards.map { it.key }.filter { it in game.myCards },
             "open_cards" to game.cards.map { it.key }.filter { it in game.openCards },
-            "hand_sizes" to game.handSizes.map { (player, size) -> linkedMapOf("player" to player, "size" to size) },
+            "hand_sizes" to handSizes(game.handSizes),
             "entries" to game.entries.map(::entry),
             "marks" to game.marks.map { (cell, mark) -> linkedMapOf("card" to cell.card, "owner" to cell.owner, "mark" to mark) },
             "shown_cards" to game.shownCards.map { linkedMapOf("card" to it.card, "owner" to it.owner) },
             "combine" to game.combine,
             "finished" to game.finished,
-        ),
-        indent = 1,
-    )
+            "winner" to game.winner,
+            "changes" to game.changes.map(::change),
+        )
 
     /** The name only where it is not the one of the edition: that one may be corrected in a later version. */
     internal fun writeCard(card: Card, edition: String): Map<String, Any?> {
@@ -53,9 +55,28 @@ object GameJson {
         is Accusation -> linkedMapOf("type" to "accusation", "id" to entry.id, "player" to entry.player, "cards" to entry.cards)
     }
 
+    private fun change(change: Change): Map<String, Any?> = when (change) {
+        is MarkChange -> linkedMapOf(
+            "at" to change.at, "type" to "mark", "card" to change.cell.card, "owner" to change.cell.owner, "before" to change.before, "after" to change.after,
+        )
+        is SeenChange -> linkedMapOf("at" to change.at, "type" to "seen", "card" to change.cell.card, "owner" to change.cell.owner, "seen" to change.seen)
+        is EntryChange -> linkedMapOf(
+            "at" to change.at, "type" to "entry", "index" to change.index, "before" to change.before?.let(::entry), "after" to change.after?.let(::entry),
+        )
+        is BasisChange -> linkedMapOf("at" to change.at, "type" to "basis", "before" to basis(change.before), "after" to basis(change.after))
+    }
+
+    private fun basis(basis: Basis): Map<String, Any?> = linkedMapOf(
+        "my_cards" to basis.myCards.toList(), "open_cards" to basis.openCards.toList(), "hand_sizes" to handSizes(basis.handSizes), "combine" to basis.combine,
+    )
+
+    private fun handSizes(sizes: Map<Int, Int>) = sizes.map { (player, size) -> linkedMapOf("player" to player, "size" to size) }
+
     /** Throws a [JsonException] for anything that is not a sound game, a [NewerVersionException] for a file from the future. */
-    fun read(text: String): Game {
-        val root = Fields(Json.parse(text), "game")
+    fun read(text: String): Game = readContent(Json.parse(text))
+
+    internal fun readContent(content: Any?): Game {
+        val root = Fields(content, "game")
         val version = root.int("version")
         if (version > VERSION) throw NewerVersionException(version)
         val edition = root.string("edition")
@@ -71,12 +92,14 @@ object GameJson {
             me = check.player(root.int("me")),
             myCards = root.list("my_cards") { check.card(it) }.toSet(),
             openCards = root.list("open_cards") { check.card(it) }.toSet(),
-            handSizes = root.list("hand_sizes") { value -> Fields(value, "hand size").let { check.player(it.int("player")) to it.int("size") } }.toMap(),
+            handSizes = check.handSizes(root),
             entries = root.list("entries") { check.entry(Fields(it, "entry")) }.also { check.unique("entry", it.map(Entry::id)) },
             marks = root.list("marks") { value -> Fields(value, "mark").let { check.cell(it) to it.string("mark") } }.toMap(),
             shownCards = root.list("shown_cards") { check.cell(Fields(it, "shown card")) }.toSet(),
             combine = root.boolean("combine"),
             finished = root.boolean("finished"),
+            winner = root.intOrNull("winner")?.let(check::player),
+            changes = root.list("changes") { check.change(Fields(it, "change")) },
         )
     }
 
@@ -115,6 +138,24 @@ object GameJson {
         fun player(id: Int): Int = if (id in ids) id else unsound("unknown player $id")
 
         fun cell(fields: Fields) = Cell(card(fields.string("card")), fields.int("owner").also { if (it != SOLUTION) player(it) })
+
+        fun handSizes(fields: Fields): Map<Int, Int> =
+            fields.list("hand_sizes") { value -> Fields(value, "hand size").let { player(it.int("player")) to it.int("size") } }.toMap()
+
+        private fun basis(fields: Fields) =
+            Basis(fields.list("my_cards", ::card).toSet(), fields.list("open_cards", ::card).toSet(), handSizes(fields), fields.boolean("combine"))
+
+        fun change(fields: Fields): Change {
+            val at = fields.long("at")
+            fun entryOrNull(key: String) = fields.valueOrNull(key)?.let { entry(Fields(it, "entry")) }
+            return when (val type = fields.string("type")) {
+                "mark" -> MarkChange(at, cell(fields), fields.stringOrNull("before"), fields.stringOrNull("after"))
+                "seen" -> SeenChange(at, cell(fields), fields.boolean("seen"))
+                "entry" -> EntryChange(at, fields.int("index"), entryOrNull("before"), entryOrNull("after"))
+                "basis" -> BasisChange(at, basis(Fields(fields.value("before"), "basis")), basis(Fields(fields.value("after"), "basis")))
+                else -> unsound("unknown type of change $type")
+            }
+        }
 
         fun entry(fields: Fields): Entry {
             val id = fields.int("id")

@@ -50,20 +50,22 @@ data class Library(val marks: List<OwnMark> = emptyList(), val editions: List<Ed
 object LibraryJson {
     const val VERSION = 1
 
-    fun write(library: Library): String = Json.write(
+    fun write(library: Library): String = Json.write(content(library), indent = 1)
+
+    internal fun content(library: Library): Map<String, Any?> =
         linkedMapOf(
             "version" to VERSION,
             "marks" to library.marks.map { linkedMapOf("key" to it.key, "sign" to it.sign, "meaning" to it.meaning, "deleted" to it.deleted) },
             "editions" to library.editions.map { edition ->
                 linkedMapOf("key" to edition.key, "name" to edition.name, "cards" to edition.cards.map { GameJson.writeCard(it, edition.key) })
             },
-        ),
-        indent = 1,
-    )
+        )
 
     /** Throws a [JsonException] for anything that is not sound, a [NewerVersionException] for a file from the future. */
-    fun read(text: String): Library {
-        val root = Fields(Json.parse(text), "library")
+    fun read(text: String): Library = readContent(Json.parse(text))
+
+    internal fun readContent(content: Any?): Library {
+        val root = Fields(content, "library")
         val version = root.int("version")
         if (version > VERSION) throw NewerVersionException(version)
         val marks = root.list("marks") { value -> Fields(value, "mark").let { OwnMark(own(it), it.string("sign"), it.string("meaning"), it.boolean("deleted")) } }

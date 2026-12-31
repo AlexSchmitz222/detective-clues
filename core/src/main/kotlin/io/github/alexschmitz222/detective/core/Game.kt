@@ -55,6 +55,10 @@ data class Game(
     val shownCards: Set<Cell> = emptySet(),
     val combine: Boolean = false,
     val finished: Boolean = false,
+    /** Who solved the case in a [finished] game; null: nobody, or it was not said. */
+    val winner: Int? = null,
+    /** What the user did, the oldest first; see [record]. Games from before 0.4.0 begin without. */
+    val changes: List<Change> = emptyList(),
 )
 
 fun Game.card(key: String): Card = cards.first { it.key == key }

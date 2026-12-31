@@ -77,11 +77,11 @@ private fun handSizes(game: Game): String = game.players.mapNotNull { player ->
 fun fieldName(game: Game, cell: Cell): String = stringResource(R.string.field_name, game.card(cell.card).name, ownerName(game, cell.owner))
 
 @Composable
-private fun fieldText(game: Game, cell: Cell, state: String): String =
+fun fieldText(game: Game, cell: Cell, state: String): String =
     stringResource(R.string.field, game.card(cell.card).name, ownerName(game, cell.owner), state)
 
 @Composable
-private fun ownerName(game: Game, id: Int): String = if (id == SOLUTION) stringResource(R.string.solution) else game.player(id).name
+fun ownerName(game: Game, id: Int): String = if (id == SOLUTION) stringResource(R.string.solution) else game.player(id).name
 
 /** Asks which [count] of the others were dealt one card more. The last choice answers; it can also stay open. */
 @Composable

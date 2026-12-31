@@ -14,8 +14,9 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 | **1** | Notizblock: Mitspieler mit Namen, Tabelle, Verdächte, Verlauf, Hidden-Modus | **0.1.0** |
 | 2 | Mitkombinieren (zuschaltbar) mit „Warum?“ | 0.2.0 |
 | 3 | Eigene Markierungen, Kartensymbole, eigene Ausgaben, automatisch verdecken beim Hinlegen, Einstellungen | 0.3.0 |
-| 4 | Kamera: Brett und Notizzettel erkennen, ohne Google | 0.4.0 |
-| 5 | PWA | 0.5.0 |
+| 4 | Komfort: Verlauf je Feld, Spiel abspielen, Backup, Einführung, Verdecken schon beim Hinlegen | 0.4.0 |
+| 5 | Kamera: Brett und Notizzettel erkennen, ohne Google | 0.5.0 |
+| 6 | PWA | 0.6.0 |
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 
@@ -118,7 +119,18 @@ Regeln:
 - **Mit derselben Runde spielen** (Wunsch vom 31.12.2026): Beim Anlegen eines Spiels eine frühere Runde auswählen; Ausgabe, Mitspieler, Sitzreihenfolge, „Das bin ich“ und Mitkombinieren werden übernommen, nur die Karten sind neu. Heute ist schon die letzte Runde vorausgefüllt, ohne Auswahl und ohne Mitkombinieren.
 - **Einstellungen:** Sprache, Design, Markierungen, Verdecken, Über, Lizenzen, Änderungen (`AppLanguage.kt`, `AboutPages.kt`, `Changelog.kt`, `SettingToggle`, `ChoiceGroup` aus Path Quest).
 
-## Paket 4: Kamera (0.4.0)
+## Paket 4: Komfort (0.4.0)
+
+Nachträglich gewünscht:
+
+- **Verdecken schon während des Hinlegens**, nicht erst im Liegen. Kein Ausschalten des Bildschirms. Schalter bleibt, anfangs aus.
+- **Verlauf je Feld:** Jede Änderung wird mit Uhrzeit und Ursache gespeichert. Halten zeigt den Verlauf des Felds, ein Tipp darauf
+  die Tabelle von damals. **Spiel abspielen:** alle Schritte nacheinander, von selbst oder von Hand.
+- **Annehmlichkeiten der anderen Apps:** Einführung und Neuigkeiten, Backup, Farben des Hintergrundbilds, Effekte, Konfetti, Klang,
+  Verknüpfungen am App-Symbol, Absturzbericht, Zurücksetzen, Seitenübergänge.
+- **Offen:** Die Suche nach Updates braucht eine Internetberechtigung und kommt nur auf ausdrücklichen Wunsch.
+
+## Paket 5: Kamera (0.5.0)
 
 - **Zuerst testen, dann bauen.** Dafür brauche ich von dir etwa 3 Fotos vom Brett und 3 vom Zettel (verschiedenes Licht, leicht schräg); sie bleiben in einem ignorierten Ordner. Bedingung: Bei allen stimmt die Ausgabe oder die App fragt nach, nie wählt sie falsch. Klappt das beim Brett nicht, bekommst du die Zahlen und entscheidest neu.
 - `tesseract4android` 4.9.0 (Apache-2.0) über JitPack, nur für diese Gruppe freigeschaltet, deutsche Sprachdaten (1,5 MB) in der App. Foto über die Kamera-App oder Bildauswahl, daher keine Kameraberechtigung.
@@ -126,7 +138,7 @@ Regeln:
 - Klassisch, 2015 und 2023 haben dieselben Räume. Beim Brett fragt die App deshalb nach: „Frau Weiß, Dr. Orchidee oder Köchin Weiß?“ Ein Zettel einer unbekannten Ausgabe wird zur eigenen Ausgabe.
 - Immer mit Prüfseite vor dem Übernehmen, danach wird das Foto gelöscht.
 
-## Paket 5: PWA (0.5.0)
+## Paket 6: PWA (0.6.0)
 
 - Zuerst eine Probetabelle mit Compose für den Browser: Ladegröße, Scrollen, Screenreader. Reicht das, wird die Oberfläche geteilt; sonst bekommt die PWA eine eigene schlanke Weboberfläche auf derselben Logik. Du bekommst die Zahlen und entscheidest.
 - Installierbar, nach dem ersten Laden offline, Spiele nur im Browser des Geräts, Fotoerkennung mit mitgeliefertem `tesseract.js`. Veröffentlichung (GitHub Pages) nur auf deinen Wunsch.

@@ -5,6 +5,27 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Neu
+
+- Jedes Feld merkt sich seinen Verlauf: Halte es gedrückt und sieh, was wann dort stand und welcher Eintrag oder welche Markierung
+  der Grund war.
+- Spiel abspielen: Die Tabelle füllt sich noch einmal Schritt für Schritt. Ein Rahmen zeigt, was sich ändert, darunter steht der
+  Grund. Ältere Spiele gehen auch, nur ohne Uhrzeiten.
+- Backup: Sichere alle Spiele, eigenen Markierungen, Symbole und Ausgaben als Datei und hole sie auf ein anderes Handy.
+- Eine Einführung beim ersten Start und die Neuigkeiten nach einem Update.
+- Am Ende des Spiels: Wer hat gewonnen? Mit Konfetti und kurzer Fanfare, wenn du es warst.
+- Farben des Hintergrundbilds statt Violett (ab Android 12).
+- Vibration, Konfetti und Klang lassen sich einzeln ausschalten.
+- Verknüpfungen am App-Symbol: letztes Spiel und neues Spiel.
+- Nach einem Absturz kannst du einen Bericht lesen und melden. Die App sendet nie etwas von selbst.
+- Einstellungen: zurücksetzen, Problem melden, neueste Version auf GitHub.
+
+### Geändert
+
+- Beim Hinlegen werden die Notizen schon auf dem Weg nach unten verdeckt, nicht erst, wenn das Handy ruhig liegt.
+
 ## [0.3.0] - 2026-12-31
 
 ### Neu

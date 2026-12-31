@@ -82,9 +82,13 @@ fun MarkSign(sign: String) = Text(sign, style = MaterialTheme.typography.titleMe
 
 /** All marks for one field, whose name is the [title]. A field that is [filled] already takes only the user's own, as a note beside it. */
 @Composable
-fun MarkSheet(title: String, library: Library, current: String?, filled: Boolean, solution: Boolean, onDismiss: () -> Unit, onManage: () -> Unit, onChoose: (String?) -> Unit) =
-    AppSheet(title, onDismiss, footer = { PillButton(stringResource(R.string.manage_marks), onManage) }) {
-        if (!filled) for (mark in Marks.builtIn) ChoiceRow(stringResource(fieldState(mark, solution)), mark == current, { onChoose(mark) }) { SymbolIcon(markIcon(mark), null) }
-        for (mark in library.offered) ChoiceRow(mark.meaning, mark.key == current, { onChoose(mark.key) }) { MarkSign(mark.sign) }
+fun MarkSheet(
+    title: String, library: Library, current: String?, filled: Boolean, solution: Boolean, onDismiss: () -> Unit, onManage: () -> Unit, onChoose: (String?) -> Unit,
+    history: @Composable () -> Unit,
+) = AppSheet(title, onDismiss, footer = { PillButton(stringResource(R.string.manage_marks), onManage) }) {
+    if (!filled) for (mark in Marks.builtIn) ChoiceRow(stringResource(fieldState(mark, solution)), mark == current, { onChoose(mark) }) { SymbolIcon(markIcon(mark), null) }
+    for (mark in library.offered) ChoiceRow(mark.meaning, mark.key == current, { onChoose(mark.key) }) { MarkSign(mark.sign) }
+    if (!filled || library.offered.isNotEmpty() || current != null)
         ChoiceRow(stringResource(if (filled) R.string.no_note else R.string.field_empty), current == null, { onChoose(null) })
-    }
+    history()
+}

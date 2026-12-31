@@ -24,6 +24,9 @@ data class Readable(val game: Game) : Stored {
 /** A damaged file, or one of a [newer] version of the app. It is shown and never overwritten. */
 data class Unreadable(override val id: String, val newer: Boolean) : Stored
 
+/** What cannot be read comes last. */
+val newestFirst = compareByDescending<Stored> { (it as? Readable)?.game?.created ?: Long.MIN_VALUE }.thenBy { it.id }
+
 /** The last complete version of a file that [writeWhole] writes. */
 @Throws(IOException::class)
 private fun File.readWhole(): String = AtomicFile(this).readFully().decodeToString()
@@ -63,9 +66,9 @@ class LibraryStore(private val file: File) {
 
 /** One JSON file per game in [dir]. Not for the main thread. */
 class GameStore(private val dir: File) {
-    /** The newest first, what cannot be read last. */
+    /** All games, [newestFirst]. */
     fun all(): List<Stored> = dir.listFiles().orEmpty().filter { it.name.endsWith(ENDING) }.map(::read)
-        .sortedWith(compareByDescending<Stored> { (it as? Readable)?.game?.created ?: Long.MIN_VALUE }.thenBy { it.id })
+        .sortedWith(newestFirst)
 
     private fun read(file: File): Stored {
         val id = file.name.removeSuffix(ENDING)

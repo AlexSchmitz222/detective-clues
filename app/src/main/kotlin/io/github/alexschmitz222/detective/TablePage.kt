@@ -3,6 +3,9 @@ package io.github.alexschmitz222.detective
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -44,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,38 +57,37 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import io.github.alexschmitz222.detective.core.Category
 import io.github.alexschmitz222.detective.core.Cell
-import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.Library
+import io.github.alexschmitz222.detective.core.Field
 import io.github.alexschmitz222.detective.core.Marks
+import io.github.alexschmitz222.detective.core.NoteSheet
+import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.OwnMark
 import io.github.alexschmitz222.detective.core.SOLUTION
 import io.github.alexschmitz222.detective.core.answering
-import io.github.alexschmitz222.detective.core.certain
 import io.github.alexschmitz222.detective.core.player
-import io.github.alexschmitz222.detective.core.seenByAll
 import io.github.alexschmitz222.detective.core.seenInEntries
+import kotlin.math.roundToInt
 
 /** Who a column belongs to. */
 private data class Owner(val id: Int, val name: String, val me: Boolean)
 
+/** What can be done with a field: note that a player saw my card, ask why the app has filled it in, hold it, and take the next mark. */
+class TableActions(val onSeen: (Cell) -> Unit, val onWhy: (Cell) -> Unit, val onHold: (Cell) -> Unit, val onMark: (Cell, String?) -> Unit)
+
 /**
  * The note sheet: a row for each card, a column for the solution, for me and for the others in the order they sit after me.
- * The names of the cards and the head stay in place; the columns scroll together where they do not fit. What the app has
- * [derived] fills the fields that are open otherwise; a tap on one of those asks why ([onWhy]). Holding a field offers all
- * marks ([onPick]).
+ * The names of the cards and the head stay in place; the columns scroll together where they do not fit. Without [actions] it
+ * is only to look at. The [changed] fields stand out.
  */
 @Composable
-fun TablePage(
-    game: Game, library: Library, derived: Map<Cell, Boolean>, list: LazyListState,
-    onSeen: (Cell) -> Unit, onWhy: (Cell) -> Unit, onPick: (Cell) -> Unit, onMark: (Cell, String?) -> Unit,
-) {
+fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: TableActions?, changed: Set<Cell> = emptySet()) {
+    val game = sheet.game
     val solution = stringResource(R.string.solution)
     val owners = remember(game.players, game.me, solution) {
         listOf(Owner(SOLUTION, solution, false)) + (listOf(game.me) + game.answering(game.me)).map { Owner(it, game.player(it).name, it == game.me) }
     }
-    val certainly = remember(game) { game.certain() }
     val inEntries = remember(game.entries, game.me) { game.seenInEntries() }
-    val seenByAll = remember(game) { game.seenByAll() }
     val scroll = rememberScrollState()
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Spacing.small)) {
         val font = LocalDensity.current.fontScale
@@ -90,6 +95,8 @@ fun TablePage(
         val nameWidth = min(TableSizes.name * font, maxWidth * TableSizes.NAME_SHARE)
             .coerceAtMost(maxOf(maxWidth - smallest * owners.size, TableSizes.nameMin * font))
         val column = maxOf(smallest, (maxWidth - nameWidth) / owners.size)
+        val step = with(LocalDensity.current) { column.toPx() }
+        LaunchedEffect(changed) { scroll.show(owners.indices.filter { index -> changed.any { it.owner == owners[index].id } }, step) }
         Column {
             Head(owners, nameWidth, column, scroll)
             LazyColumn(Modifier.fillMaxSize(), list) {
@@ -107,24 +114,14 @@ fun TablePage(
                             Row(Modifier.weight(1f).horizontalScroll(scroll)) {
                                 for (owner in owners) {
                                     val cell = Cell(card.key, owner.id)
-                                    val certain = certainly[cell]
-                                    val own = game.marks[cell]
-                                    val found = derived[cell]?.takeIf { certain == null && own != Marks.YES && own != Marks.NO }
-                                    val note = own?.takeIf { it !in Marks.builtIn }?.let { library.mark(it) ?: OwnMark(it, UNKNOWN_SIGN, stringResource(R.string.own_mark)) }
                                     val size = Modifier.width(column).fillMaxHeight().heightIn(min = TableSizes.field)
-                                    val seen = card.key in game.myCards && !owner.me
-                                    val pick = { onPick(cell) }
-                                    when {
-                                        // Nobody else has a card of mine; there it counts who saw it.
-                                        seen && owner.id != SOLUTION -> {
-                                            val shown = cell in inEntries
-                                            SeenField(card.name, owner.name, shown || cell in game.shownCards, size, { onSeen(cell) }.takeIf { !shown })
-                                        }
-                                        seen && card.key in seenByAll -> SeenField(card.name, owner.name, true, size, null, R.string.solution_seen)
-                                        certain != null -> CertainField(card.name, owner, certain, note, size, pick.takeIf { library.offered.isNotEmpty() || note != null })
-                                        found != null -> DerivedField(card.name, owner, found, note, size, { onWhy(cell) }, pick)
-                                        else -> OpenField(card.name, owner, own, note, size, { onMark(cell, Marks.next(own)) }, pick)
-                                    }
+                                    // Nobody else has a card of mine; there it counts who saw it. What stands in an entry is changed there.
+                                    val mine = card.key in game.myCards && !owner.me && owner.id != SOLUTION
+                                    SheetField(
+                                        card.name, owner, sheet[cell], mine, library, if (cell in changed) size.standOut(sheet) else size,
+                                        onTap = actions?.tapOn(sheet, cell, mine, cell in inEntries),
+                                        onHold = actions?.let { { it.onHold(cell) } },
+                                    )
                                 }
                             }
                         }
@@ -132,6 +129,51 @@ fun TablePage(
                 }
             }
         }
+    }
+}
+
+/** Scrolls to the first of these [columns], each [width] wide, unless one of them is in sight. */
+private suspend fun ScrollState.show(columns: List<Int>, width: Float) {
+    if (columns.isNotEmpty() && columns.none { it * width >= value - 1 && (it + 1) * width <= value + viewportSize + 1 })
+        animateScrollTo((columns.first() * width).roundToInt())
+}
+
+/** What a tap on a field does; null if there is nothing to do. */
+private fun TableActions.tapOn(sheet: NoteSheet, cell: Cell, mine: Boolean, inEntry: Boolean): (() -> Unit)? {
+    val origin = sheet[cell].origin
+    return when {
+        mine && inEntry || !mine && origin == Origin.CERTAIN -> null
+        mine -> ({ onSeen(cell) })
+        origin == Origin.DERIVED -> ({ onWhy(cell) })
+        else -> ({ onMark(cell, Marks.next(sheet.game.marks[cell])) })
+    }
+}
+
+/** A frame around a field that has just changed, which also grows into its place. */
+@Composable
+private fun Modifier.standOut(sheet: NoteSheet): Modifier {
+    val motion = rememberMotion()
+    val scale = remember(sheet) { Animatable(if (motion) CHANGED_SCALE else 1f) }
+    LaunchedEffect(sheet) { scale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
+    val changed = stringResource(R.string.field_changed)
+    return semantics { stateDescription = changed }.graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+        .border(TableSizes.changedFrame, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.extraSmall)
+}
+
+private const val CHANGED_SCALE = 0.5f
+
+/** One field in the look that says where its sign comes from. */
+@Composable
+private fun SheetField(
+    card: String, owner: Owner, field: Field, mine: Boolean, library: Library, modifier: Modifier, onTap: (() -> Unit)?, onHold: (() -> Unit)?,
+) {
+    val note = field.note?.let { library.mark(it) ?: OwnMark(it, UNKNOWN_SIGN, stringResource(R.string.own_mark)) }
+    val mark = field.mark
+    when {
+        mine || field.seen -> SeenField(card, owner.name, field.seen, modifier, onTap, onHold, if (mine) R.string.player_seen else R.string.solution_seen)
+        mark != null && field.origin == Origin.CERTAIN -> CertainField(card, owner, mark, note, modifier, onHold)
+        field.origin == Origin.DERIVED -> DerivedField(card, owner, mark == Marks.YES, note, modifier, onTap, onHold)
+        else -> OpenField(card, owner, mark, note, modifier, onTap, onHold)
     }
 }
 
@@ -155,7 +197,7 @@ private fun Head(owners: List<Owner>, nameWidth: Dp, column: Dp, scroll: ScrollS
 
 /** A field that is up to me; a tap takes the next mark. */
 @Composable
-private fun OpenField(card: String, owner: Owner, mark: String?, note: OwnMark?, modifier: Modifier, onTap: () -> Unit, onHold: () -> Unit) {
+private fun OpenField(card: String, owner: Owner, mark: String?, note: OwnMark?, modifier: Modifier, onTap: (() -> Unit)?, onHold: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val (background, content) = when {
         mark == Marks.YES -> colors.primaryContainer to colors.onPrimaryContainer
@@ -178,7 +220,7 @@ private fun CertainField(card: String, owner: Owner, mark: String, note: OwnMark
 
 /** A field that the app has worked out: the sign stands in a circle, and a tap tells why. */
 @Composable
-private fun DerivedField(card: String, owner: Owner, has: Boolean, note: OwnMark?, modifier: Modifier, onWhy: () -> Unit, onHold: () -> Unit) {
+private fun DerivedField(card: String, owner: Owner, has: Boolean, note: OwnMark?, modifier: Modifier, onWhy: (() -> Unit)?, onHold: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val (background, content) = if (has) colors.primaryContainer to colors.onPrimaryContainer else colors.surfaceContainerLow to colors.onSurface
     val state = stringResource(R.string.field_derived, stringResource(fieldState(has, owner.id == SOLUTION)))
@@ -196,14 +238,16 @@ private fun noted(state: String, note: OwnMark?): String = if (note == null) sta
  * of the solution the eye says that all have; [seenText] tells what it means.
  */
 @Composable
-private fun SeenField(card: String, owner: String, seen: Boolean, modifier: Modifier, onTap: (() -> Unit)?, @StringRes seenText: Int = R.string.player_seen) {
+private fun SeenField(
+    card: String, owner: String, seen: Boolean, modifier: Modifier, onTap: (() -> Unit)?, onHold: (() -> Unit)?, @StringRes seenText: Int,
+) {
     val colors = MaterialTheme.colorScheme
     val (background, content) =
         if (seen) colors.secondaryContainer to colors.onSecondaryContainer else colors.surfaceContainerHighest to colors.onSurfaceVariant
     FieldBox(
         stringResource(R.string.field, card, owner, stringResource(if (seen) seenText else R.string.player_no)), background, content,
         if (seen) R.drawable.ic_eye_outline else R.drawable.ic_close_thick, modifier,
-        stringResource(if (seen) R.string.not_shown else R.string.shown), onTap,
+        stringResource(if (seen) R.string.not_shown else R.string.shown), onTap, onHold,
     )
 }
 

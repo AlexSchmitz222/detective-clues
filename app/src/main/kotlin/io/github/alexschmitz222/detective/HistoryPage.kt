@@ -36,11 +36,11 @@ fun HistoryPage(game: Game, list: LazyListState, onOpen: (Entry) -> Unit, onDele
     }
 }
 
-/** One entry. A tap opens it; without [onDelete] it cannot be deleted from here. */
+/** One entry. A tap opens it, if [onOpen] is given; without [onDelete] it cannot be deleted from here. */
 @Composable
-fun EntryRow(game: Game, entry: Entry, number: Int, onOpen: () -> Unit, onDelete: (() -> Unit)? = null) {
+fun EntryRow(game: Game, entry: Entry, number: Int, onOpen: (() -> Unit)?, onDelete: (() -> Unit)? = null) {
     val change = stringResource(R.string.change)
-    FilledRow(Modifier.clickable(onClickLabel = change, role = Role.Button, onClick = onOpen)) {
+    FilledRow(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = change, role = Role.Button, onClick = onOpen)) {
         ListItem(
             headlineContent = { CardName(game.card(entry.cards.first()), name = entry.cards.joinToString { key -> game.card(key).name }) },
             modifier = it,

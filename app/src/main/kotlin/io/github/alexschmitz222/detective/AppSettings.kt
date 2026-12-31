@@ -31,8 +31,31 @@ class AppSettings(context: Context) {
 
     var theme by setting(ThemeMode.entries.firstOrNull { it.id == stored.getString("theme", null) } ?: ThemeMode.SYSTEM) { putString("theme", it.id) }
 
+    /** The colours of the wallpaper instead of the violet ones; only on Android 12 and newer. */
+    var wallpaperColours by setting(stored.getBoolean("wallpaper_colours", false)) { putBoolean("wallpaper_colours", it) }
+
+    var confetti by setting(stored.getBoolean("confetti", true)) { putBoolean("confetti", it) }
+
+    var sound by setting(stored.getBoolean("sound", true)) { putBoolean("sound", it) }
+
+    var haptics by setting(stored.getBoolean("haptics", true)) { putBoolean("haptics", it) }
+
+    /** The version whose introduction or news the user has seen; null before the first one. Stays when the settings are reset. */
+    var seenVersion by setting(stored.getString("seen_version", null)) { putString("seen_version", it) }
+
     /** A language tag, or null for the one of the system. Seen only by a new activity, see [inChosenLanguage]. */
     var language by setting(stored.getString(LANGUAGE, null)) { putString(LANGUAGE, it) }
+
+    /** Everything as after the installation. What is covered stays covered. */
+    fun reset() {
+        autoHide = false
+        theme = ThemeMode.SYSTEM
+        wallpaperColours = false
+        confetti = true
+        sound = true
+        haptics = true
+        language = null
+    }
 
     private fun <T> setting(initial: T, store: SharedPreferences.Editor.(T) -> Unit) = object : ReadWriteProperty<Any?, T> {
         private var state by mutableStateOf(initial)

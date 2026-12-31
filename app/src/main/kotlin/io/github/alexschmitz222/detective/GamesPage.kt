@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.player
 
 /** The name of an edition; its key is what is stored. */
 @StringRes
@@ -70,7 +72,14 @@ private fun GameRow(game: Game, onOpen: () -> Unit, onDelete: () -> Unit) = Fill
     ListItem(
         headlineContent = { Text(names) },
         modifier = it,
-        supportingContent = { Text(if (game.finished) stringResource(R.string.finished_on, date) else date) },
+        supportingContent = {
+            val winner = game.winner
+            Text(
+                if (!game.finished) date else if (winner == null) stringResource(R.string.finished_on, date)
+                else if (winner == game.me) stringResource(R.string.won_by_me, date) else stringResource(R.string.won_by, date, game.player(winner).name),
+            )
+        },
+        leadingContent = if (game.winner == game.me) { { SymbolIcon(R.drawable.ic_trophy_outline, null, tint = MaterialTheme.colorScheme.primary) } } else null,
         trailingContent = { DeleteButton(stringResource(R.string.delete_game_of, names), onDelete) },
         colors = rowColors(),
     )

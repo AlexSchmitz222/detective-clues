@@ -122,7 +122,7 @@ private fun seenCards(game: Game, draft: EntryDraft, hidden: Boolean): List<Stri
 
 /** Marks my own name, so that it is clear which one to tap when I show a card. */
 @Composable
-private fun playerName(game: Game, id: Int): String =
+fun playerName(game: Game, id: Int): String =
     game.player(id).name.let { if (id == game.me) stringResource(R.string.name_me, it) else it }
 
 @Composable

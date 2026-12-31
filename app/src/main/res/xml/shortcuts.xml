@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!-- At the app icon. The actions are read in AppActivity.kt. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="continue"
+        android:icon="@drawable/ic_play"
+        android:shortcutShortLabel="@string/shortcut_continue">
+        <intent
+            android:action="io.github.alexschmitz222.detective.action.CONTINUE"
+            android:targetClass="io.github.alexschmitz222.detective.AppActivity"
+            android:targetPackage="io.github.alexschmitz222.detective" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new"
+        android:icon="@drawable/ic_plus"
+        android:shortcutShortLabel="@string/new_game">
+        <intent
+            android:action="io.github.alexschmitz222.detective.action.NEW"
+            android:targetClass="io.github.alexschmitz222.detective.AppActivity"
+            android:targetPackage="io.github.alexschmitz222.detective" />
+    </shortcut>
+</shortcuts>
