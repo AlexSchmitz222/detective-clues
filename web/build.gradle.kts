@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+import java.security.MessageDigest
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+
+plugins {
+    kotlin("multiplatform")
+}
+
+val generated = layout.buildDirectory.dir("generated/kotlin")
+val appVersion = Regex("versionName = \"(.*)\"").find(rootProject.file("app/build.gradle.kts").readText())!!.groupValues[1]
+
+kotlin {
+    js {
+        browser {
+            commonWebpackConfig { outputFileName = "app.js"; sourceMaps = false }
+            // The tests need no browser; the pages are tested in a real one by tests/web.mjs.
+            testTask { enabled = false }
+        }
+        nodejs()
+        binaries.executable()
+    }
+    sourceSets {
+        jsMain {
+            kotlin.srcDir(generated)
+            dependencies { implementation(project(":core")) }
+        }
+        jsTest.dependencies { implementation(kotlin("test")) }
+    }
+}
+
+/** The texts and symbols of the Android app as Kotlin, so that everything has the same name in both. Its own texts are in `texts`. */
+val generateSources by tasks.registering {
+    val resources = rootProject.file("app/src/main/res")
+    val own = file("texts")
+    inputs.files(fileTree(resources) { include("values*/strings.xml", "drawable/ic_*.xml") }, fileTree(own))
+    inputs.property("version", appVersion)
+    outputs.dir(generated)
+    doLast {
+        fun root(file: File) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
+        fun Element.elements(tag: String) = getElementsByTagName(tag).let { list -> List(list.length) { list.item(it) as Element } }
+        fun plain(text: String) = text.trim().removeSurrounding("\"").replace(Regex("""\\(.)""")) { if (it.groupValues[1] == "n") "\n" else it.groupValues[1] }
+        fun quoted(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n") + "\""
+        /** Each text by its name; a plural as its form for one and the one for more. */
+        fun texts(folder: String) = listOf(resources, own).flatMap { base ->
+            val root = root(base.resolve("$folder/strings.xml"))
+            root.elements("string").map { it.getAttribute("name") to listOf(plain(it.textContent)) } +
+                root.elements("plurals").map { plural ->
+                    val forms = plural.elements("item").associate { it.getAttribute("quantity") to plain(it.textContent) }
+                    plural.getAttribute("name") to listOf(forms["one"] ?: forms.getValue("other"), forms.getValue("other"))
+                }
+        }.toMap()
+        val english = texts("values")
+        val german = texts("values-de")
+        val head = "// Generated from the resources of the Android app, see web/build.gradle.kts.\npackage io.github.alexschmitz222.detective.web\n\n"
+        // Functions, not values: what is not used does not get into the page.
+        generated.get().file("Texts.kt").asFile.writeText(
+            head + "const val VERSION = ${quoted(appVersion)}\n\nobject Texts {\n" + english.entries.joinToString("") { (name, forms) ->
+                val both = forms + (german[name] ?: forms)
+                "    val `$name` get() = ${if (forms.size == 1) "Message" else "Plural"}(${both.joinToString { quoted(it) }})\n"
+            } + "}\n",
+        )
+        generated.get().file("Icons.kt").asFile.writeText(
+            head + "/** The outline of each symbol, in a square of 24. */\nobject Icons {\n" +
+                resources.resolve("drawable").listFiles { file -> file.name.startsWith("ic_") && !file.name.startsWith("ic_launcher") }!!.sorted().joinToString("") { file ->
+                    val path = root(file).elements("path").joinToString("") { it.getAttribute("android:pathData") }
+                    "    val `${file.nameWithoutExtension.removePrefix("ic_")}` get() = ${quoted(path)}\n"
+                } + "}\n",
+        )
+    }
+}
+
+tasks.named("compileKotlinJs") { dependsOn(generateSources) }
+
+/** The finished website: `build/site`, with a service worker that knows all its files. */
+val site by tasks.registering(Sync::class) {
+    from(tasks.named("jsBrowserDistribution"))
+    into(layout.buildDirectory.dir("site"))
+    doLast {
+        val files = destinationDir.walk().filter { it.isFile && it.name != "sw.js" }.sorted().toList()
+        val sum = MessageDigest.getInstance("SHA-256")
+        val worker = destinationDir.resolve("sw.js")
+        for (file in files + worker) sum.update(file.readBytes())
+        val names = listOf("./") + files.map { it.relativeTo(destinationDir).invariantSeparatorsPath }.filter { it != "index.html" }
+        worker.writeText(
+            worker.readText().replace("@VERSION@", sum.digest().take(8).joinToString("") { "%02x".format(it) })
+                .replace("[/* files */]", names.joinToString(prefix = "[", postfix = "]") { "'$it'" }),
+        )
+    }
+}

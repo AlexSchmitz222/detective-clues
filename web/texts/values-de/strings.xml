@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
+<!-- What only the web app says. Everything else comes from the Android app. -->
+<resources>
+    <string name="web_install">Als App installieren</string>
+    <string name="web_install_text">Dann öffnet sie sich vom Startbildschirm aus, über den ganzen Bildschirm und auch ohne Verbindung.</string>
+    <string name="web_install_ios">Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“, am besten vor dem ersten Spiel: Die installierte App hat ihre eigenen Spiele. Die Spiele einer Webseite, die du länger nicht geöffnet hast, darf Safari löschen.</string>
+    <string name="web_dismiss">Ausblenden</string>
+    <string name="web_storage">Deine Spiele liegen nur in diesem Browser. Löschst du seine Websitedaten, sind auch sie weg. Exportiere deshalb ab und zu ein Backup. Du kannst es auch in der Android-App importieren und umgekehrt.</string>
+    <string name="web_licence_libraries">Kotlin von JetBrains, Apache License 2.0.</string>
+    <string name="web_error">Etwas ist schiefgegangen. Was du eingetragen hast, ist gespeichert.</string>
+    <string name="web_reload">Neu laden</string>
+    <string name="web_own_marks">Eigene Markierungen und Ausgaben aus einem Backup kannst du in der Web-App verwenden, aber noch nicht ändern.</string>
+</resources>

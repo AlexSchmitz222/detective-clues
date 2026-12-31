@@ -3,7 +3,7 @@
 
 # Clue Detective
 
-A note sheet for the board game Cluedo (Clue in North America), as an Android app. Enter what happens at the table instead of
+A note sheet for the board game Cluedo (Clue in North America), as an Android app and a small web app. Enter what happens at the table instead of
 filling in the paper pad.
 
 Clue Detective is a private project. It is not made, endorsed or supported by Hasbro, the owner of the trademarks Clue and
@@ -43,6 +43,17 @@ app does not go online. After a crash the app keeps a report on the phone, which
 
 The card names of the 2008 and 2023 editions were not compared with the cards: please report what differs from yours.
 
+## Web app
+
+For phones without Android, such as the iPhone, there is a web app with the same rules, texts and signs. It can do what is needed at the
+table: games and players, the table, suspicions and wrong accusations, the history, combining with its reasons, hidden mode, play
+again, backup. Marks and editions of your own can be used when they come from a backup, but not made there. Playing back, covering the
+notes when the phone is laid down, the effects and the introduction are only in the Android app.
+
+It works without a connection once it was opened and can be put on the home screen. It asks for nothing but its own files. Games are
+only in the browser: if you clear its website data, they are gone, so export a backup now and then. On an iPhone, put it on the home
+screen before the first game, because it has a storage of its own there. The web app is not online yet; see below for how to build it.
+
 ## Signs in the table
 
 | Sign | Beside a player | In the column "Solution" |
@@ -63,13 +74,17 @@ Android 10 or newer.
 
 ## Build
 
-JDK 21 and the Android SDK are needed.
+JDK 21 and the Android SDK are needed. Gradle fetches the tools for the web app (Node.js, webpack) by itself; its test also needs Node.js,
+Firefox and geckodriver.
 
 ```sh
 tools/build.sh test      # tests and checks
 tools/build.sh lint
 tools/build.sh debug     # app/build/outputs/apk/debug/app-debug.apk
 tools/build.sh release   # dist/clue-detective-<version>.apk, needs keystore.properties
+tools/build.sh web       # web/build/site, tested in Firefox
+
+python3 -m http.server --directory web/build/site   # opens the web app at http://localhost:8000
 ```
 
 `tools/emu.sh` drives the app in an emulator of its own (AVD `cd_test`).

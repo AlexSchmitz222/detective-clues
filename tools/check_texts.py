@@ -1,18 +1,20 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Checks that every text of the app exists in English and German with the same placeholders."""
+"""Checks that every text of the apps for Android and the web exists in English and German with the same placeholders."""
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-RES = Path(__file__).resolve().parent.parent / "app/src/main/res"
+ROOT = Path(__file__).resolve().parent.parent
+# The web app uses the texts of the Android app and has a few of its own.
+PLACES = [ROOT / "app/src/main/res", ROOT / "web/texts"]
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-+,0-9.]*[a-zA-Z]|%%")
 
 
 def read(folder):
     """Name to text; a plural is listed once, with the text of its quantity "other"."""
     found = {}
-    for entry in ET.parse(RES / folder / "strings.xml").getroot():
+    for entry in (e for place in PLACES for e in ET.parse(place / folder / "strings.xml").getroot()):
         if entry.get("translatable") == "false":
             continue
         items = [i for i in entry if i.get("quantity") == "other"] if entry.tag == "plurals" else [entry]

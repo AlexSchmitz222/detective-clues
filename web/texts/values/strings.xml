@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
+<!-- What only the web app says. Everything else comes from the Android app. -->
+<resources>
+    <string name="web_install">Install as an app</string>
+    <string name="web_install_text">Then it opens from the home screen, over the whole screen and without a connection too.</string>
+    <string name="web_install_ios">Tap “Share” in Safari and then “Add to Home Screen”, best before your first game: the installed app keeps games of its own. Safari may delete the games of a website that you have not opened for a while.</string>
+    <string name="web_dismiss">Dismiss</string>
+    <string name="web_storage">Your games are only in this browser. If you clear its website data, they are gone too, so export a backup now and then. You can also import it in the Android app, and the other way round.</string>
+    <string name="web_licence_libraries">Kotlin by JetBrains, Apache License 2.0.</string>
+    <string name="web_error">Something went wrong. What you have entered is saved.</string>
+    <string name="web_reload">Reload</string>
+    <string name="web_own_marks">In the web app you can use own marks and editions from a backup, but not change them yet.</string>
+</resources>

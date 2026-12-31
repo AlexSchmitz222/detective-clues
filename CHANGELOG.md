@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+### Added
+
+- A web app for every phone with a browser, also the iPhone: table, suspicions, history, combining and hidden mode, without a connection
+  once it was opened. It reads the backups of the Android app, and the other way round. It is not online yet; see the README for
+  how to build it. The Android app stays as it is.
+
 ## [0.5.0] - 2026-12-31
 
 ### Added

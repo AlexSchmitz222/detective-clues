@@ -18,3 +18,4 @@ rootProject.name = "clue-detective"
 
 include(":core")
 include(":app")
+include(":web")

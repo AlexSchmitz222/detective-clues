@@ -17,7 +17,7 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 | 4 | Komfort: Verlauf je Feld, Spiel abspielen, Backup, Einführung, Verdecken schon beim Hinlegen | 0.4.0 |
 | | Nachtrag: beim Hochnehmen wieder zeigen, Winkel einstellbar, Einstellungen im Spiel, Suche nach Updates, versteckte Überraschungen | 0.5.0 |
 | 5 | Kamera: Brett und Notizzettel erkennen, ohne Google (vom Nutzer auf später verschoben) | offen |
-| 6 | PWA | offen |
+| 6 | PWA als schlanke Webseite auf der gemeinsamen Logik | erste Stufe gebaut, noch nicht veröffentlicht |
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 
@@ -144,6 +144,9 @@ Nachträglich gewünscht:
 
 - Zuerst eine Probetabelle mit Compose für den Browser: Ladegröße, Scrollen, Screenreader. Reicht das, wird die Oberfläche geteilt; sonst bekommt die PWA eine eigene schlanke Weboberfläche auf derselben Logik. Du bekommst die Zahlen und entscheidest.
 - Installierbar, nach dem ersten Laden offline, Spiele nur im Browser des Geräts, Fotoerkennung mit mitgeliefertem `tesseract.js`. Veröffentlichung (GitHub Pages) nur auf deinen Wunsch.
+- **Entscheidung (31.12.2026):** eigene schlanke Weboberfläche (`web/`), die `core/` und die Texte und Icons der Android-App benutzt.
+- **Erste Stufe:** Spiel anlegen, auch aus einer früheren Runde, Tabelle, Verdächte und falsche Anklagen, Verlauf, Mitkombinieren mit „Warum?“, verdecken, Hilfe, Sprache, Hell/Dunkel, Backup in beide Richtungen mit der Android-App, offline, installierbar.
+- **Bewusst noch nicht dabei:** eigene Markierungen und Ausgaben anlegen (importierte lassen sich benutzen), Verlauf je Feld und Abspielen, verdecken beim Hinlegen (das iPhone fragt dafür um Erlaubnis), Effekte, Einführung, Fotoerkennung.
 
 ---
 

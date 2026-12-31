@@ -1,23 +1,30 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
 # Clue Detective – notes for Claude Code
 
-Android app (Kotlin, Compose): a note sheet for Cluedo. Speak German with the owner. Everything in the repository is English,
+Android app (Kotlin, Compose) and web app (Kotlin/JS): a note sheet for Cluedo. Speak German with the owner. Everything in the repository is English,
 except `docs/plan.md`, `values-de/` and `CHANGELOG.de.md`.
 
-- `docs/plan.md` is the approved plan, in packages. One package after the other; packages 1 to 4 are done.
+- `docs/plan.md` is the approved plan, in packages. One package after the other; packages 1 to 4 and the first stage
+  of 6 (web) are done.
 - Commit, tag, push and publish only when asked.
 
 ## Commands
 
-`tools/build.sh test|lint|debug|release`; `tools/emu.sh` drives an emulator of its own (port 5590, AVD `cd_test`). Never touch
+`tools/build.sh test|lint|debug|release|web`; `tools/emu.sh` drives an emulator of its own (port 5590, AVD `cd_test`). Never touch
 other emulators or phones.
 
 ## Rules that are easy to break
 
-- `core/` holds every rule, with tests, and calls nothing from `java.*` or Android: the PWA is to use it too. `app/` only shows.
+- `core/` holds every rule, with tests, and is used by both apps: `commonMain` calls nothing from `java.*` or Android, and its tests
+  run on the JVM and as JavaScript. What only Android needs is in `jvmMain`. `app/` and `web/` only show.
+- `web/` has no framework and no dependency. Its texts and icons are generated from the resources of `app/` (`web/build.gradle.kts`); the few
+  of its own are in `web/texts/`. Its names in the browser's storage (`Store.kt`, `App.kt`) never change. It loads nothing from
+  elsewhere. A page is written anew with every change, `Dom.kt` changes only what differs; colours and sizes are in `style.css`.
+- `tests/web.mjs` plays a game in a real Firefox and checks every page on four screens (width, size of the controls, contrast). After a
+  change of the modules or of Kotlin: `./gradlew kotlinUpgradeYarnLock`. The web app is only published when asked.
 - `Game.entries` and `Game.marks` are the truth. What follows from them is worked out anew, never stored.
 - Stored keys (cards, editions, marks, JSON) never change; the tests with files of earlier versions must stay as they are.
-- Every change of a game goes through `GamesModel.save`, where `Game.record` notes it in `Game.changes`. Changes only tell the
+- Every change of a game goes through `GamesModel.save` (web: `App.save`), where `Game.record` notes it in `Game.changes`. Changes only tell the
   history; what stands in the table never depends on them. `Replay` works out the steps, also for games without changes.
 - `NoteSheet` is the only place that decides what stands in a field and where it comes from; table, playback and history use it.
 - `BackupJson` and `GameJson` share `content`/`readContent`. An import never changes or deletes what is there.
@@ -26,7 +33,7 @@ other emulators or phones.
 - What the user made (`Library`, `files/library.json`) has keys that begin with `own.`. A deleted mark stays in the file, for the
   games that show it. A game holds its own cards, so it never needs its edition.
 - A tick means "has the card" (column solution: "is the solution"), never "I have seen it"; the eye means that a player has seen
-  a card of mine (column solution: all have). Whoever changes a sign changes `HelpSheet.kt` and the README too.
+  a card of mine (column solution: all have). Whoever changes a sign changes `HelpSheet.kt`, `Sheets.kt` of the web app and the README too.
 - `Deduction` never guesses: a field that cannot be decided within the steps stays open. `:core:deductionReport` shows the time.
 - Hidden mode leaves the page empty, also for TalkBack: not even how far it was scrolled may show. Check it for every new view.
 - The app goes online only in `Updates.kt`: one question to GitHub, only after the introduction has shown the switch, and never with

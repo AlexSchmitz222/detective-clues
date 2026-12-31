@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Usage: tools/build.sh [test|lint|debug|release]   Prints errors and one line of result, nothing else.
+# Usage: tools/build.sh [test|lint|debug|release|web]   Prints errors and one line of result, nothing else.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,21 +13,24 @@ version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 
 run() { ./gradlew -q --console=plain "$@"; }
 
+# The rules run as they do on Android and as they do in the browser.
+SUITES=(core/jvmTest core/jsNodeTest web/jsNodeTest)
+
 tests() {
     python3 tools/check_ui.py
     python3 tools/check_texts.py
     mkdir -p build
     # Compiler errors are shown as they are; failed tests in one line each instead of Gradle's long text.
-    if ! run "$@" :core:test >build/gradle.log 2>&1; then
+    if ! run --continue "$@" :core:jvmTest :core:jsNodeTest :web:jsNodeTest >build/gradle.log 2>&1; then
         grep -E '^(e:|w:)|error:' build/gradle.log | head -20 >&2 || true
         if grep -q 'failing tests' build/gradle.log; then
-            python3 tools/test_report.py || true
+            python3 tools/test_report.py "${SUITES[@]}" || true
         elif ! grep -qE '^e:|error:' build/gradle.log; then
             head -40 build/gradle.log >&2
         fi
         echo "tests FAILED" >&2; exit 1
     fi
-    python3 tools/test_report.py
+    python3 tools/test_report.py "${SUITES[@]}"
 }
 
 case "${1:-test}" in
@@ -50,5 +53,10 @@ case "${1:-test}" in
         cp app/build/outputs/apk/release/app-release.apk "$out"
         cp app/build/outputs/mapping/release/mapping.prt "$mapping"
         echo "$out" ;;
-    *) echo "Usage: tools/build.sh [test|lint|debug|release]" >&2; exit 2 ;;
+    web)
+        tests :web:site
+        # Plays a game in Firefox; with a folder in SHOTS it leaves screenshots there.
+        node tests/web.mjs ${SHOTS:+"$SHOTS"}
+        echo "web/build/site" ;;
+    *) echo "Usage: tools/build.sh [test|lint|debug|release|web]" >&2; exit 2 ;;
 esac

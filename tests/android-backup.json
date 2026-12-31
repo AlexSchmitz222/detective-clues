@@ -1,0 +1,215 @@
+{
+ "kind": "clue-detective-backup",
+ "version": 1,
+ "library": {
+  "version": 1,
+  "marks": [
+   {
+    "key": "own.1",
+    "sign": "🔥",
+    "meaning": "heiße Spur",
+    "deleted": false
+   }
+  ],
+  "editions": []
+ },
+ "games": [
+  {
+   "version": 1,
+   "id": "g1798000000000",
+   "created": 1798000000000,
+   "edition": "classic-de",
+   "cards": [
+    {
+     "key": "person.gloria"
+    },
+    {
+     "key": "person.gatow"
+    },
+    {
+     "key": "person.weiss"
+    },
+    {
+     "key": "person.gruen"
+    },
+    {
+     "key": "person.porz"
+    },
+    {
+     "key": "person.bloom"
+    },
+    {
+     "key": "weapon.pistol"
+    },
+    {
+     "key": "weapon.dagger"
+    },
+    {
+     "key": "weapon.rope"
+    },
+    {
+     "key": "weapon.candlestick"
+    },
+    {
+     "key": "weapon.wrench"
+    },
+    {
+     "key": "weapon.pipe"
+    },
+    {
+     "key": "room.kitchen"
+    },
+    {
+     "key": "room.ballroom"
+    },
+    {
+     "key": "room.conservatory"
+    },
+    {
+     "key": "room.dining"
+    },
+    {
+     "key": "room.billiard"
+    },
+    {
+     "key": "room.library"
+    },
+    {
+     "key": "room.lounge"
+    },
+    {
+     "key": "room.hall"
+    },
+    {
+     "key": "room.study"
+    }
+   ],
+   "players": [
+    {
+     "id": 1,
+     "name": "Anna"
+    },
+    {
+     "id": 2,
+     "name": "Ben"
+    },
+    {
+     "id": 3,
+     "name": "Clara"
+    },
+    {
+     "id": 4,
+     "name": "David"
+    }
+   ],
+   "me": 1,
+   "my_cards": [
+    "person.gloria",
+    "weapon.rope",
+    "room.kitchen",
+    "room.hall"
+   ],
+   "open_cards": [],
+   "hand_sizes": [
+    {
+     "player": 1,
+     "size": 4
+    },
+    {
+     "player": 2,
+     "size": 5
+    },
+    {
+     "player": 3,
+     "size": 5
+    },
+    {
+     "player": 4,
+     "size": 4
+    }
+   ],
+   "entries": [
+    {
+     "type": "suspicion",
+     "id": 1,
+     "asker": 1,
+     "cards": [
+      "person.gatow",
+      "weapon.candlestick",
+      "room.study"
+     ],
+     "shower": 2,
+     "shown": "person.gatow"
+    },
+    {
+     "type": "suspicion",
+     "id": 2,
+     "asker": 2,
+     "cards": [
+      "person.bloom",
+      "weapon.dagger",
+      "room.study"
+     ],
+     "shower": null,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 3,
+     "asker": 3,
+     "cards": [
+      "person.gruen",
+      "weapon.rope",
+      "room.ballroom"
+     ],
+     "shower": 1,
+     "shown": "weapon.rope"
+    },
+    {
+     "type": "suspicion",
+     "id": 4,
+     "asker": 4,
+     "cards": [
+      "person.gruen",
+      "weapon.pistol",
+      "room.ballroom"
+     ],
+     "shower": 2,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 5,
+     "asker": 1,
+     "cards": [
+      "person.weiss",
+      "weapon.wrench",
+      "room.dining"
+     ],
+     "shower": 2,
+     "shown": "person.weiss"
+    }
+   ],
+   "marks": [
+    {
+     "card": "room.lounge",
+     "owner": 3,
+     "mark": "yes"
+    },
+    {
+     "card": "person.bloom",
+     "owner": 0,
+     "mark": "maybe"
+    },
+    {
+     "card": "weapon.pipe",
+     "owner": 3,
+     "mark": "own.1"
+    }
+   ],
+   "shown_cards": [],
+   "combine": true,
+   "finished": false
+  }
+ ]
+}

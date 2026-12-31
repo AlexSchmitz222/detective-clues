@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Clue Detective",
+  "short_name": "Clue Detective",
+  "description": "A note sheet for the board game Cluedo.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fef7ff",
+  "theme_color": "#613583",
+  "categories": ["games", "utilities"],
+  "icons": [
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

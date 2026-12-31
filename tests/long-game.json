@@ -1,0 +1,617 @@
+{
+ "kind": "clue-detective-backup",
+ "version": 1,
+ "library": {
+  "version": 1,
+  "marks": [],
+  "editions": []
+ },
+ "games": [
+  {
+   "version": 1,
+   "id": "long",
+   "created": 1767200000000,
+   "edition": "classic-de",
+   "cards": [
+    {
+     "key": "person.gloria"
+    },
+    {
+     "key": "person.gatow"
+    },
+    {
+     "key": "person.weiss"
+    },
+    {
+     "key": "person.gruen"
+    },
+    {
+     "key": "person.porz"
+    },
+    {
+     "key": "person.bloom"
+    },
+    {
+     "key": "weapon.pistol"
+    },
+    {
+     "key": "weapon.dagger"
+    },
+    {
+     "key": "weapon.rope"
+    },
+    {
+     "key": "weapon.candlestick"
+    },
+    {
+     "key": "weapon.wrench"
+    },
+    {
+     "key": "weapon.pipe"
+    },
+    {
+     "key": "room.kitchen"
+    },
+    {
+     "key": "room.ballroom"
+    },
+    {
+     "key": "room.conservatory"
+    },
+    {
+     "key": "room.dining"
+    },
+    {
+     "key": "room.billiard"
+    },
+    {
+     "key": "room.library"
+    },
+    {
+     "key": "room.lounge"
+    },
+    {
+     "key": "room.hall"
+    },
+    {
+     "key": "room.study"
+    }
+   ],
+   "players": [
+    {
+     "id": 1,
+     "name": "Maximiliane"
+    },
+    {
+     "id": 2,
+     "name": "Friedrich-Wilhelm"
+    },
+    {
+     "id": 3,
+     "name": "Ann-Kathrin"
+    },
+    {
+     "id": 4,
+     "name": "Bartholomäus"
+    },
+    {
+     "id": 5,
+     "name": "Christina Sophie"
+    },
+    {
+     "id": 6,
+     "name": "Jo"
+    }
+   ],
+   "me": 2,
+   "my_cards": [
+    "person.weiss",
+    "weapon.candlestick",
+    "room.kitchen"
+   ],
+   "open_cards": [],
+   "hand_sizes": [
+    {
+     "player": 1,
+     "size": 3
+    },
+    {
+     "player": 2,
+     "size": 3
+    },
+    {
+     "player": 3,
+     "size": 3
+    },
+    {
+     "player": 4,
+     "size": 3
+    },
+    {
+     "player": 5,
+     "size": 3
+    },
+    {
+     "player": 6,
+     "size": 3
+    }
+   ],
+   "entries": [
+    {
+     "type": "suspicion",
+     "id": 1,
+     "asker": 1,
+     "cards": [
+      "person.gloria",
+      "weapon.dagger",
+      "room.conservatory"
+     ],
+     "shower": 3,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 2,
+     "asker": 2,
+     "cards": [
+      "person.gloria",
+      "weapon.pipe",
+      "room.study"
+     ],
+     "shower": 4,
+     "shown": "weapon.pipe"
+    },
+    {
+     "type": "suspicion",
+     "id": 3,
+     "asker": 3,
+     "cards": [
+      "person.gatow",
+      "weapon.dagger",
+      "room.kitchen"
+     ],
+     "shower": 1,
+     "shown": null
+    },
+    {
+     "type": "accusation",
+     "id": 4,
+     "player": 4,
+     "cards": [
+      "person.porz",
+      "weapon.candlestick",
+      "room.study"
+     ]
+    },
+    {
+     "type": "suspicion",
+     "id": 5,
+     "asker": 5,
+     "cards": [
+      "person.gruen",
+      "weapon.candlestick",
+      "room.library"
+     ],
+     "shower": 6,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 6,
+     "asker": 6,
+     "cards": [
+      "person.gatow",
+      "weapon.candlestick",
+      "room.billiard"
+     ],
+     "shower": 1,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 7,
+     "asker": 1,
+     "cards": [
+      "person.bloom",
+      "weapon.pipe",
+      "room.ballroom"
+     ],
+     "shower": 4,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 8,
+     "asker": 2,
+     "cards": [
+      "person.gatow",
+      "weapon.pistol",
+      "room.lounge"
+     ],
+     "shower": 1,
+     "shown": "person.gatow"
+    },
+    {
+     "type": "suspicion",
+     "id": 9,
+     "asker": 3,
+     "cards": [
+      "person.gloria",
+      "weapon.pistol",
+      "room.lounge"
+     ],
+     "shower": null,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 10,
+     "asker": 4,
+     "cards": [
+      "person.weiss",
+      "weapon.dagger",
+      "room.hall"
+     ],
+     "shower": 5,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 11,
+     "asker": 5,
+     "cards": [
+      "person.gloria",
+      "weapon.pipe",
+      "room.library"
+     ],
+     "shower": 6,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 12,
+     "asker": 6,
+     "cards": [
+      "person.bloom",
+      "weapon.pistol",
+      "room.billiard"
+     ],
+     "shower": 4,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 13,
+     "asker": 1,
+     "cards": [
+      "person.gatow",
+      "weapon.pistol",
+      "room.conservatory"
+     ],
+     "shower": 5,
+     "shown": null
+    },
+    {
+     "type": "accusation",
+     "id": 14,
+     "player": 2,
+     "cards": [
+      "person.gloria",
+      "weapon.rope",
+      "room.dining"
+     ]
+    },
+    {
+     "type": "suspicion",
+     "id": 15,
+     "asker": 3,
+     "cards": [
+      "person.bloom",
+      "weapon.rope",
+      "room.kitchen"
+     ],
+     "shower": 4,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 16,
+     "asker": 4,
+     "cards": [
+      "person.porz",
+      "weapon.dagger",
+      "room.conservatory"
+     ],
+     "shower": 5,
+     "shown": null
+    },
+    {
+     "type": "accusation",
+     "id": 17,
+     "player": 5,
+     "cards": [
+      "person.porz",
+      "weapon.candlestick",
+      "room.study"
+     ]
+    },
+    {
+     "type": "suspicion",
+     "id": 18,
+     "asker": 6,
+     "cards": [
+      "person.porz",
+      "weapon.rope",
+      "room.library"
+     ],
+     "shower": 3,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 19,
+     "asker": 1,
+     "cards": [
+      "person.porz",
+      "weapon.pipe",
+      "room.billiard"
+     ],
+     "shower": 4,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 20,
+     "asker": 2,
+     "cards": [
+      "person.gatow",
+      "weapon.dagger",
+      "room.kitchen"
+     ],
+     "shower": 3,
+     "shown": "weapon.dagger"
+    },
+    {
+     "type": "accusation",
+     "id": 21,
+     "player": 3,
+     "cards": [
+      "person.gloria",
+      "weapon.dagger",
+      "room.lounge"
+     ]
+    },
+    {
+     "type": "suspicion",
+     "id": 22,
+     "asker": 4,
+     "cards": [
+      "person.gatow",
+      "weapon.pistol",
+      "room.conservatory"
+     ],
+     "shower": 5,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 23,
+     "asker": 5,
+     "cards": [
+      "person.porz",
+      "weapon.pipe",
+      "room.library"
+     ],
+     "shower": 6,
+     "shown": null
+    },
+    {
+     "type": "accusation",
+     "id": 24,
+     "player": 6,
+     "cards": [
+      "person.gatow",
+      "weapon.candlestick",
+      "room.ballroom"
+     ]
+    },
+    {
+     "type": "suspicion",
+     "id": 25,
+     "asker": 1,
+     "cards": [
+      "person.gloria",
+      "weapon.rope",
+      "room.library"
+     ],
+     "shower": 3,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 26,
+     "asker": 2,
+     "cards": [
+      "person.gloria",
+      "weapon.wrench",
+      "room.billiard"
+     ],
+     "shower": 5,
+     "shown": "room.billiard"
+    },
+    {
+     "type": "suspicion",
+     "id": 27,
+     "asker": 3,
+     "cards": [
+      "person.weiss",
+      "weapon.candlestick",
+      "room.study"
+     ],
+     "shower": 1,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 28,
+     "asker": 4,
+     "cards": [
+      "person.gruen",
+      "weapon.candlestick",
+      "room.study"
+     ],
+     "shower": 1,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 29,
+     "asker": 5,
+     "cards": [
+      "person.gruen",
+      "weapon.rope",
+      "room.dining"
+     ],
+     "shower": 3,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 30,
+     "asker": 6,
+     "cards": [
+      "person.gloria",
+      "weapon.rope",
+      "room.kitchen"
+     ],
+     "shower": 2,
+     "shown": "room.kitchen"
+    },
+    {
+     "type": "suspicion",
+     "id": 31,
+     "asker": 1,
+     "cards": [
+      "person.weiss",
+      "weapon.pipe",
+      "room.library"
+     ],
+     "shower": 2,
+     "shown": "person.weiss"
+    },
+    {
+     "type": "accusation",
+     "id": 32,
+     "player": 2,
+     "cards": [
+      "person.gloria",
+      "weapon.wrench",
+      "room.conservatory"
+     ]
+    },
+    {
+     "type": "suspicion",
+     "id": 33,
+     "asker": 3,
+     "cards": [
+      "person.gloria",
+      "weapon.wrench",
+      "room.billiard"
+     ],
+     "shower": 5,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 34,
+     "asker": 4,
+     "cards": [
+      "person.porz",
+      "weapon.rope",
+      "room.conservatory"
+     ],
+     "shower": 5,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 35,
+     "asker": 5,
+     "cards": [
+      "person.gruen",
+      "weapon.dagger",
+      "room.lounge"
+     ],
+     "shower": 3,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 36,
+     "asker": 6,
+     "cards": [
+      "person.porz",
+      "weapon.dagger",
+      "room.kitchen"
+     ],
+     "shower": 2,
+     "shown": "room.kitchen"
+    },
+    {
+     "type": "suspicion",
+     "id": 37,
+     "asker": 1,
+     "cards": [
+      "person.weiss",
+      "weapon.wrench",
+      "room.lounge"
+     ],
+     "shower": 2,
+     "shown": "person.weiss"
+    },
+    {
+     "type": "suspicion",
+     "id": 38,
+     "asker": 2,
+     "cards": [
+      "person.gruen",
+      "weapon.pistol",
+      "room.dining"
+     ],
+     "shower": 3,
+     "shown": "room.dining"
+    },
+    {
+     "type": "suspicion",
+     "id": 39,
+     "asker": 3,
+     "cards": [
+      "person.gloria",
+      "weapon.pipe",
+      "room.conservatory"
+     ],
+     "shower": 4,
+     "shown": null
+    },
+    {
+     "type": "suspicion",
+     "id": 40,
+     "asker": 4,
+     "cards": [
+      "person.weiss",
+      "weapon.candlestick",
+      "room.study"
+     ],
+     "shower": 1,
+     "shown": null
+    }
+   ],
+   "marks": [],
+   "shown_cards": [],
+   "combine": true,
+   "finished": false,
+   "winner": null,
+   "changes": []
+  }
+ ]
+}
