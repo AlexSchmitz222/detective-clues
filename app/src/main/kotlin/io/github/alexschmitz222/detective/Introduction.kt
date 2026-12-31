@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -46,13 +47,17 @@ enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: In
     WELCOME(R.drawable.ic_cards_outline, R.string.intro_welcome),
     HIDE(R.drawable.ic_eye_off_outline, R.string.intro_hide),
     LOOK(R.drawable.ic_palette, R.string.look),
+    UPDATES(R.drawable.ic_update, R.string.intro_updates),
     BACKUP(R.drawable.ic_import, R.string.intro_backup),
     TIPS(R.drawable.ic_lightbulb_on_outline, R.string.intro_tips);
 
     companion object {
-        /** [seen]: the version the user had before, null for a new user. The offer to import is for those who have no game yet. */
-        fun of(seen: String?, empty: Boolean): List<Step> =
-            if (seen != null) listOf(NEWS, HIDE) else entries.filter { it != NEWS && (it != BACKUP || empty) }
+        /**
+         * [seen]: the version the user had before, null for a new user. The offer to import is for those who have no game yet.
+         * [offered]: the switch for updates was shown in an earlier version.
+         */
+        fun of(seen: String?, empty: Boolean, offered: Boolean): List<Step> =
+            if (seen != null) listOfNotNull(NEWS, UPDATES.takeIf { !offered }, HIDE) else entries.filter { it != NEWS && (it != BACKUP || empty) }
     }
 }
 
@@ -61,10 +66,13 @@ enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: In
 fun Introduction(model: GamesModel, seen: String?, onDone: () -> Unit) {
     // As it was at the beginning: after an import the page with its outcome must not go away.
     val empty = rememberSaveable { model.games.isNullOrEmpty() }
-    val steps = Step.of(seen, empty)
+    val offered = rememberSaveable { model.settings.updateOffered }
+    val steps = Step.of(seen, empty, offered)
     val pager = rememberPagerState { steps.size }
     val scope = rememberCoroutineScope()
     val page = pager.currentPage.coerceAtMost(steps.lastIndex)
+    // Only who has seen the switch has agreed to it; whoever skips the page stays offline.
+    LaunchedEffect(pager.settledPage) { if (steps.indexOf(Step.UPDATES) in 0..pager.settledPage) model.settings.updateOffered = true }
     fun go(to: Int) { scope.launch { pager.animateScrollToPage(to) } }
     BackHandler(page > 0) { go(page - 1) }
     Column(Modifier.fillMaxSize().pageWidth()) {
@@ -108,11 +116,15 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
         }
         Step.HIDE -> {
             Body(R.string.intro_hide_text)
-            AutoHideToggle(model.settings)
+            AutoHideToggles(model.settings)
         }
         Step.LOOK -> {
             ThemeChoice(model.settings)
             WallpaperToggle(model.settings)
+        }
+        Step.UPDATES -> {
+            Body(R.string.intro_updates_text)
+            UpdateToggle(model, model.settings.updateProposal)
         }
         Step.BACKUP -> {
             Body(R.string.intro_backup_text)

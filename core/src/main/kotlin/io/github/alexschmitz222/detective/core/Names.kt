@@ -3,6 +3,11 @@ package io.github.alexschmitz222.detective.core
 
 enum class NameProblem { EMPTY, TWICE }
 
+/** Famous colleagues, by the words of a name that give them away. */
+enum class Sleuth(vararg val words: String) {
+    HOLMES("sherlock", "holmes"), POIROT("poirot"), MARPLE("marple"), HAT("columbo", "maigret", "marlowe")
+}
+
 /** The names of the players, as they are typed. */
 object Names {
     const val MAX_LENGTH = 30
@@ -14,6 +19,11 @@ object Names {
             val plain = name.trim().lowercase()
             if (plain.isEmpty()) NameProblem.EMPTY else if (!seen.add(plain)) NameProblem.TWICE else null
         }
+    }
+
+    fun sleuth(name: String): Sleuth? {
+        val words = name.lowercase().split(' ', '-', '.')
+        return Sleuth.entries.firstOrNull { sleuth -> sleuth.words.any { it in words } }
     }
 
     /** Of [games], the latest first, the latest of each round: the same people in the same seats with the same one as me. */

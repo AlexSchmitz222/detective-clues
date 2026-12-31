@@ -50,12 +50,12 @@
     <string name="open_cards">Offene Karten</string>
     <string name="open_cards_hint">Beim Verteilen übrig und für alle sichtbar</string>
     <string name="all_persons_taken">Alle Personen sind ausgewählt, aber eine muss die Lösung sein.</string>
-    <string name="all_weapons_taken">Alle Waffen sind ausgewählt, aber eine muss die Lösung sein.</string>
+    <string name="all_weapons_taken">Alle Tatwerkzeuge sind ausgewählt, aber eins muss die Lösung sein.</string>
     <string name="all_rooms_taken">Alle Räume sind ausgewählt, aber einer muss die Lösung sein.</string>
     <string name="start_game">Spiel starten</string>
     <string name="names_and_cards">Namen und Karten</string>
     <string name="persons">Personen</string>
-    <string name="weapons">Waffen</string>
+    <string name="weapons">Tatwerkzeuge</string>
     <string name="rooms">Räume</string>
     <string name="table">Tabelle</string>
     <string name="history">Verlauf</string>
@@ -91,7 +91,7 @@
     <string name="still_missing">Es fehlt noch: %1$s</string>
     <string name="missing_who">Spieler</string>
     <string name="missing_person">Person</string>
-    <string name="missing_weapon">Waffe</string>
+    <string name="missing_weapon">Tatwerkzeug</string>
     <string name="missing_room">Raum</string>
     <string name="missing_answer">Antwort</string>
     <string name="no_entries">Noch nichts eingetragen. Trage jeden Verdacht ein, der am Tisch geäußert wird.</string>
@@ -143,7 +143,9 @@
     <string name="settings">Einstellungen</string>
     <string name="at_the_table">Am Tisch</string>
     <string name="auto_hide">Beim Hinlegen verdecken</string>
-    <string name="auto_hide_hint">Verdeckt die Notizen schon auf dem Weg nach unten. Zum Zeigen tippst du wieder auf das Auge.</string>
+    <string name="auto_hide_hint">Verdeckt die Notizen schon auf dem Weg nach unten.</string>
+    <string name="auto_show">Beim Hochnehmen wieder zeigen</string>
+    <string name="auto_show_hint">Zeigt die Notizen, wenn das Hinlegen sie verdeckt hat. Dann sieht sie jeder, der das Handy hochnimmt.</string>
     <string name="auto_hide_impossible">Dieses Gerät erkennt nicht, dass es hingelegt wird.</string>
     <string name="theme">Farben</string>
     <string name="theme_light">Hell</string>
@@ -193,7 +195,7 @@
     <string name="card_without_name">Jede Karte braucht einen Namen.</string>
     <string name="card_twice">Zwei Karten haben denselben Namen.</string>
     <string name="too_few_cards">Von jeder Sorte muss es mindestens zwei Karten geben.</string>
-    <string name="edition_2008">2008, mit neun Waffen</string>
+    <string name="edition_2008">2008, mit neun Tatwerkzeugen</string>
     <string name="edition_classic_en">Klassisch, englisch</string>
     <string name="play_again">Noch einmal spielen mit</string>
     <string name="combine_hint">Die App erschließt, was sicher ist.</string>
@@ -247,7 +249,7 @@
     <string name="intro_news">Das ist neu</string>
     <string name="intro_welcome">Willkommen bei Clue Detective</string>
     <string name="intro_welcome_text">Dein Notizblock für Cluedo: Trage ein, wer fragt und wer eine Karte zeigt, und sieh auf einen Blick, wer was hat.</string>
-    <string name="intro_privacy">Alles bleibt auf diesem Gerät. Die App hat keinen Zugriff auf das Internet.</string>
+    <string name="intro_privacy">Alles, was du einträgst, bleibt auf diesem Gerät.</string>
     <string name="intro_hide">Niemand schaut in deine Notizen</string>
     <string name="intro_hide_text">Das Auge oben verdeckt alles. Das kann die App auch von selbst, während du das Handy hinlegst.</string>
     <string name="intro_backup">Spiele von einem anderen Handy</string>
@@ -262,7 +264,7 @@
     <string name="wallpaper_colours_hint">Statt des Violetts der App.</string>
     <string name="wallpaper_colours_impossible">Das braucht Android 12 oder neuer.</string>
     <string name="haptics">Vibrationsrückmeldung</string>
-    <string name="haptics_hint">Eine kurze Vibration, wenn die Notizen beim Hinlegen verdeckt werden.</string>
+    <string name="haptics_hint">Eine kurze Vibration, wenn die App die Notizen von selbst verdeckt oder zeigt.</string>
     <string name="confetti">Konfetti</string>
     <string name="confetti_hint">Wenn du gewonnen hast.</string>
     <string name="sound">Klang</string>
@@ -344,4 +346,28 @@
         <item quantity="one">%d Spiel war schon da.</item>
         <item quantity="other">%d Spiele waren schon da.</item>
     </plurals>
+    <string name="hide_angle">Winkel zum Verdecken</string>
+    <string name="hide_angle_hint">Halte das Handy so, wie du am Tisch darauf schaust. Liegt es flacher als der Winkel unten, werden die Notizen verdeckt.</string>
+    <string name="angle_covered">Jetzt %1$d°: Notizen verdeckt</string>
+    <string name="angle_visible">Jetzt %1$d°: Notizen sichtbar</string>
+    <string name="hide_below">Verdecken unter %1$d°</string>
+    <string name="take_angle">Jetzigen Winkel nehmen</string>
+    <string name="intro_updates">Nach Updates suchen?</string>
+    <string name="intro_updates_text">Clue Detective liegt in keinem App-Store, der dir eine neue Version melden würde. Deshalb fragt die App beim Öffnen bei GitHub nach und zeigt auf der Startseite einen Hinweis. Für nichts anderes geht sie ins Internet. Wenn du das nicht möchtest, schalte es hier aus.</string>
+    <string name="updates">Updates</string>
+    <string name="update_check">Nach Updates suchen</string>
+    <string name="update_check_hint">Fragt beim Öffnen der App bei GitHub nach einer neueren Version. GitHub sieht dann deine IP-Adresse. Es wird nichts heruntergeladen oder installiert.</string>
+    <string name="update_now">Jetzt suchen</string>
+    <string name="update_asking">Frage bei GitHub nach …</string>
+    <string name="update_none">Du hast die neueste Version.</string>
+    <string name="update_failed">GitHub ist nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.</string>
+    <string name="update_available">Version %1$s ist verfügbar</string>
+    <string name="update_open">Auf GitHub ansehen</string>
+    <string name="update_dismiss">Diese Version nicht mehr anzeigen</string>
+    <string name="close">Schließen</string>
+    <string name="dark_question">Wer hat das Licht ausgemacht?</string>
+    <string name="dark_hint">Dein Finger ist die Taschenlampe. Folge den Spuren.</string>
+    <string name="dark_solved">Fall gelöst: Es war die Katze.</string>
+    <string name="close_case">Fall abschließen</string>
+    <string name="sleuth">Eine Berühmtheit vom Fach!</string>
 </resources>

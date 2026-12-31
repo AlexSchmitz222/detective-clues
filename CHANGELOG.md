@@ -5,6 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+### Added
+
+- If you like, picking up the phone shows the notes again (off at first). It only does so if laying it down has covered them, not if
+  you covered them yourself.
+- The angle at which the notes are covered can be chosen: a drawing shows live how the phone is held, and the present angle can be
+  taken over with one tap.
+- The settings can be opened during a game, from its menu.
+- Updates: when it is opened, the app asks GitHub for a newer version and shows a notice on the first page. It can be switched off, and
+  asked by hand in the settings. This is the only thing the app does online, and it needs the internet permission for it.
+- Hidden surprises.
+
+### Changed
+
+- In German, the weapons are now called "Tatwerkzeuge".
+
+### Fixed
+
+- Coming back to a game from another page keeps the open tab, how far it was scrolled, and an entry you have begun.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

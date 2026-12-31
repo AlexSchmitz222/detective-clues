@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.alexschmitz222.detective.core.LayDown
 import java.util.Locale
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -16,6 +17,7 @@ import kotlin.reflect.KProperty
 enum class ThemeMode(val id: String) { SYSTEM("system"), LIGHT("light"), DARK("dark") }
 
 private const val LANGUAGE = "language"
+private const val UPDATE_CHECK = "update_check"
 
 private fun Context.settingsFile(): SharedPreferences = getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -25,9 +27,20 @@ class AppSettings(context: Context) {
 
     /** Whether notes are covered, so that nobody else can read them. Stays as it is when the app is closed. */
     var hidden by setting(stored.getBoolean("hidden", false)) { putBoolean("hidden", it) }
+        private set
+
+    /** Whether laying the phone down has covered them, and not the user. Only then may picking it up show them. */
+    var hiddenByLaying by setting(stored.getBoolean("hidden_by_laying", false)) { putBoolean("hidden_by_laying", it) }
+        private set
 
     /** Cover the notes when the phone is laid down. */
     var autoHide by setting(stored.getBoolean("auto_hide", false)) { putBoolean("auto_hide", it) }
+
+    /** The angle to the table in degrees below which they are covered. */
+    var hideAngle by setting(stored.getInt("hide_angle", LayDown.ANGLE).coerceIn(LayDown.ANGLES)) { putInt("hide_angle", it) }
+
+    /** Show them again when it is picked up, if laying it down has covered them. */
+    var autoShow by setting(stored.getBoolean("auto_show", false)) { putBoolean("auto_show", it) }
 
     var theme by setting(ThemeMode.entries.firstOrNull { it.id == stored.getString("theme", null) } ?: ThemeMode.SYSTEM) { putString("theme", it.id) }
 
@@ -43,17 +56,47 @@ class AppSettings(context: Context) {
     /** The version whose introduction or news the user has seen; null before the first one. Stays when the settings are reset. */
     var seenVersion by setting(stored.getString("seen_version", null)) { putString("seen_version", it) }
 
+    /** What the user chose about looking for updates; null: nothing yet. */
+    private var updateChoice by setting(if (stored.contains(UPDATE_CHECK)) stored.getBoolean(UPDATE_CHECK, true) else null) { choice ->
+        if (choice == null) remove(UPDATE_CHECK) else putBoolean(UPDATE_CHECK, choice)
+    }
+
+    /** The introduction has shown the switch for it. Before that the app never goes online, not even after a reset. */
+    var updateOffered by setting(stored.getBoolean("update_offered", false)) { putBoolean("update_offered", it) }
+
+    /** Ask GitHub for a newer version when the app is opened. */
+    var updateCheck: Boolean
+        get() = updateChoice ?: updateOffered
+        set(value) {
+            updateChoice = value
+        }
+
+    /** What the introduction shows, which becomes [updateCheck] with [updateOffered]. */
+    val updateProposal: Boolean get() = updateChoice ?: true
+
+    /** The newer version the user does not want to hear of again. */
+    var dismissedUpdate by setting(stored.getString("dismissed_update", null)) { putString("dismissed_update", it) }
+
     /** A language tag, or null for the one of the system. Seen only by a new activity, see [inChosenLanguage]. */
     var language by setting(stored.getString(LANGUAGE, null)) { putString(LANGUAGE, it) }
+
+    fun hide(hide: Boolean, byLaying: Boolean = false) {
+        hidden = hide
+        hiddenByLaying = hide && byLaying
+    }
 
     /** Everything as after the installation. What is covered stays covered. */
     fun reset() {
         autoHide = false
+        autoShow = false
+        hideAngle = LayDown.ANGLE
         theme = ThemeMode.SYSTEM
         wallpaperColours = false
         confetti = true
         sound = true
         haptics = true
+        updateChoice = null
+        dismissedUpdate = null
         language = null
     }
 

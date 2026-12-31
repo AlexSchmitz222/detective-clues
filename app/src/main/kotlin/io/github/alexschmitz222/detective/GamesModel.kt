@@ -26,6 +26,7 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
     private val store = GameStore(File(app.filesDir, "games"))
     private val libraryStore = LibraryStore(File(app.filesDir, "library.json"))
     val settings = AppSettings(app)
+    val updates = Updates(settings, viewModelScope)
 
     /** Null until they are read. */
     var games by mutableStateOf<List<Stored>?>(null)
@@ -49,6 +50,9 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
 
     /** Whether something is being celebrated on the screen. */
     var celebrating by mutableStateOf(false)
+
+    /** Whether somebody has turned off the light, see [LightsOut]. */
+    var dark by mutableStateOf(false)
 
     init {
         viewModelScope.launch {

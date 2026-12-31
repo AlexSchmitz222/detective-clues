@@ -176,7 +176,11 @@ fun DeleteDialog(title: String, text: String, onDismiss: () -> Unit, @StringRes 
 )
 
 @Composable
-fun DeleteButton(description: String, onDelete: () -> Unit) = IconButton(onDelete) { SymbolIcon(R.drawable.ic_delete_outline, description) }
+fun DeleteButton(description: String, onDelete: () -> Unit) = SymbolButton(R.drawable.ic_delete_outline, description, onDelete)
+
+/** A symbol at the end of a row that can be tapped by itself. */
+@Composable
+fun SymbolButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) = IconButton(onClick) { SymbolIcon(icon, description) }
 
 /** From this size on symbols give way to the text beside them. */
 private const val LARGE_FONT = 1.3f

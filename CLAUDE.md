@@ -29,7 +29,10 @@ other emulators or phones.
   a card of mine (column solution: all have). Whoever changes a sign changes `HelpSheet.kt` and the README too.
 - `Deduction` never guesses: a field that cannot be decided within the steps stays open. `:core:deductionReport` shows the time.
 - Hidden mode leaves the page empty, also for TalkBack: not even how far it was scrolled may show. Check it for every new view.
-- No permissions, no network, no new dependency without asking.
+- The app goes online only in `Updates.kt`: one question to GitHub, only after the introduction has shown the switch, and never with
+  more than the question. No other permission or request and no new dependency without asking.
+- The surprises (`LightsOut.kt`, `Sleuth`, taps on the version) stay secret: nothing about them in the README, in the changelogs
+  only "hidden surprise".
 - Every text in `values/` and `values-de/` in the same change. Distances and sizes come from `Theme.kt` (`tools/check_ui.py`).
 - `CHANGELOG.de.md` is what the app shows in German: every release gets its section there too.
 - Card names belong to the edition, not to the language of the app.
@@ -37,5 +40,5 @@ other emulators or phones.
 
 Terms: Spiel/game, Mitspieler/player, Verdacht/suspicion, falsche Anklage/wrong accusation, Lösung/solution, Tabelle/table,
 Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
-offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
-Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.
+Tatwerkzeug/weapon, offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
+Update/update, Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.

@@ -50,6 +50,7 @@ import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NameProblem
 import io.github.alexschmitz222.detective.core.Names
 import io.github.alexschmitz222.detective.core.Player
+import io.github.alexschmitz222.detective.core.Sleuth
 import io.github.alexschmitz222.detective.core.withCards
 
 private const val MIN_PLAYERS = 2
@@ -179,6 +180,15 @@ private fun EditionChoice(editions: List<Edition>, selected: Edition, onSelect: 
         if (shown) for (edition in editions) ChoiceRow(editionTitle(edition), edition.key == selected.key, { onSelect(edition.key); shown = false })
     }
 
+/** A small surprise beside the name of a famous colleague. */
+private val Sleuth.symbol: Int
+    get() = when (this) {
+        Sleuth.HOLMES -> R.drawable.ic_smoking_pipe
+        Sleuth.POIROT -> R.drawable.ic_mustache
+        Sleuth.MARPLE -> R.drawable.ic_tea
+        Sleuth.HAT -> R.drawable.ic_hat_fedora
+    }
+
 /** One line per player in the order of the seats. [free]: players can come and go, and I can say who I am. */
 @Composable
 private fun PlayerFields(
@@ -203,6 +213,7 @@ private fun PlayerFields(
                 supportingText = problem?.let {
                     { Text(stringResource(if (it == NameProblem.EMPTY) R.string.name_empty else R.string.name_twice)) }
                 },
+                trailingIcon = Names.sleuth(player.name)?.let { { SymbolIcon(it.symbol, stringResource(R.string.sleuth)) } },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words, imeAction = if (index == players.lastIndex) ImeAction.Done else ImeAction.Next,

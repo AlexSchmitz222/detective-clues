@@ -15,8 +15,9 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 | 2 | Mitkombinieren (zuschaltbar) mit „Warum?“ | 0.2.0 |
 | 3 | Eigene Markierungen, Kartensymbole, eigene Ausgaben, automatisch verdecken beim Hinlegen, Einstellungen | 0.3.0 |
 | 4 | Komfort: Verlauf je Feld, Spiel abspielen, Backup, Einführung, Verdecken schon beim Hinlegen | 0.4.0 |
-| 5 | Kamera: Brett und Notizzettel erkennen, ohne Google | 0.5.0 |
-| 6 | PWA | 0.6.0 |
+| | Nachtrag: beim Hochnehmen wieder zeigen, Winkel einstellbar, Einstellungen im Spiel, Suche nach Updates, versteckte Überraschungen | 0.5.0 |
+| 5 | Kamera: Brett und Notizzettel erkennen, ohne Google (vom Nutzer auf später verschoben) | offen |
+| 6 | PWA | offen |
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 
@@ -85,7 +86,7 @@ Regeln:
   speichert sich mit der letzten nötigen Auswahl selbst.
 - Wem ich welche Karte gezeigt habe (Wunsch vom 31.12.2026): im Verdacht oder durch Tippen auf das Feld eines Mitspielers in den
   Zeilen meiner Karten; dort steht dann ein Auge.
-- Sprache und Hell/Dunkel folgen dem System. Alle Texte in `values/` und `values-de/`. Manifest ohne jede Berechtigung.
+- Sprache und Hell/Dunkel folgen dem System. Alle Texte in `values/` und `values-de/`. Manifest ohne jede Berechtigung (seit 0.5.0: Internet, nur für die Suche nach Updates).
 
 ### Fertig, wenn
 
@@ -128,9 +129,10 @@ Nachträglich gewünscht:
   die Tabelle von damals. **Spiel abspielen:** alle Schritte nacheinander, von selbst oder von Hand.
 - **Annehmlichkeiten der anderen Apps:** Einführung und Neuigkeiten, Backup, Farben des Hintergrundbilds, Effekte, Konfetti, Klang,
   Verknüpfungen am App-Symbol, Absturzbericht, Zurücksetzen, Seitenübergänge.
-- **Offen:** Die Suche nach Updates braucht eine Internetberechtigung und kommt nur auf ausdrücklichen Wunsch.
+- **Suche nach Updates** (gewünscht am 31.12.2026, in 0.5.0): eine Frage an GitHub beim Öffnen, abschaltbar, erst nachdem die
+  Einführung den Schalter gezeigt hat. Dafür die Internetberechtigung, sonst keine.
 
-## Paket 5: Kamera (0.5.0)
+## Paket 5: Kamera (später)
 
 - **Zuerst testen, dann bauen.** Dafür brauche ich von dir etwa 3 Fotos vom Brett und 3 vom Zettel (verschiedenes Licht, leicht schräg); sie bleiben in einem ignorierten Ordner. Bedingung: Bei allen stimmt die Ausgabe oder die App fragt nach, nie wählt sie falsch. Klappt das beim Brett nicht, bekommst du die Zahlen und entscheidest neu.
 - `tesseract4android` 4.9.0 (Apache-2.0) über JitPack, nur für diese Gruppe freigeschaltet, deutsche Sprachdaten (1,5 MB) in der App. Foto über die Kamera-App oder Bildauswahl, daher keine Kameraberechtigung.
@@ -138,7 +140,7 @@ Nachträglich gewünscht:
 - Klassisch, 2015 und 2023 haben dieselben Räume. Beim Brett fragt die App deshalb nach: „Frau Weiß, Dr. Orchidee oder Köchin Weiß?“ Ein Zettel einer unbekannten Ausgabe wird zur eigenen Ausgabe.
 - Immer mit Prüfseite vor dem Übernehmen, danach wird das Foto gelöscht.
 
-## Paket 6: PWA (0.6.0)
+## Paket 6: PWA
 
 - Zuerst eine Probetabelle mit Compose für den Browser: Ladegröße, Scrollen, Screenreader. Reicht das, wird die Oberfläche geteilt; sonst bekommt die PWA eine eigene schlanke Weboberfläche auf derselben Logik. Du bekommst die Zahlen und entscheidest.
 - Installierbar, nach dem ersten Laden offline, Spiele nur im Browser des Geräts, Fotoerkennung mit mitgeliefertem `tesseract.js`. Veröffentlichung (GitHub Pages) nur auf deinen Wunsch.

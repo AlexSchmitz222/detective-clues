@@ -27,23 +27,41 @@ fun rememberTick(settings: AppSettings): () -> Unit {
 /** Whether this device can tell that it is laid down. */
 fun Context.noticesLayingDown(): Boolean = accelerometer() != null
 
-/** Calls [onLaidDown] as soon as the phone is on its way down to the table, as long as this is on the screen. */
+/**
+ * Calls [onMove] when the phone is on its way down to the table, below the angle [hideBelow], or was picked up, as long as this is
+ * on the screen. [onAngle] gets the angle all the time.
+ */
 @Composable
-fun LayDownWatch(onLaidDown: () -> Unit) {
+fun LayDownWatch(hideBelow: Int, onAngle: (Double) -> Unit = {}, onMove: (LayDown.Move) -> Unit) {
     val context = LocalContext.current
-    val current by rememberUpdatedState(onLaidDown)
-    LifecycleResumeEffect(Unit) {
+    val current by rememberUpdatedState(onMove)
+    val telling by rememberUpdatedState(onAngle)
+    LifecycleResumeEffect(hideBelow) {
         val sensors = context.getSystemService(SensorManager::class.java)
-        val rule = LayDown()
+        val rule = LayDown(hideBelow)
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 val (x, y, z) = event.values
-                if (rule.sample(event.timestamp / 1_000_000, x.toDouble(), y.toDouble(), z.toDouble())) current()
+                rule.sample(event.timestamp / 1_000_000, x.toDouble(), y.toDouble(), z.toDouble())?.let { current(it) }
+                rule.angle?.let { telling(it) }
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
         context.accelerometer()?.let { sensors.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
         onPauseOrDispose { sensors.unregisterListener(listener) }
+    }
+}
+
+/** Covers the notes when the phone is laid down and shows them when it is picked up, as the user has chosen. */
+@Composable
+fun AutoHide(settings: AppSettings, onDone: () -> Unit) {
+    if (!settings.autoHide || settings.hidden && !(settings.autoShow && settings.hiddenByLaying)) return
+    LayDownWatch(settings.hideAngle) { move ->
+        val hide = move == LayDown.Move.DOWN
+        if (hide != settings.hidden) {
+            settings.hide(hide, byLaying = true)
+            onDone()
+        }
     }
 }

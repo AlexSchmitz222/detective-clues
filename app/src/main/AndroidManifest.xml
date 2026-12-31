@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
-<!-- No permissions on purpose: the app never goes online and needs nothing from the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only to ask GitHub for a newer version (Updates.kt), which can be switched off. Nothing else on purpose. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".DetectiveApp"
         android:allowBackup="true"

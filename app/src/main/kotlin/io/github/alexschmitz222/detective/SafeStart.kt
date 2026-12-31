@@ -14,6 +14,9 @@ object Links {
     const val REPOSITORY = "https://github.com/AlexSchmitz222/clue-detective"
     const val NEW_ISSUE = "$REPOSITORY/issues/new"
     const val LATEST_RELEASE = "$REPOSITORY/releases/latest"
+
+    /** The same for programs; see [Updates]. */
+    const val LATEST_VERSION = "https://api.github.com/repos/AlexSchmitz222/clue-detective/releases/latest"
 }
 
 /** Opens [url] in the browser, or says that nothing on the device can. */

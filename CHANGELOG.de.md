@@ -5,6 +5,28 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+### Neu
+
+- Auf Wunsch zeigt die App die Notizen wieder, wenn du das Handy hochnimmst. Das gilt nur, wenn sie beim Hinlegen verdeckt wurden,
+  nicht, wenn du sie selbst verdeckt hast.
+- Der Winkel, ab dem die Notizen verdeckt werden, lässt sich einstellen. Eine Zeichnung zeigt live, wie du das Handy hältst, und ein
+  Tipp übernimmt den jetzigen Winkel.
+- Die Einstellungen lassen sich während eines Spiels öffnen, im Menü des Spiels.
+- Updates: Die App fragt beim Öffnen bei GitHub nach einer neueren Version und zeigt auf der Startseite einen Hinweis. Das lässt sich
+  ausschalten und in den Einstellungen auch von Hand anstoßen. Nur dafür geht die App ins Internet.
+- Versteckte Überraschungen.
+
+### Geändert
+
+- Die Waffen heißen jetzt Tatwerkzeuge.
+
+### Behoben
+
+- Wer von einer anderen Seite ins Spiel zurückkommt, findet den offenen Reiter, die Stelle in der Tabelle und einen angefangenen
+  Verdacht wieder vor.
+
 ## [0.4.0] - 2026-12-31
 
 ### Neu

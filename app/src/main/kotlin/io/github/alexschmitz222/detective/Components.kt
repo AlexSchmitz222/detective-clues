@@ -38,7 +38,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -159,3 +161,11 @@ fun CardSign(card: Card) {
         if (symbol != null) CardSymbol(symbol) else if (tint != null) PersonDot(tint)
     }
 }
+
+/** What came of something the user asked for, read out as soon as it is there. */
+@Composable
+fun Outcome(good: Boolean, text: String) =
+    Row(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(Spacing.small), Alignment.CenterVertically) {
+        SymbolIcon(if (good) R.drawable.ic_check_circle_outline else R.drawable.ic_alert_outline, null)
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+    }

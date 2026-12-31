@@ -5,20 +5,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 
 private const val BACKUP_NAME = "clue-detective-backup.json"
 
@@ -70,21 +64,17 @@ fun ImportButton(model: GamesModel) {
 @Composable
 fun BackupOutcome(model: GamesModel) {
     val note = model.backupNote ?: return
-    val good = note is BackupNote.Saved || note is BackupNote.Added
-    Row(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(Spacing.small), Alignment.CenterVertically) {
-        SymbolIcon(if (good) R.drawable.ic_check_circle_outline else R.drawable.ic_alert_outline, null)
-        Text(
-            when (note) {
-                BackupNote.Saved -> stringResource(R.string.export_done)
-                BackupNote.NotSaved -> stringResource(R.string.export_failed)
-                BackupNote.Newer -> stringResource(R.string.import_newer)
-                BackupNote.Foreign -> stringResource(R.string.import_foreign)
-                is BackupNote.Added -> listOfNotNull(
-                    pluralStringResource(R.plurals.import_added, note.added, note.added),
-                    if (note.known > 0) pluralStringResource(R.plurals.import_known, note.known, note.known) else null,
-                ).joinToString(" ")
-            },
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
+    Outcome(
+        note is BackupNote.Saved || note is BackupNote.Added,
+        when (note) {
+            BackupNote.Saved -> stringResource(R.string.export_done)
+            BackupNote.NotSaved -> stringResource(R.string.export_failed)
+            BackupNote.Newer -> stringResource(R.string.import_newer)
+            BackupNote.Foreign -> stringResource(R.string.import_foreign)
+            is BackupNote.Added -> listOfNotNull(
+                pluralStringResource(R.plurals.import_added, note.added, note.added),
+                if (note.known > 0) pluralStringResource(R.plurals.import_known, note.known, note.known) else null,
+            ).joinToString(" ")
+        },
+    )
 }

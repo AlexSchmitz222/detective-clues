@@ -15,13 +15,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.alexschmitz222.detective.core.Names
 import io.github.alexschmitz222.detective.core.Versions
 
-enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY }
+enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES }
 
 /** They show notes, so they are covered when the phone is laid down. */
 private val GamePages = setOf(Page.GAME, Page.SETUP, Page.REPLAY)
@@ -45,6 +48,7 @@ fun MainScreen(model: GamesModel, wanted: Shortcut?, onDone: () -> Unit) {
                 Introduction(model, seen.takeIf { !new }) { settings.seenVersion = BuildConfig.VERSION_NAME }
             else Pages(model, games, wanted, onDone)
         }
+        if (model.dark) LightsOut({ model.celebrating = true }) { model.dark = false }
         if (model.celebrating) Confetti(settings.sound, settings.confetti) { model.celebrating = false }
     }
     if (model.saveFailed) AlertDialog(
@@ -65,34 +69,47 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
     var step by rememberSaveable { mutableStateOf<Int?>(null) }
     /** A game that was just begun and still has a question. */
     var fresh by rememberSaveable { mutableStateOf(false) }
-    fun open(page: Page) { fresh = false; pages = pages + page }
-    val back = { fresh = false; pages = pages.dropLast(1) }
+    // A page that only lies below another one keeps its tab, how far it was scrolled and what was being typed.
+    val kept = rememberSaveableStateHolder()
+    fun stateKey(stack: List<Page>) = stack.joinToString(" ") { it.name } + if (stack.last() in GamePages) " $id" else ""
+    fun show(to: List<Page>) {
+        val left = pages.indices.map { pages.take(it + 1) }.filter { it != to.take(it.size) }
+        fresh = false
+        pages = to
+        for (stack in left) kept.removeState(stateKey(stack))
+    }
+    fun open(page: Page) = show(pages + page)
+    val back = { show(pages.dropLast(1)) }
     val game = id?.let(model::game)
     val from = edition?.let(model.library::edition)
     // What belongs to a game or an edition cannot be shown without it.
     val page = pages.last().takeUnless { it in GamePages && game == null || it == Page.EDITION && from == null } ?: Page.GAMES
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { model.updates.lookIfDue() }
     LaunchedEffect(page) { CrashLog.mark("page " + page.name) }
     LaunchedEffect(wanted) {
         val latest = games.firstNotNullOfOrNull { stored -> (stored as? Readable)?.game?.takeIf { !it.finished } }
         when (wanted) {
             null -> return@LaunchedEffect
-            Shortcut.NEW -> pages = listOf(Page.GAMES, Page.NEW)
-            Shortcut.CONTINUE -> if (latest != null) { id = latest.id; pages = listOf(Page.GAMES, Page.GAME) }
+            Shortcut.NEW -> show(listOf(Page.GAMES, Page.NEW))
+            Shortcut.CONTINUE -> if (latest != null) { show(listOf(Page.GAMES, Page.GAME)); id = latest.id }
         }
+        model.dark = false
         onDone()
     }
     val tick = rememberTick(model.settings)
-    if (page in GamePages && model.settings.autoHide && !model.settings.hidden) LayDownWatch { model.settings.hidden = true; tick() }
+    if (page in GamePages) AutoHide(model.settings, tick)
     val swipe = rememberBackSwipe(pages.size > 1, back)
     AnimatedContent(
         if (page == pages.last()) pages else listOf(page), swipe, pageTransition(rememberMotion()) { it.size }, contentKey = { it.last() }, label = "page",
-    ) { shown ->
+    ) { shown -> kept.SaveableStateProvider(stateKey(shown)) {
         when (shown.last()) {
-            Page.GAMES -> GamesPage(games, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete) { open(Page.SETTINGS) }
+            Page.GAMES -> GamesPage(
+                games, model.updates, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete, { open(Page.SETTINGS) },
+            ) { tick(); model.dark = true }
             Page.NEW -> SetupPage(Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, back) {
                 model.save(it)
+                show(listOf(Page.GAMES, Page.GAME))
                 id = it.id
-                pages = listOf(Page.GAMES, Page.GAME)
                 fresh = true
             }
             Page.SETUP -> SetupPage(emptyList(), game, model.library, model.settings.hidden, back) {
@@ -100,12 +117,14 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                 back()
             }
             Page.GAME -> if (game != null) GamePage(
-                game, model.library, model.settings.hidden, fresh, { model.settings.hidden = it }, model::save, { open(Page.SETUP) }, { open(Page.MARKS) },
-                { step = it; open(Page.REPLAY) }, tick, { model.celebrating = true }, back,
+                game, model.library, model.settings.hidden, fresh, { model.settings.hide(it) }, model::save, { open(Page.SETUP) }, { open(Page.MARKS) },
+                { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, { model.celebrating = true }, back,
             )
-            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, model.settings.hidden, step, { model.settings.hidden = it }, back)
+            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, model.settings.hidden, step, { model.settings.hide(it) }, back)
             Page.SETTINGS -> SettingsPage(model, back, ::open)
             Page.LOOK -> LookPage(model.settings, back)
+            Page.ANGLE -> AnglePage(model.settings, tick, back)
+            Page.UPDATES -> UpdatesPage(model, back)
             Page.EFFECTS -> EffectsPage(model.settings, back)
             Page.BACKUP -> BackupPage(model, back)
             Page.CRASHES -> CrashReportsPage(back)
@@ -119,5 +138,5 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
             Page.LICENCES -> LicencesPage(back)
             Page.CHANGES -> ChangesPage(back)
         }
-    }
+    } }
 }

@@ -67,7 +67,8 @@ private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null)
 @Composable
 fun GamePage(
     game: Game, library: Library, hidden: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
-    onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onTick: () -> Unit, onWon: () -> Unit, onBack: () -> Unit,
+    onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onSettings: () -> Unit, onTick: () -> Unit,
+    onWon: () -> Unit, onBack: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Kept when the sheet is closed by accident; forgotten once it is saved.
@@ -148,6 +149,7 @@ fun GamePage(
                         onCombine = { if (game.combine) onChange(game.copy(combine = false)) else if (more > 0) askingMore = true else combine(emptyMap()) },
                         onFinish = { if (game.finished) onChange(game.copy(finished = false, winner = null)) else finishing = true },
                         onReplay = { onReplay(null) },
+                        onSettings = onSettings,
                         onHelp = { helping = true },
                     )
                 }
@@ -217,7 +219,8 @@ fun KeepScreenOn() {
 
 @Composable
 private fun GameMenu(
-    game: Game, onSetup: () -> Unit, onAccuse: () -> Unit, onCombine: () -> Unit, onFinish: () -> Unit, onReplay: () -> Unit, onHelp: () -> Unit,
+    game: Game, onSetup: () -> Unit, onAccuse: () -> Unit, onCombine: () -> Unit, onFinish: () -> Unit, onReplay: () -> Unit, onSettings: () -> Unit,
+    onHelp: () -> Unit,
 ) = Box {
     var shown by remember { mutableStateOf(false) }
     ToolButton(R.drawable.ic_dots_vertical, stringResource(R.string.more), { shown = true })
@@ -243,6 +246,10 @@ private fun GameMenu(
         DropdownMenuItem(
             { Text(stringResource(R.string.replay)) }, { shown = false; onReplay() },
             leadingIcon = { SymbolIcon(R.drawable.ic_movie_play_outline, null) },
+        )
+        DropdownMenuItem(
+            { Text(stringResource(R.string.settings)) }, { shown = false; onSettings() },
+            leadingIcon = { SymbolIcon(R.drawable.ic_cog_outline, null) },
         )
         DropdownMenuItem(
             { Text(stringResource(R.string.help)) }, { shown = false; onHelp() },

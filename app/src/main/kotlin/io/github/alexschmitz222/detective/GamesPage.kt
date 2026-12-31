@@ -39,11 +39,14 @@ fun editionName(key: String): Int = when (key) {
 fun formatDate(millis: Long): String =
     DateUtils.formatDateTime(LocalContext.current, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
 
-/** The first page: all games, and the way to a new one. */
+/** The first page: all games, and the way to a new one. [onCode]: somebody knows the hidden surprise. */
 @Composable
-fun GamesPage(games: List<Stored>, onNew: () -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit, onSettings: () -> Unit) {
+fun GamesPage(
+    games: List<Stored>, updates: Updates, onNew: () -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit, onSettings: () -> Unit,
+    onCode: () -> Unit,
+) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().pageWidth()) {
+    Column(Modifier.fillMaxSize().swipeCode(onCode).pageWidth()) {
         ListPage(
             stringResource(R.string.app_name), null, Modifier.weight(1f),
             actions = { ToolButton(R.drawable.ic_cog_outline, stringResource(R.string.settings), onSettings) },
@@ -56,6 +59,8 @@ fun GamesPage(games: List<Stored>, onNew: () -> Unit, onOpen: (String) -> Unit, 
                 }
             }
         }
+        // Below the list: above it, everything would jump away from the finger when GitHub answers.
+        updates.announced?.let { UpdateRow(it, Modifier.padding(start = Spacing.medium, top = Spacing.small, end = Spacing.medium), updates::dismiss) }
         PillButton(
             stringResource(R.string.new_game), onNew, Modifier.fillMaxWidth().padding(Spacing.medium), PillKind.Primary, R.drawable.ic_plus,
         )

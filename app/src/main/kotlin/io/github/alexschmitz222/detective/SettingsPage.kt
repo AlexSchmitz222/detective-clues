@@ -43,7 +43,8 @@ import kotlinx.coroutines.withContext
 fun SettingsPage(model: GamesModel, onBack: () -> Unit, onOpen: (Page) -> Unit) = SubPage(stringResource(R.string.settings), onBack, Modifier.pageWidth()) {
     val context = LocalContext.current
     Group(R.string.at_the_table) {
-        AutoHideToggle(model.settings)
+        AutoHideToggles(model.settings)
+        if (model.settings.autoHide) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
         LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
         LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
     }
@@ -55,7 +56,7 @@ fun SettingsPage(model: GamesModel, onBack: () -> Unit, onOpen: (Page) -> Unit) 
     }
     Group(R.string.about) {
         LinkRow(R.drawable.ic_history, R.string.changes) { onOpen(Page.CHANGES) }
-        LinkRow(R.drawable.ic_open_in_new, R.string.latest_release) { context.openLink(Links.LATEST_RELEASE) }
+        LinkRow(R.drawable.ic_update, R.string.updates) { onOpen(Page.UPDATES) }
         LinkRow(R.drawable.ic_bug_outline, R.string.report_problem) {
             val device = "Clue Detective ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}"
             context.openLink("${Links.NEW_ISSUE}?body=${Uri.encode(device)}")
@@ -109,14 +110,17 @@ private fun VersionText(onSecret: () -> Unit) = Text(
     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
+/** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
 @Composable
-fun AutoHideToggle(settings: AppSettings) {
+fun AutoHideToggles(settings: AppSettings) {
     val context = LocalContext.current
     val possible = remember { context.noticesLayingDown() }
     SettingToggle(
         R.drawable.ic_eye_off_outline, R.string.auto_hide, settings.autoHide && possible, { settings.autoHide = it },
         if (possible) R.string.auto_hide_hint else R.string.auto_hide_impossible, possible,
     )
+    val sensible = possible && settings.autoHide
+    SettingToggle(R.drawable.ic_eye_outline, R.string.auto_show, settings.autoShow && sensible, { settings.autoShow = it }, R.string.auto_show_hint, sensible)
 }
 
 @Composable

@@ -111,6 +111,23 @@ object TableSizes {
 /** Below this height (a phone held sideways) the main button moves into the header, so that the table keeps its room. */
 val LowHeight = 480.dp
 
+/** The phone in the drawing of the angle; the other lines are thinner. */
+val AngleLine = 10.dp
+
+/** Without light, see LightsOut.kt. The same colours in light and dark: it is night. */
+object Night {
+    val room = Color(0xFF0E0B14)
+    val light = Color(0xFFFFE7A8)
+    val text = Color(0xFFE6E0E9)
+    /** How far the torch reaches. */
+    val reach = 130.dp
+    val cat = 96.dp
+    val paw = 28.dp
+    val step = 44.dp
+    /** The shortest movement that is a swipe. */
+    val swipe = 80.dp
+}
+
 /** The least height of what can be tapped. */
 val TouchTarget = 48.dp
 

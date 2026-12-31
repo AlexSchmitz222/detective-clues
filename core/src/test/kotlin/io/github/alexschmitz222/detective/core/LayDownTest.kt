@@ -7,13 +7,15 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LayDownTest {
-    private val watch = LayDown()
+    private var watch = LayDown()
     private var now = 0L
     /** The angle to the table at each time it was noticed. */
     private val laid = mutableListOf<Double>()
+    private val picked = mutableListOf<Double>()
     private val random = Random(1)
 
     /** Moves the phone from one angle to the table to another, with the unrest of a hand. */
@@ -23,12 +25,16 @@ class LayDownTest {
             val angle = from + (to - from) * (now - start) / millis
             fun noise() = (random.nextDouble() * 2 - 1) * unrest
             val z = 9.81 * cos(angle * PI / 180)
-            if (watch.sample(now, noise(), 9.81 * sin(angle * PI / 180) + noise(), (if (up) z else -z) + noise())) laid += angle
+            when (watch.sample(now, noise(), 9.81 * sin(angle * PI / 180) + noise(), (if (up) z else -z) + noise())) {
+                LayDown.Move.DOWN -> laid += angle
+                LayDown.Move.UP -> picked += angle
+                null -> Unit
+            }
             now += step
         }
     }
 
-    private fun hold(angle: Double, millis: Long, up: Boolean = true, unrest: Double = 0.4) = move(angle, angle, millis, up, unrest)
+    private fun hold(angle: Double, millis: Long, up: Boolean = true, unrest: Double = 0.4, step: Long = 20) = move(angle, angle, millis, up, unrest, step)
 
     @Test fun `noticed on the way down`() {
         for (millis in listOf(300L, 500L, 1000L, 2500L)) for (step in listOf(20L, 60L)) {
@@ -72,7 +78,66 @@ class LayDownTest {
 
     @Test fun `falling says nothing`() {
         hold(50.0, 500)
-        repeat(20) { watch.sample(now, 0.0, 0.0, 0.3).let { if (it) laid += 0.0 }; now += 20 }
+        repeat(20) { assertNull(watch.sample(now, 0.0, 0.0, 0.3)); now += 20 }
         assertEquals(0, laid.size)
+    }
+
+    @Test fun `picked up`() {
+        hold(50.0, 1000); move(50.0, 0.0, 600); hold(0.0, 5000)
+        for (millis in listOf(300L, 600L, 1500L)) for (angle in listOf(45.0, 60.0, 85.0)) for (step in listOf(20L, 60L)) {
+            laid.clear(); picked.clear()
+            move(0.0, angle, millis, step = step)
+            hold(angle, 600, step = step)
+            assertEquals(1, picked.size, "$millis ms to $angle degrees")
+            assertTrue(picked.single() >= 38)
+            hold(angle, 10_000)
+            move(angle, 0.0, 600); hold(0.0, 1000)
+            assertEquals(1 to 1, picked.size to laid.size)
+        }
+    }
+
+    @Test fun `touched on the table is not picked up`() {
+        hold(50.0, 500); move(50.0, 0.0, 500); picked.clear()
+        repeat(20) {
+            // Tapped, pushed, raised a little to look below it, and tipped up for a moment.
+            hold(0.0, 60, unrest = 4.0); hold(0.0, 300); move(0.0, 28.0, 300); hold(28.0, 1000); move(28.0, 0.0, 300)
+            move(0.0, 45.0, 150); move(45.0, 0.0, 150); hold(0.0, 500)
+        }
+        assertEquals(0, picked.size)
+    }
+
+    @Test fun `picked up with the screen to the floor`() {
+        hold(50.0, 500); move(50.0, 0.0, 500); picked.clear()
+        hold(0.0, 500, up = false); move(0.0, 60.0, 500, up = false); hold(60.0, 2000, up = false)
+        assertEquals(0, picked.size)
+        // Turned to the face.
+        move(60.0, 90.0, 300, up = false); move(90.0, 60.0, 300); hold(60.0, 500)
+        assertEquals(1, picked.size)
+    }
+
+    @Test fun `with an angle of one's own`() {
+        for (angle in listOf(LayDown.ANGLES.first, 18, 40, LayDown.ANGLES.last)) for (millis in listOf(300L, 1000L)) {
+            watch = LayDown(angle); laid.clear(); picked.clear()
+            hold(85.0, 1000); hold(angle + 10.0, 3000)
+            assertEquals(0, laid.size, "held above $angle degrees")
+            move(angle + 10.0, 0.0, millis); hold(0.0, 1000)
+            assertEquals(1, laid.size)
+            // Slower, it is noticed close to the angle.
+            if (millis == 1000L) assertTrue(laid.single() in angle - 8.0..angle + 3.0, "$angle: ${laid.single()}")
+            move(0.0, 85.0, 600); hold(85.0, 500)
+            assertEquals(2, picked.size, "picked up with $angle degrees")
+        }
+    }
+
+    @Test fun `tells the angle`() {
+        assertNull(watch.angle)
+        for (angle in listOf(0.0, 25.0, 60.0, 90.0)) { hold(angle, 1000, unrest = 0.0); assertEquals(angle, watch.angle!!, 0.5) }
+        hold(30.0, 1000, up = false, unrest = 0.0)
+        assertEquals(30.0, watch.angle!!, 0.5)
+    }
+
+    @Test fun `in the hand from the start`() {
+        hold(50.0, 5000)
+        assertEquals(1, picked.size)
     }
 }
