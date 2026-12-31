@@ -9,11 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +28,8 @@ fun editionName(key: String): Int = when (key) {
     "classic-de" -> R.string.edition_classic
     "2015-de" -> R.string.edition_2015
     "2023-de" -> R.string.edition_2023
+    "2008-de" -> R.string.edition_2008
+    "classic-en" -> R.string.edition_classic_en
     else -> R.string.edition_unknown
 }
 
@@ -40,10 +39,13 @@ fun formatDate(millis: Long): String =
 
 /** The first page: all games, and the way to a new one. */
 @Composable
-fun GamesPage(games: List<Stored>, onNew: () -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit) {
+fun GamesPage(games: List<Stored>, onNew: () -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit, onSettings: () -> Unit) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().pageWidth()) {
-        ListPage(stringResource(R.string.app_name), null, Modifier.weight(1f)) {
+        ListPage(
+            stringResource(R.string.app_name), null, Modifier.weight(1f),
+            actions = { ToolButton(R.drawable.ic_cog_outline, stringResource(R.string.settings), onSettings) },
+        ) {
             if (games.isEmpty()) item { EmptyState(R.drawable.ic_cards_outline, stringResource(R.string.no_games)) }
             items(games, { it.id }) { stored ->
                 when (stored) {
@@ -57,13 +59,7 @@ fun GamesPage(games: List<Stored>, onNew: () -> Unit, onOpen: (String) -> Unit, 
         )
     }
     deleting?.let { id ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            confirmButton = { TextButton({ deleting = null; onDelete(id) }) { Text(stringResource(R.string.delete)) } },
-            dismissButton = { TextButton({ deleting = null }) { Text(stringResource(R.string.cancel)) } },
-            title = { Text(stringResource(R.string.delete_game)) },
-            text = { Text(stringResource(R.string.delete_game_text)) },
-        )
+        DeleteDialog(stringResource(R.string.delete_game), stringResource(R.string.delete_game_text), { deleting = null }) { onDelete(id) }
     }
 }
 
@@ -91,6 +87,3 @@ private fun UnreadableRow(stored: Unreadable, onDelete: () -> Unit) = FilledRow(
         colors = rowColors(),
     )
 }
-
-@Composable
-fun DeleteButton(description: String, onDelete: () -> Unit) = IconButton(onDelete) { SymbolIcon(R.drawable.ic_delete_outline, description) }

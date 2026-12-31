@@ -114,6 +114,7 @@ Regeln:
 - **Kartensymbole:** `mdi:<name>` oder `emoji:<zeichen>`, mitgeliefert und änderbar (`pistol`, `knife-military`, `lasso`, `candelabra`, `pipe-wrench`, `pipe`, `stove`, `piano`, `greenhouse`, `silverware-fork-knife`, `billiards`, `bookshelf`, `sofa`, `door-open`, `desk`; Verfügbarkeit geprüft).
 - **Eigene Ausgaben:** mitgelieferte kopieren, Karten umbenennen, hinzufügen, entfernen. Dazu die Ausgabe 2008 und Klassisch auf Englisch.
 - **Automatisch verdecken** (anfangs aus): Handy flach und etwa 1 s still → verdeckt. Beim Hochnehmen bleibt es verdeckt, bis du auf das Auge tippst. Im Liegen geöffnet, bleibt es offen bis zum nächsten Hinlegen. Nur die App wird verdeckt, die Bildschirmsperre bleibt unberührt. Regel in `core/LayDown.kt` mit Tests, Sensor nur bei offenem Spiel.
+- **Ganze Seite verdecken** (Wunsch vom 31.12.2026): Verdeckt ist die Seite leer. Vorher war zu sehen, wie weit die Tabelle gescrollt war.
 - **Mit derselben Runde spielen** (Wunsch vom 31.12.2026): Beim Anlegen eines Spiels eine frühere Runde auswählen; Ausgabe, Mitspieler, Sitzreihenfolge, „Das bin ich“ und Mitkombinieren werden übernommen, nur die Karten sind neu. Heute ist schon die letzte Runde vorausgefüllt, ohne Auswahl und ohne Mitkombinieren.
 - **Einstellungen:** Sprache, Design, Markierungen, Verdecken, Über, Lizenzen, Änderungen (`AppLanguage.kt`, `AboutPages.kt`, `Changelog.kt`, `SettingToggle`, `ChoiceGroup` aus Path Quest).
 

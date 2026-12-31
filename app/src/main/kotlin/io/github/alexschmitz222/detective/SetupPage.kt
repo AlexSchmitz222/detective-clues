@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,7 +15,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -45,8 +43,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.alexschmitz222.detective.core.Card
 import io.github.alexschmitz222.detective.core.Category
 import io.github.alexschmitz222.detective.core.Deal
+import io.github.alexschmitz222.detective.core.Edition
 import io.github.alexschmitz222.detective.core.Editions
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NameProblem
 import io.github.alexschmitz222.detective.core.Names
 import io.github.alexschmitz222.detective.core.Player
@@ -54,6 +54,7 @@ import io.github.alexschmitz222.detective.core.withCards
 
 private const val MIN_PLAYERS = 2
 private const val MAX_PLAYERS = 6
+private const val MAX_ROUNDS = 5
 
 private val PlayersSaver = listSaver<List<Player>, Any>(
     save = { players -> players.flatMap { listOf(it.id, it.name) } },
@@ -61,20 +62,22 @@ private val PlayersSaver = listSaver<List<Player>, Any>(
 )
 
 /**
- * The page before a new game, or for changing the names and cards of a running [game]. A new one starts with the players of
- * the [last] game. While [hidden], the cards are left out.
+ * The page before a new game, or for changing the names and cards of a running [game]. A new one starts like the first of
+ * the [rounds] that were played before, and any other can be chosen. While [hidden], the cards are left out.
  */
 @Composable
-fun SetupPage(last: Game?, game: Game?, hidden: Boolean, onBack: () -> Unit, onDone: (Game) -> Unit) {
-    val from = game ?: last
-    var edition by rememberSaveable { mutableStateOf(from?.edition?.takeIf { game != null || Editions.of(it) != null } ?: Editions.builtIn.first().key) }
+fun SetupPage(rounds: List<Game>, game: Game?, library: Library, hidden: Boolean, onBack: () -> Unit, onDone: (Game) -> Unit) {
+    val from = game ?: rounds.firstOrNull()
+    fun known(key: String?) = library.edition(key ?: "") ?: Editions.builtIn.first()
+    var edition by rememberSaveable { mutableStateOf(known(from?.edition).key) }
     var players by rememberSaveable(stateSaver = PlayersSaver) { mutableStateOf(from?.players ?: List(3) { Player(it + 1, "") }) }
     var me by rememberSaveable { mutableIntStateOf(from?.me ?: 1) }
     var mine by rememberSaveable { mutableStateOf(game?.myCards.orEmpty().toList()) }
     var open by rememberSaveable { mutableStateOf(game?.openCards.orEmpty().toList()) }
+    var combine by rememberSaveable { mutableStateOf(from?.combine ?: false) }
     var tried by rememberSaveable { mutableStateOf(false) }
 
-    val cards = game?.cards ?: Editions.of(edition)!!.cards
+    val cards = game?.cards ?: known(edition).cards
     val problems = Names.problems(players.map { it.name })
     val impossible = Deal.impossible(cards, (mine + open).toSet())
     val sound = problems.all { it == null } && mine.isNotEmpty() && impossible.isEmpty()
@@ -86,19 +89,26 @@ fun SetupPage(last: Game?, game: Game?, hidden: Boolean, onBack: () -> Unit, onD
         if (game != null) onDone(game.copy(players = named).withCards(mine.toSet(), open.toSet()))
         else {
             val now = System.currentTimeMillis()
-            onDone(Game("g$now", now, edition, cards, named, me, mine.toSet(), open.toSet()))
+            onDone(Game("g$now", now, known(edition).key, cards, named, me, mine.toSet(), open.toSet(), combine = combine))
         }
+    }
+    /** With other cards in the game, what was chosen from the old ones can be gone. */
+    fun chooseEdition(key: String) {
+        edition = key
+        val keys = known(key).cards.map { it.key }.toSet()
+        mine = mine.filter { it in keys }
+        open = open.filter { it in keys }
     }
 
     SubPage(stringResource(if (game == null) R.string.new_game else R.string.names_and_cards), onBack, Modifier.pageWidth()) {
         if (game == null) {
-            Heading(stringResource(R.string.edition))
-            EditionChoice(edition) { chosen ->
-                edition = chosen
-                val keys = Editions.of(chosen)!!.cards.map { it.key }.toSet()
-                mine = mine.filter { it in keys }
-                open = open.filter { it in keys }
+            if (rounds.isNotEmpty()) Rounds(rounds.take(MAX_ROUNDS), players, me) { round ->
+                chooseEdition(known(round.edition).key)
+                players = round.players
+                me = round.me
+                combine = round.combine
             }
+            EditionChoice(library.allEditions, known(edition), ::chooseEdition)
         }
         Heading(stringResource(R.string.players))
         Hint(stringResource(if (game == null) R.string.players_hint else R.string.seats_hint))
@@ -115,6 +125,7 @@ fun SetupPage(last: Game?, game: Game?, hidden: Boolean, onBack: () -> Unit, onD
             for (category in impossible) Problem(stringResource(allTaken(category)))
             if (tried && mine.isEmpty()) Problem(stringResource(R.string.no_cards_chosen))
         }
+        if (game == null) SettingToggle(R.drawable.ic_lightbulb_on_outline, R.string.combine, combine, { combine = it }, R.string.combine_hint)
         if (tried && problems.any { it != null }) Problem(stringResource(R.string.names_missing))
         PillButton(stringResource(if (game == null) R.string.start_game else R.string.save), ::done, kind = PillKind.Primary)
     }
@@ -128,7 +139,7 @@ private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bod
 
 /** Read out as soon as it appears. */
 @Composable
-private fun Problem(text: String) = Text(
+fun Problem(text: String) = Text(
     text, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
 )
@@ -150,19 +161,22 @@ fun categoryName(category: Category): Int = when (category) {
     Category.ROOM -> R.string.rooms
 }
 
+/** The [rounds] by their names; the one that is entered now has a tick. */
 @Composable
-private fun EditionChoice(selected: String, onSelect: (String) -> Unit) =
+private fun Rounds(rounds: List<Game>, players: List<Player>, me: Int, onChoose: (Game) -> Unit) = Column {
+    Heading(stringResource(R.string.play_again))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        for (round in rounds) PickChip(round.players.joinToString { it.name }, round.players == players && round.me == me) { onChoose(round) }
+    }
+}
+
+/** One edition is chosen; the others are out of the way until they are wanted. */
+@Composable
+private fun EditionChoice(editions: List<Edition>, selected: Edition, onSelect: (String) -> Unit) =
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-        for (edition in Editions.builtIn) FilledRow(
-            Modifier.selectable(edition.key == selected, role = Role.RadioButton) { onSelect(edition.key) },
-        ) {
-            ListItem(
-                headlineContent = { Text(stringResource(editionName(edition.key))) },
-                modifier = it,
-                leadingContent = { RadioButton(edition.key == selected, null) },
-                colors = rowColors(),
-            )
-        }
+        var shown by rememberSaveable { mutableStateOf(false) }
+        FoldRow(stringResource(R.string.edition), shown, { shown = it }, editionTitle(selected))
+        if (shown) for (edition in editions) ChoiceRow(editionTitle(edition), edition.key == selected.key, { onSelect(edition.key); shown = false })
     }
 
 /** One line per player in the order of the seats. [free]: players can come and go, and I can say who I am. */
@@ -244,13 +258,15 @@ private fun CardChoice(cards: List<Card>, chosen: List<String>, onChange: (List<
 fun PickChip(text: String, selected: Boolean, onClick: () -> Unit) = PickChip(selected, onClick) { Text(text) }
 
 @Composable
-fun CardChip(card: Card, selected: Boolean, onClick: () -> Unit) = PickChip(selected, onClick) { CardName(card) }
+fun CardChip(card: Card, selected: Boolean, symbol: Boolean = true, onClick: () -> Unit) =
+    PickChip(selected, onClick, if (symbol && (card.symbol != null || Editions.tint(card) != null)) { { CardSign(card) } } else null) { Text(card.name) }
 
 /** A chip that shows with a tick, not only with its colour, that it is [selected]. */
 @Composable
-private fun PickChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) = FilterChip(
+private fun PickChip(selected: Boolean, onClick: () -> Unit, symbol: @Composable (() -> Unit)? = null, label: @Composable () -> Unit) = FilterChip(
     selected, onClick, label,
-    leadingIcon = if (selected) { { SymbolIcon(R.drawable.ic_check_bold, null, size = SmallIcon) } } else null,
+    // The tick takes the place of the symbol, so the chips stay where they are.
+    leadingIcon = if (selected) { { SymbolIcon(R.drawable.ic_check_bold, null, size = SmallIcon) } } else symbol,
 )
 
 @Composable

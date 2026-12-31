@@ -15,4 +15,7 @@ object Names {
             if (plain.isEmpty()) NameProblem.EMPTY else if (!seen.add(plain)) NameProblem.TWICE else null
         }
     }
+
+    /** Of [games], the latest first, the latest of each round: the same people in the same seats with the same one as me. */
+    fun rounds(games: List<Game>): List<Game> = games.distinctBy { game -> game.players.map { it.name } to game.players.indexOfFirst { it.id == game.me } }
 }

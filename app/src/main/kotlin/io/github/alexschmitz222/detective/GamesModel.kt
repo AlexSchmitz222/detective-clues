@@ -2,14 +2,13 @@
 package io.github.alexschmitz222.detective
 
 import android.app.Application
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Library
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -18,10 +17,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** All games and what the user chose for the whole app. Every change is on the screen at once and written in the background. */
+/** All games, the user's own marks and editions, and the settings. Every change is on the screen at once and written in the background. */
 class GamesModel(app: Application) : AndroidViewModel(app) {
     private val store = GameStore(File(app.filesDir, "games"))
-    private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val libraryStore = LibraryStore(File(app.filesDir, "library.json"))
+    val settings = AppSettings(app)
 
     /** Null until they are read. */
     var games by mutableStateOf<List<Stored>?>(null)
@@ -30,18 +30,21 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
     /** The last change could not be written; the user is told. */
     var saveFailed by mutableStateOf(false)
 
-    private var covered by mutableStateOf(settings.getBoolean(HIDDEN, false))
+    /** The user's own marks and editions; empty until they are read, and if they cannot be. */
+    var library by mutableStateOf(Library())
+        private set
 
-    /** Whether notes are covered, so that nobody else can read them. Stays as it is when the app is closed. */
-    var hidden: Boolean
-        get() = covered
-        set(value) {
-            covered = value
-            settings.edit { putBoolean(HIDDEN, value) }
-        }
+    /** The file with them is damaged or of a newer version. It is left as it is, so nothing can be changed. */
+    var libraryUnreadable by mutableStateOf(false)
+        private set
 
     init {
-        viewModelScope.launch { games = withContext(files) { store.all() } }
+        viewModelScope.launch {
+            val read = withContext(files) { libraryStore.read() }
+            library = read ?: Library()
+            libraryUnreadable = read == null
+            games = withContext(files) { store.all() }
+        }
     }
 
     fun game(id: String): Game? = games?.firstNotNullOfOrNull { stored -> (stored as? Readable)?.game?.takeIf { it.id == id } }
@@ -50,9 +53,19 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
         val known = games.orEmpty()
         val stored = Readable(game)
         games = if (known.any { it.id == game.id }) known.map { if (it.id == game.id) stored else it } else listOf(stored) + known
+        write { store.write(game) }
+    }
+
+    fun save(changed: Library) {
+        if (libraryUnreadable) return
+        library = changed
+        write { libraryStore.write(changed) }
+    }
+
+    private fun write(action: () -> Unit) {
         writing.launch {
             try {
-                store.write(game)
+                action()
             } catch (e: IOException) {
                 withContext(Dispatchers.Main) { saveFailed = true }
             }
@@ -65,8 +78,6 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
-        const val HIDDEN = "hidden"
-
         /** One after the other, so that an older state never overwrites a newer one. */
         val files = Dispatchers.IO.limitedParallelism(1)
 

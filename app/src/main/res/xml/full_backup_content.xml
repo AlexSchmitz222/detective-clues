@@ -4,5 +4,6 @@
      the direct transfer to a new device: the flag keeps it out of the cloud backup. -->
 <full-backup-content>
     <include domain="file" path="games" requireFlags="deviceToDeviceTransfer" />
+    <include domain="file" path="library.json" requireFlags="deviceToDeviceTransfer" />
     <include domain="sharedpref" path="settings.xml" requireFlags="deviceToDeviceTransfer" />
 </full-backup-content>

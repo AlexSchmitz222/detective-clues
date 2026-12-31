@@ -10,11 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,17 +54,23 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
 
     val missing = draft.missing()
     val scroll = rememberScrollState()
-    val asksCard = seenCards(game, draft, hidden).isNotEmpty()
-    // The question for the card appears below the others: go there, but not when an old entry is opened that has one already.
-    var asked by remember { mutableStateOf(asksCard) }
-    LaunchedEffect(asksCard) {
-        if (asksCard && !asked) {
+    // The next question can be below the edge: go there once it can be answered, but not when an old entry is opened.
+    val step = when {
+        draft.accusation || draft.cards.any { it == null } -> 0
+        seenCards(game, draft, hidden).isEmpty() -> 1
+        else -> 2
+    }
+    var reached by remember { mutableIntStateOf(step) }
+    LaunchedEffect(step) {
+        if (step > reached) {
             // Only after the next frame the sheet knows how long it has become.
             repeat(2) { withFrameNanos {} }
             scroll.animateScrollTo(scroll.maxValue)
         }
-        asked = asksCard
+        reached = step
     }
+    // Narrow or with a large font, the symbols would push the last questions out of sight.
+    val roomy = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / LocalDensity.current.fontScale >= ChipSymbolsWidth
     AppSheet(
         stringResource(title), onDismiss, scroll,
         footer = {
@@ -78,7 +86,7 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
         }
         for (category in Category.entries) Group(stringResource(categoryName(category))) {
             for (card in game.cards.filter { it.category == category }) {
-                CardChip(card, card.key == draft.cards[category.ordinal]) { choose(draft.naming(category, card.key)) }
+                CardChip(card, card.key == draft.cards[category.ordinal], roomy || category == Category.PERSON) { choose(draft.naming(category, card.key)) }
             }
         }
         val who = draft.who
@@ -90,7 +98,7 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
             val seen = seenCards(game, draft, hidden)
             val mine = draft.answer == game.me
             if (seen.isNotEmpty()) Group(stringResource(if (mine) R.string.which_card_shown else R.string.which_card_seen)) {
-                for (key in seen) CardChip(game.card(key), key == draft.shown) { chooseCard(key) }
+                for (key in seen) CardChip(game.card(key), key == draft.shown, roomy) { chooseCard(key) }
                 PickChip(stringResource(R.string.not_known), draft.shown == null) { chooseCard(null) }
             }
             // Helps to show the same card again. Not while hidden: it would tell which cards I have.

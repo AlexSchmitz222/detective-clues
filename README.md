@@ -14,7 +14,8 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 - **Table** of all cards with a column for the solution and for each player by name: tap a field for no, yes or maybe.
   A tick crosses out the rest of the row. Your own cards are filled in, and so is what each suspicion shows: who had nothing,
   and the card you saw.
-- **Colours**: every person has a dot in the colour of the piece on the board.
+- **Marks of your own**, an emoji or two characters with a meaning: hold a field to choose one.
+- **Colours and symbols**: every person has a dot in the colour of the piece on the board, weapons and rooms have a symbol.
 - **Suspicions** in five or six taps: the three cards, who shows one, and which card it was if you saw it. Who asks is suggested,
   and the entry saves itself with the last choice. Wrong accusations too.
 - **Cards you showed**: an eye in the table tells who has already seen which of your cards, and you are reminded when the
@@ -22,13 +23,16 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 - **Combining**, if you switch it on: the app works out what must be true, from who passed, who showed a card, wrong accusations
   and the number of cards in each hand. It never guesses. A tap on such a field tells why, and contradictions are pointed out.
 - **History** of the game; every entry can be changed or deleted.
-- **Hidden mode**: one tap covers your notes, the next one shows them again.
-- Three German editions (classic, 2015, 2023), two to six players, any number of games.
+- **Hidden mode**: one tap empties the page, the next one shows your notes again. If you like, laying the phone down does it too.
+- **Play again** with the people of an earlier round: only your cards are new.
+- **Editions**: classic, 2008, 2015 and 2023 in German, the British classic in English. Copy one to make your own: rename, add
+  or remove cards and choose their symbols.
+- Two to six players, any number of games.
 - English and German, light and dark, usable with a screen reader and with large fonts.
 
 The app needs no permissions and never goes online. Games stay on the phone; Android's cloud backup leaves them out.
 
-The card names of the 2023 edition are partly assumed: please report what differs from your cards.
+The card names of the 2008 and 2023 editions were not compared with the cards: please report what differs from yours.
 
 ## Signs in the table
 
@@ -39,6 +43,7 @@ The card names of the 2023 edition are partly assumed: please report what differ
 | Question mark | may have it; only a note | may be the solution; only a note |
 | Eye | has seen this card of mine | all have seen this card of mine |
 | Tick or cross in a circle | worked out by the app | worked out by the app |
+| A sign of your own | what you wrote down for it; only a note | what you wrote down for it; only a note |
 
 A tick never means "seen": what was shown to you is in the history. The app explains the signs under "Help" too.
 

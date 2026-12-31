@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
@@ -24,17 +25,13 @@ import io.github.alexschmitz222.detective.core.player
 
 /** Everything that happened, the latest first. A tap opens an entry to change it. */
 @Composable
-fun HistoryPage(game: Game, hidden: Boolean, onOpen: (Entry) -> Unit, onDelete: (Int) -> Unit) {
-    when {
-        hidden -> EmptyState(R.drawable.ic_eye_off_outline, stringResource(R.string.hidden_note))
-        game.entries.isEmpty() -> EmptyState(R.drawable.ic_pencil_outline, stringResource(R.string.no_entries))
-        else -> LazyColumn(
-            Modifier.fillMaxSize().pageWidth(), contentPadding = PaddingValues(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            itemsIndexed(game.entries.asReversed(), { _, entry -> entry.id }) { index, entry ->
-                EntryRow(game, entry, game.entries.size - index, { onOpen(entry) }) { onDelete(entry.id) }
-            }
+fun HistoryPage(game: Game, list: LazyListState, onOpen: (Entry) -> Unit, onDelete: (Int) -> Unit) {
+    if (game.entries.isEmpty()) EmptyState(R.drawable.ic_pencil_outline, stringResource(R.string.no_entries))
+    else LazyColumn(
+        Modifier.fillMaxSize().pageWidth(), list, contentPadding = PaddingValues(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        itemsIndexed(game.entries.asReversed(), { _, entry -> entry.id }) { index, entry ->
+            EntryRow(game, entry, game.entries.size - index, { onOpen(entry) }) { onDelete(entry.id) }
         }
     }
 }

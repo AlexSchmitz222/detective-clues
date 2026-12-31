@@ -158,7 +158,7 @@ class GameTest {
         for (edition in Editions.builtIn) {
             val (persons, others) = edition.cards.partition { it.category == Category.PERSON }
             assertEquals(persons.size, persons.mapNotNull(Editions::tint).toSet().size, edition.key)
-            assertTrue(others.all { Editions.tint(it) == null })
+            assertTrue(others.all { Editions.tint(it) == null && it.symbol!!.startsWith(Symbols.MDI) })
         }
     }
 
@@ -169,6 +169,12 @@ class GameTest {
         val shown = game.put(Suspicion(1, 3, listOf("person.bloom", "weapon.rope", "room.study"), shower = 1, shown = "weapon.rope"))
         assertEquals(setOf("weapon.rope"), shown.seenByAll())
         assertEquals(emptySet(), shown.toggleSeen(Cell("weapon.rope", 2)).seenByAll())
+    }
+
+    @Test fun `every round once, the latest first`() {
+        fun played(id: String, me: Int, vararg names: String) = sample(names.size, me = me).copy(id = id, players = names.mapIndexed { i, name -> Player(i + 1, name) })
+        val games = listOf(played("g5", 1, "Anna", "Ben"), played("g4", 1, "Anna", "Clara", "Ben"), played("g3", 1, "Anna", "Ben"), played("g2", 2, "Anna", "Ben"))
+        assertEquals(listOf("g5", "g4", "g2"), Names.rounds(games).map { it.id })
     }
 
     @Test fun `who has one card more`() {
@@ -208,9 +214,10 @@ class GameTest {
 
     @Test fun `built-in editions are complete`() {
         for (edition in Editions.builtIn) {
-            assertEquals(listOf(6, 6, 9), Category.entries.map { c -> edition.cards.count { it.category == c } }, edition.key)
-            assertEquals(21, edition.cards.map { it.key }.toSet().size)
-            assertEquals(21, edition.cards.map { it.name }.toSet().size)
+            val weapons = if (edition.key == "2008-de") 9 else 6
+            assertEquals(listOf(6, weapons, 9), Category.entries.map { c -> edition.cards.count { it.category == c } }, edition.key)
+            assertEquals(15 + weapons, edition.cards.map { it.key }.toSet().size)
+            assertEquals(15 + weapons, edition.cards.map { it.name }.toSet().size)
         }
     }
 }

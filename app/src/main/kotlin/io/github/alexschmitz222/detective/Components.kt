@@ -142,12 +142,20 @@ fun PersonDot(tint: Tint) = Box(
     Modifier.size(TintDot).clip(CircleShape).background(tint.color()).border(Spacing.hair, MaterialTheme.colorScheme.outline, CircleShape),
 )
 
-/** The [name] of a card, or of several of which [card] is the first, behind the colour if it is a person. */
+/** The [name] of a card, or of several of which [card] is the first, behind its symbol, or behind its colour if it is a person. */
 @Composable
-fun CardName(card: Card, modifier: Modifier = Modifier, name: String = card.name, style: TextStyle = LocalTextStyle.current) {
-    val tint = Editions.tint(card)
+fun CardName(card: Card, modifier: Modifier = Modifier, name: String = card.name, style: TextStyle = LocalTextStyle.current) =
     Row(modifier, Arrangement.spacedBy(Spacing.tiny), Alignment.CenterVertically) {
-        if (tint != null) PersonDot(tint)
+        CardSign(card)
         Text(name, style = style)
+    }
+
+/** What stands before the name of a card, if it has anything. All are equally wide, so that the names stand in one line. */
+@Composable
+fun CardSign(card: Card) {
+    val tint = Editions.tint(card)
+    val symbol = card.symbol
+    if (symbol != null || tint != null) Box(Modifier.widthIn(min = SmallIcon), Alignment.Center) {
+        if (symbol != null) CardSymbol(symbol) else if (tint != null) PersonDot(tint)
     }
 }

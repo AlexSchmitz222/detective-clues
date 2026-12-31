@@ -18,6 +18,7 @@ fun HelpSheet(onDismiss: () -> Unit) = AppSheet(stringResource(R.string.help), o
     NoteRow(markIcon(Marks.MAYBE), stringResource(R.string.help_maybe), stringResource(R.string.help_maybe_text))
     NoteRow(R.drawable.ic_eye_outline, stringResource(R.string.help_seen), stringResource(R.string.help_seen_text))
     NoteRow(derivedIcon(true), stringResource(R.string.help_derived), stringResource(R.string.help_derived_text))
+    NoteRow(R.drawable.ic_tag_outline, stringResource(R.string.help_own), stringResource(R.string.help_own_text))
     Heading(stringResource(R.string.help_fields))
     NoteRow(R.drawable.ic_pencil_outline, stringResource(R.string.help_framed), stringResource(R.string.help_framed_text))
     NoteRow(R.drawable.ic_cards_outline, stringResource(R.string.help_plain), stringResource(R.string.help_plain_text))

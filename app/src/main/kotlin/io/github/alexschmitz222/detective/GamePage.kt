@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.PrimaryTabRow
@@ -39,6 +40,10 @@ import io.github.alexschmitz222.detective.core.Deal
 import io.github.alexschmitz222.detective.core.Entry
 import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Library
+import io.github.alexschmitz222.detective.core.Marks
+import io.github.alexschmitz222.detective.core.SOLUTION
+import io.github.alexschmitz222.detective.core.certain
 import io.github.alexschmitz222.detective.core.mark
 import io.github.alexschmitz222.detective.core.nextAsker
 import io.github.alexschmitz222.detective.core.put
@@ -55,18 +60,30 @@ private val DraftSaver = listSaver<EntryDraft?, Any?>(
 
 private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null) emptyList() else listOf(cell.card, cell.owner) }, restore = { Cell(it[0] as String, it[1] as Int) })
 
-/** A running game: the table and what happened so far. While [hidden], both are covered, but new entries can still be made. */
+/**
+ * A running game: the table and what happened so far. While [hidden], nothing of either is on the screen, not even how far it
+ * was scrolled, but new entries can still be made. A [fresh] game that combines asks first who has one card more.
+ */
 @Composable
-fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit, onSetup: () -> Unit, onBack: () -> Unit) {
+fun GamePage(
+    game: Game, library: Library, hidden: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
+    onSetup: () -> Unit, onMarks: () -> Unit, onBack: () -> Unit,
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Kept when the sheet is closed by accident; forgotten once it is saved.
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<EntryDraft?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
     /** The field of which the user wants to know why the app has filled it in. */
     var asked by rememberSaveable(stateSaver = CellSaver) { mutableStateOf<Cell?>(null) }
-    var askingMore by rememberSaveable { mutableStateOf(false) }
+    /** The field for which a mark is being chosen. */
+    var marking by rememberSaveable(stateSaver = CellSaver) { mutableStateOf<Cell?>(null) }
+    val more = Deal.othersWithMore(game.cards.size, game.openCards.size, game.players.size, game.myCards.size)
+    var askingMore by rememberSaveable { mutableStateOf(fresh && game.combine && more > 0) }
     var helping by rememberSaveable { mutableStateOf(false) }
     val deduction = deductionOf(game)
+    // Kept here, so that the notes are where they were when they are shown again.
+    val tableList = rememberLazyListState()
+    val historyList = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // The snackbar stays for seconds; by then the game can have changed.
@@ -114,7 +131,6 @@ fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (
             snackbar.showSnackbar(combining, duration = SnackbarDuration.Long)
         }
     }
-    val more = Deal.othersWithMore(game.cards.size, game.openCards.size, game.players.size, game.myCards.size)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < LowHeight
@@ -134,15 +150,19 @@ fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (
                     )
                 }
             }
-            PrimaryTabRow(tab) {
-                Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.table)) })
-                Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.history)) })
+            if (!hidden) {
+                PrimaryTabRow(tab) {
+                    Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.table)) })
+                    Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.history)) })
+                }
+                deduction?.conflict?.let { ConflictNote(game, it) { entry -> edit(EntryDraft.of(entry)) } }
             }
-            // Would tell what I noted, so not while hidden.
-            deduction?.conflict?.takeIf { !hidden }?.let { ConflictNote(game, it) { entry -> edit(EntryDraft.of(entry)) } }
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (tab == 0) TablePage(game, deduction?.cells.orEmpty(), hidden, { onChange(game.toggleSeen(it)) }, { asked = it }) { cell, mark -> onChange(game.mark(cell, mark)) }
-                else HistoryPage(game, hidden, { edit(EntryDraft.of(it)) }, ::delete)
+                if (hidden) EmptyState(R.drawable.ic_eye_off_outline, stringResource(R.string.hidden_note), Modifier.align(Alignment.Center))
+                else if (tab == 0) TablePage(
+                    game, library, deduction?.cells.orEmpty(), tableList, { onChange(game.toggleSeen(it)) }, { asked = it }, { marking = it },
+                ) { cell, mark -> onChange(game.mark(cell, mark)) }
+                else HistoryPage(game, historyList, { edit(EntryDraft.of(it)) }, ::delete)
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
             if (!low) PillButton(
@@ -154,6 +174,13 @@ fun GamePage(game: Game, hidden: Boolean, onHide: (Boolean) -> Unit, onChange: (
         EntrySheet(game, shown, hidden, { draft = it }, { editing = false; if (shown.id != null) draft = null }) { saved(it, shown.id == null) }
     }
     asked?.takeIf { !hidden }?.let { cell -> WhySheet(game, cell, { asked = null }) { asked = null; edit(EntryDraft.of(it)) } }
+    marking?.takeIf { !hidden }?.let { cell ->
+        val filled = cell in game.certain() || deduction?.cells?.get(cell) != null && game.marks[cell].let { it != Marks.YES && it != Marks.NO }
+        MarkSheet(fieldName(game, cell), library, game.marks[cell], filled, cell.owner == SOLUTION, { marking = null }, onMarks) {
+            marking = null
+            onChange(game.mark(cell, it))
+        }
+    }
     if (askingMore) MoreCardsSheet(game, more, { askingMore = false }, ::combine)
     if (helping) HelpSheet { helping = false }
 }

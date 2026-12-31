@@ -16,5 +16,5 @@ data class Card(val key: String, val category: Category, val name: String, val s
 /** The colour of a person and of the piece on the board. */
 enum class Tint { RED, YELLOW, WHITE, GREEN, BLUE, PURPLE, PINK }
 
-/** The cards of one published version of the board game. [key] is stored; the app has a text for it. */
-data class Edition(val key: String, val cards: List<Card>)
+/** The cards of one version of the board game. [key] is stored. The app has a text for a built-in one; one of the user's own has a [name]. */
+data class Edition(val key: String, val cards: List<Card>, val name: String? = null)

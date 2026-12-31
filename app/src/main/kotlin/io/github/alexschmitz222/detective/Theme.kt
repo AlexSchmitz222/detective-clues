@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -24,10 +23,10 @@ private val RoundedShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
-/** The violet base palette of Material 3, which goes with the logo; light and dark follow the system. */
+/** The violet base palette of Material 3, which goes with the logo. */
 @Composable
-fun DetectiveTheme(content: @Composable () -> Unit) = MaterialTheme(
-    colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
+fun DetectiveTheme(dark: Boolean, content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = if (dark) darkColorScheme() else lightColorScheme(),
     shapes = RoundedShapes, typography = HyphenatedTypography, content = content,
 )
 
@@ -79,8 +78,12 @@ val PageWidth = 720.dp
 object TableSizes {
     /** The smallest field, also the smallest area that is easy to hit. */
     val field = 48.dp
-    /** The column with the names of the cards at normal font size; it grows with the font, up to [NAME_SHARE] of the width. */
-    val name = 140.dp
+    /**
+     * The column with the names of the cards at normal font size. It grows with the font, up to [NAME_SHARE] of the width, and
+     * gives way down to [nameMin] if all columns fit then without scrolling.
+     */
+    val name = 148.dp
+    val nameMin = 124.dp
     const val NAME_SHARE = 0.4f
     /** The columns grow with the font too, but not without end: they can be scrolled, yet one should see several. */
     const val MAX_COLUMN_SCALE = 1.6f
@@ -88,3 +91,6 @@ object TableSizes {
 
 /** Below this height (a phone held sideways) the main button moves into the header, so that the table keeps its room. */
 val LowHeight = 480.dp
+
+/** From this width on, divided by the size of the font, all questions about a suspicion fit even with symbols on the cards. */
+val ChipSymbolsWidth = 400.dp

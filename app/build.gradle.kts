@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.alexschmitz222.detective"
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     // Local release signing: keystore.properties (not in git) points to a key outside the repository.
@@ -46,6 +46,9 @@ android {
 
     buildFeatures { compose = true }
 
+    // The changes are shown in the app.
+    sourceSets.getByName("main").assets.srcDir("build/generated/changelog")
+
     lint { warningsAsErrors = false; lintConfig = file("lint.xml") }
 }
 
@@ -65,3 +68,9 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
 }
+
+val copyChangelog = tasks.register<Copy>("copyChangelog") {
+    from(rootProject.file("CHANGELOG.md"), rootProject.file("CHANGELOG.de.md"))
+    into(layout.buildDirectory.dir("generated/changelog"))
+}
+tasks.named("preBuild") { dependsOn(copyChangelog) }

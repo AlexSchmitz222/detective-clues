@@ -12,39 +12,60 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.alexschmitz222.detective.core.Names
 
-private enum class Page { GAMES, NEW, GAME, SETUP }
+enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES }
 
-/** The open page. There are so few that a list of pages to go back through would be too much. */
+private val PagesSaver = listSaver<List<Page>, String>(save = { pages -> pages.map { it.name } }, restore = { names -> names.map(Page::valueOf) })
+
+/** The open page; below it in the list are those that "back" leads to. */
 @Composable
-fun MainScreen(model: GamesModel = viewModel()) {
-    var page by rememberSaveable { mutableStateOf(Page.GAMES) }
+fun MainScreen(model: GamesModel) {
+    var pages by rememberSaveable(stateSaver = PagesSaver) { mutableStateOf(listOf(Page.GAMES)) }
     var id by rememberSaveable { mutableStateOf<String?>(null) }
-    val back = { page = if (page == Page.SETUP) Page.GAME else Page.GAMES }
-    BackHandler(page != Page.GAMES, back)
+    var edition by rememberSaveable { mutableStateOf<String?>(null) }
+    /** A game that was just begun and still has a question. */
+    var fresh by rememberSaveable { mutableStateOf(false) }
+    fun open(page: Page) { fresh = false; pages = pages + page }
+    val back = { fresh = false; pages = pages.dropLast(1) }
+    BackHandler(pages.size > 1, back)
+    val games = model.games ?: return // For the blink of an eye at the start.
+    val game = id?.let(model::game)
+    val from = edition?.let(model.library::edition)
+    // What belongs to a game or an edition cannot be shown without it.
+    val page = pages.last().takeUnless { (it == Page.GAME || it == Page.SETUP) && game == null || it == Page.EDITION && from == null } ?: Page.GAMES
+    if ((page == Page.GAME || page == Page.SETUP) && model.settings.autoHide && !model.settings.hidden) LayDownWatch { model.settings.hidden = true }
     Surface(Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding()) {
-            val games = model.games
-            val game = id?.let(model::game)
-            when {
-                // For the blink of an eye at the start.
-                games == null -> {}
-                page == Page.NEW -> SetupPage(games.firstNotNullOfOrNull { (it as? Readable)?.game }, null, false, back) {
+            when (page) {
+                Page.GAMES -> GamesPage(games, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete) { open(Page.SETTINGS) }
+                Page.NEW -> SetupPage(Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, back) {
                     model.save(it)
                     id = it.id
-                    page = Page.GAME
+                    pages = listOf(Page.GAMES, Page.GAME)
+                    fresh = true
                 }
-                page == Page.SETUP && game != null -> SetupPage(null, game, model.hidden, back) {
+                Page.SETUP -> SetupPage(emptyList(), game, model.library, model.settings.hidden, back) {
                     model.save(it)
-                    page = Page.GAME
+                    back()
                 }
-                page == Page.GAME && game != null -> GamePage(game, model.hidden, { model.hidden = it }, model::save, { page = Page.SETUP }, back)
-                else -> GamesPage(games, { page = Page.NEW }, { id = it; page = Page.GAME }, model::delete)
+                Page.GAME -> if (game != null) GamePage(
+                    game, model.library, model.settings.hidden, fresh, { model.settings.hidden = it }, model::save, { open(Page.SETUP) }, { open(Page.MARKS) }, back,
+                )
+                Page.SETTINGS -> SettingsPage(model.settings, back, ::open)
+                Page.MARKS -> MarksPage(model.library, model.libraryUnreadable, back, model::save)
+                Page.EDITIONS -> EditionsPage(model.library, model.libraryUnreadable, back, { edition = it; open(Page.EDITION) }, model::save)
+                Page.EDITION -> if (from != null) EditionPage(from, back) {
+                    model.save(model.library.putEdition(it))
+                    back()
+                }
+                Page.LICENCES -> LicencesPage(back)
+                Page.CHANGES -> ChangesPage(back)
             }
         }
     }

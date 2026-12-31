@@ -72,6 +72,10 @@ private fun handSizes(game: Game): String = game.players.mapNotNull { player ->
     }
 }.joinToString()
 
+/** Which field it is, without what stands in it. */
+@Composable
+fun fieldName(game: Game, cell: Cell): String = stringResource(R.string.field_name, game.card(cell.card).name, ownerName(game, cell.owner))
+
 @Composable
 private fun fieldText(game: Game, cell: Cell, state: String): String =
     stringResource(R.string.field, game.card(cell.card).name, ownerName(game, cell.owner), state)

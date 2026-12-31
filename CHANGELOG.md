@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- Play again with the people of an earlier round: choose it on the page for a new game and only enter your cards.
+- Combining can be switched on before the game starts.
+- Marks of your own for the table, with an emoji or two characters and a meaning. Hold a field to choose one.
+- Symbols for weapons and rooms.
+- Editions of your own: copy one, rename, add or remove cards, and choose symbols.
+- Two more editions: 2008 (German) and the British classic.
+- The notes can be hidden by themselves when the phone is laid down (off at first).
+- Settings with appearance, language, licences and changes.
+
+### Changed
+
+- Hidden notes leave the page empty. Before, one could see how far the table was scrolled.
+- On narrow phones all columns of a game with four players fit without scrolling again.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
