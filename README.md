@@ -1,0 +1,55 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
+<img src="docs/logo.svg" alt="" width="96" align="right">
+
+# Clue Detective
+
+A note sheet for the board game Cluedo (Clue in North America), as an Android app. Enter what happens at the table instead of
+filling in the paper pad.
+
+Clue Detective is a private project. It is not made, endorsed or supported by Hasbro, the owner of the trademarks Clue and
+Cluedo, and contains no artwork of the game. You need the board game to use it.
+
+## Features
+
+- **Table** of all cards with a column for the solution and for each player by name: tap a field for no, yes or maybe.
+  Your own cards are filled in, and so is what each suspicion shows: who had nothing, and the card you saw.
+- **Suspicions** in five or six taps: the three cards, who shows one, and which card it was if you saw it. Who asks is suggested,
+  and the entry saves itself with the last choice. Wrong accusations too.
+- **Cards you showed**: an eye in the table tells who has already seen which of your cards, and you are reminded when the
+  same player asks again.
+- **History** of the game; every entry can be changed or deleted.
+- **Hidden mode**: one tap covers your notes, the next one shows them again.
+- Three German editions (classic, 2015, 2023), two to six players, any number of games.
+- English and German, light and dark, usable with a screen reader and with large fonts.
+
+The app needs no permissions and never goes online. Games stay on the phone; Android's cloud backup leaves them out.
+
+The card names of the 2023 edition are partly assumed: please report what differs from your cards.
+
+## Install
+
+Download the APK from the [latest release](https://github.com/AlexSchmitz222/clue-detective/releases/latest) and open it on a phone with
+Android 10 or newer.
+
+## Build
+
+JDK 21 and the Android SDK are needed.
+
+```sh
+tools/build.sh test      # tests and checks
+tools/build.sh lint
+tools/build.sh debug     # app/build/outputs/apk/debug/app-debug.apk
+tools/build.sh release   # dist/clue-detective-<version>.apk, needs keystore.properties
+```
+
+`tools/emu.sh` drives the app in an emulator of its own (AVD `cd_test`).
+
+## License
+
+Copyright (c) 2026 Alex Schmitz
+
+- Code: [PolyForm Noncommercial 1.0.0](LICENSE)
+- Texts, documentation, data and graphics: [CC BY-NC 4.0](LICENSE-DATA)
+- Icons and the symbol in the logo: [Material Design Icons](https://pictogrammers.com/library/mdi/) by Pictogrammers, Apache License 2.0
+
+The first two are not open source licences in the sense of the OSI: commercial use is not allowed.

@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+package io.github.alexschmitz222.detective
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.dp
+
+private val RoundedShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
+
+/** The violet base palette of Material 3, which goes with the logo; light and dark follow the system. */
+@Composable
+fun DetectiveTheme(content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
+    shapes = RoundedShapes, typography = HyphenatedTypography, content = content,
+)
+
+/**
+ * Long German words (Heizungsrohr, Billardzimmer) must break at a syllable, not after any letter, when the column is narrow
+ * or the font large; the system's hyphenation does that for the app's language.
+ */
+private val HyphenatedTypography = Typography().run {
+    fun TextStyle.hyphenated() = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
+    copy(
+        displayLarge = displayLarge.hyphenated(), displayMedium = displayMedium.hyphenated(), displaySmall = displaySmall.hyphenated(),
+        headlineLarge = headlineLarge.hyphenated(), headlineMedium = headlineMedium.hyphenated(), headlineSmall = headlineSmall.hyphenated(),
+        titleLarge = titleLarge.hyphenated(), titleMedium = titleMedium.hyphenated(), titleSmall = titleSmall.hyphenated(),
+        bodyLarge = bodyLarge.hyphenated(), bodyMedium = bodyMedium.hyphenated(), bodySmall = bodySmall.hyphenated(),
+        labelLarge = labelLarge.hyphenated(), labelMedium = labelMedium.hyphenated(), labelSmall = labelSmall.hyphenated(),
+    )
+}
+
+/** The small symbol inside a button or chip (next to its text). */
+val SmallIcon = 18.dp
+
+/** The few distances of the app: between items in a group, between groups, and the outer margin of a page. */
+object Spacing {
+    val hair = 1.dp
+    val tiny = 4.dp
+    val small = 8.dp
+    val medium = 16.dp
+    val large = 24.dp
+}
+
+/** No page gets wider: longer lines are hard to read. Only the table of a game fills the window. */
+val PageWidth = 720.dp
+
+/** The table of a game. */
+object TableSizes {
+    /** The smallest field, also the smallest area that is easy to hit. */
+    val field = 48.dp
+    /** The column with the names of the cards at normal font size; it grows with the font, up to [NAME_SHARE] of the width. */
+    val name = 128.dp
+    const val NAME_SHARE = 0.4f
+    /** The columns grow with the font too, but not without end: they can be scrolled, yet one should see several. */
+    const val MAX_COLUMN_SCALE = 1.6f
+}
+
+/** Below this height (a phone held sideways) the main button moves into the header, so that the table keeps its room. */
+val LowHeight = 480.dp

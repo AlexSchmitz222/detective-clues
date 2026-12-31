@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+package io.github.alexschmitz222.detective.core
+
+/** The owner of the three hidden cards. The ids of players start at 1. */
+const val SOLUTION = 0
+
+data class Player(val id: Int, val name: String)
+
+/** One field of the table: a card and who may have it, a player or [SOLUTION]. */
+data class Cell(val card: String, val owner: Int)
+
+/** What can stand in a [Cell]. The keys are stored, never change them. */
+object Marks {
+    const val YES = "yes"
+    const val NO = "no"
+    const val MAYBE = "maybe"
+    val builtIn = listOf(NO, YES, MAYBE)
+
+    /** A tap on a field goes round: empty, no, yes, maybe, empty. An unknown mark becomes empty. */
+    fun next(mark: String?): String? = if (mark == null) builtIn.first() else builtIn.getOrNull(builtIn.indexOf(mark) + 1).takeIf { mark in builtIn }
+}
+
+/** Something that happened at the table. [cards] are the keys of a person, a weapon and a room, in this order. */
+sealed interface Entry {
+    val id: Int
+    val cards: List<String>
+}
+
+/** [asker] named three cards; [shower] showed one of them ([shown], if I saw it), or nobody could. */
+data class Suspicion(
+    override val id: Int, val asker: Int, override val cards: List<String>, val shower: Int?, val shown: String?,
+) : Entry
+
+/** [player] accused and was wrong: not all three cards are the solution. */
+data class Accusation(override val id: Int, val player: Int, override val cards: List<String>) : Entry
+
+/**
+ * One game as the user noted it. The order of [players] is the order of the seats. [entries] and [marks] are the truth;
+ * whatever follows from them is worked out anew and never stored.
+ */
+data class Game(
+    val id: String,
+    val created: Long,
+    val edition: String,
+    val cards: List<Card>,
+    val players: List<Player>,
+    val me: Int,
+    val myCards: Set<String>,
+    /** Cards that lie open on the table because they could not be dealt evenly. */
+    val openCards: Set<String> = emptySet(),
+    val handSizes: Map<Int, Int> = emptyMap(),
+    val entries: List<Entry> = emptyList(),
+    val marks: Map<Cell, String> = emptyMap(),
+    /** Cards of mine that another player saw without a suspicion in [entries] that says so; see [seen]. */
+    val shownCards: Set<Cell> = emptySet(),
+    val combine: Boolean = false,
+    val finished: Boolean = false,
+)
+
+fun Game.card(key: String): Card = cards.first { it.key == key }
+
+fun Game.player(id: Int): Player = players.first { it.id == id }
+
+/** Everybody but [asker], in the order in which they answer. */
+fun Game.answering(asker: Int): List<Int> {
+    val seat = players.indexOfFirst { it.id == asker }
+    return List(players.size - 1) { players[(seat + 1 + it) % players.size].id }
+}
+
+/** Who had none of the three cards: the players after the asker up to the one who showed, or all others if nobody did. */
+fun Game.passed(suspicion: Suspicion): List<Int> = answering(suspicion.asker).takeWhile { it != suspicion.shower }
+
+/** Who probably asks next: the player after the last one who did, at first the first player. */
+fun Game.nextAsker(): Int {
+    val last = entries.lastOrNull { it is Suspicion } as Suspicion? ?: return players.first().id
+    return answering(last.asker).first()
+}
+
+/** The cards of which I may have seen one when [shower] showed something to [asker]; empty if I was not part of it. */
+fun Game.visible(cards: List<String>, asker: Int, shower: Int?): List<String> = when (me) {
+    shower -> cards.filter { it in myCards }
+    asker -> if (shower == null) emptyList() else cards.filter { it !in myCards && it !in openCards }
+    else -> emptyList()
+}
+
+/** What is certain from the cards in my hand and on the table alone. */
+fun Game.fixed(): Map<Cell, String> = buildMap {
+    val owners = listOf(SOLUTION) + players.map { it.id }
+    for (card in cards) {
+        val mine = card.key in myCards
+        val known = mine || card.key in openCards
+        for (owner in owners) when {
+            owner == me -> put(Cell(card.key, owner), if (mine) Marks.YES else Marks.NO)
+            known -> put(Cell(card.key, owner), Marks.NO)
+        }
+    }
+}
+
+/**
+ * What the entries say directly: who passed has none of the three cards, and who showed me one has it. Nothing is combined
+ * here; that would be more than keeping the notes.
+ */
+fun Game.noted(): Map<Cell, String> {
+    val none = HashMap<Cell, String>()
+    val has = HashMap<Cell, String>()
+    for (suspicion in entries.filterIsInstance<Suspicion>()) {
+        for (player in passed(suspicion)) for (card in suspicion.cards) none[Cell(card, player)] = Marks.NO
+        val shown = suspicion.shown
+        val shower = suspicion.shower
+        if (shown == null || shower == null || shower == me) continue
+        for (owner in listOf(SOLUTION) + players.map { it.id }) if (owner != shower) none[Cell(shown, owner)] = Marks.NO
+        has[Cell(shown, shower)] = Marks.YES
+    }
+    return none + has
+}
+
+/** Every field that needs no mark of mine: [fixed] and [noted]. */
+fun Game.certain(): Map<Cell, String> = noted() + fixed()
+
+/** Which of my cards I showed to whom because of a suspicion. */
+fun Game.seenInEntries(): Set<Cell> =
+    entries.filterIsInstance<Suspicion>().filter { it.shower == me }.mapNotNull { s -> s.shown?.let { Cell(it, s.asker) } }.toSet()
+
+/** Which of my cards another player knows. To show the same one again tells nothing new. */
+fun Game.seen(): Set<Cell> = shownCards + seenInEntries()
+
+/** Notes that the player of [cell] saw this card of mine, or takes the note back. */
+fun Game.toggleSeen(cell: Cell): Game = copy(shownCards = if (cell in shownCards) shownCards - cell else shownCards + cell)
+
+fun Game.nextEntryId(): Int = (entries.maxOfOrNull { it.id } ?: 0) + 1
+
+/** Takes the place of the entry with the same id, or comes last. */
+fun Game.put(entry: Entry): Game =
+    if (entries.any { it.id == entry.id }) copy(entries = entries.map { if (it.id == entry.id) entry else it })
+    else copy(entries = entries + entry)
+
+/** Puts a deleted [entry] back to where it was. Its number can have been given to another one meanwhile; then it gets a new one. */
+fun Game.restore(entry: Entry, index: Int): Game {
+    val free = entries.none { it.id == entry.id }
+    val back = if (free) entry else when (entry) {
+        is Suspicion -> entry.copy(id = nextEntryId())
+        is Accusation -> entry.copy(id = nextEntryId())
+    }
+    return copy(entries = entries.toMutableList().apply { add(index.coerceIn(0, size), back) })
+}
+
+fun Game.mark(cell: Cell, mark: String?): Game = copy(marks = if (mark == null) marks - cell else marks + (cell to mark))
+
+/** Other cards in my hand or on the table: what I had marked in fields that are certain now would only be in the way. */
+fun Game.withCards(mine: Set<String>, open: Set<String>): Game {
+    val changed = copy(myCards = mine, openCards = open)
+    return changed.copy(marks = changed.marks - changed.fixed().keys, shownCards = shownCards.filter { it.card in mine }.toSet())
+}
+
+/** What can be wrong with the cards somebody says to have. */
+object Deal {
+    /** How many cards each player gets if they are dealt as evenly as possible. */
+    fun usual(cards: Int, open: Int, players: Int): IntRange {
+        val dealt = (cards - Category.entries.size - open).coerceAtLeast(0)
+        return dealt / players..(dealt + players - 1) / players
+    }
+
+    /** The kinds of which all cards are [known], although one of them must be the solution. */
+    fun impossible(cards: List<Card>, known: Set<String>): List<Category> =
+        Category.entries.filter { category -> cards.filter { it.category == category }.all { it.key in known } }
+}
