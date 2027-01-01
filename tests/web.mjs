@@ -738,6 +738,11 @@ const steps = {
     await says('Version 0.5.1');
     assert.ok(!(await text()).includes('Version 0.5.0'));
     await look('update');
+    // The new setting comes with its control, and begins as the last round was played.
+    await tap('Next');
+    await says('Your way of playing');
+    await says('of 4: ');
+    await look('update-setting');
     await tap('Let’s go');
     await says('New game');
     await driver('POST', '/refresh');

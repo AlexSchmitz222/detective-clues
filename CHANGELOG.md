@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.9.1] - 2027-01-01
+
+### Changed
+
+- After an update the app shows new settings once, right after what is new, with the control itself. This time it is the level of help for
+  new games. Running games stay as they are.
+
 ## [0.9.0] - 2027-01-01
 
 ### Added

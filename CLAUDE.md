@@ -49,6 +49,8 @@ other emulators or phones.
 - A finished game has no secrets and is only to look at: `Game.covered` is the only test for hidden notes, nothing covers it, no tap changes it,
   and finishing uncovers. "Continue game" makes it a running one again.
 - The introduction (`Introduction.kt` in both apps) ends with a summary, as in the sibling apps. A new setting that is asked there gets its line in it.
+- Every new setting is also shown once after the update, with its control and not only as news: set `since` of its page (`Step`) to the
+  version of the release, in both apps, and make a page if there is none that fits.
 - Two angles, one to cover and one to show; `LayDown` keeps them apart. A new game is never covered.
 - Hidden mode leaves the page empty, also for TalkBack: not even how far it was scrolled may show. Check it for every new view.
   The sheet of an entry may stay open, but tells nothing that only I know.

@@ -4,13 +4,17 @@ package io.github.alexschmitz222.detective.web
 import io.github.alexschmitz222.detective.core.Emphasis
 import io.github.alexschmitz222.detective.core.Versions
 
-/** The pages of the introduction: one decision on each, with what it means. */
-enum class Step(val icon: String, private val message: Message) {
-    /** After an update instead of all others: what is new. */
+/**
+ * The pages of the introduction: one decision on each, with what it means. [since]: the version that brought the latest new setting of the
+ * page. Whoever had an older one sees the page once more after the update.
+ */
+enum class Step(val icon: String, private val message: Message, private val since: String? = null) {
+    /** After an update instead of [WELCOME]: what is new. */
     NEWS(Icons.party_popper, Texts.intro_news),
     WELCOME(Icons.cards_outline, Texts.intro_welcome),
     HIDE(Icons.eye_off_outline, Texts.intro_hide),
-    PLAY(Icons.cards_outline, Texts.intro_play),
+    /** The levels of help are from 0.9.0, but there they were only told about. */
+    PLAY(Icons.cards_outline, Texts.intro_play, "0.9.1"),
     LOOK(Icons.palette, Texts.look),
     BACKUP(Icons.import, Texts.intro_backup),
     TIPS(Icons.lightbulb_on_outline, Texts.intro_tips),
@@ -19,6 +23,11 @@ enum class Step(val icon: String, private val message: Message) {
     DONE(Icons.check_circle_outline, Texts.intro_done);
 
     val title get() = message()
+
+    companion object {
+        /** The pages with settings that somebody who had the version [seen] does not know yet. */
+        fun newSince(seen: String): List<Step> = entries.filter { it.since != null && Versions.isNewer(it.since, seen) }
+    }
 }
 
 /** The way through the [steps]. [since]: the version the user had before. */
@@ -29,7 +38,7 @@ class Tour private constructor(val steps: List<Step>, val since: String? = null)
         /** At the start of the app: for new users, and after an update; else null. */
         fun toBegin(seen: String?, empty: Boolean): Tour? = when {
             seen == null -> again(empty)
-            Versions.isNewer(VERSION, seen) -> Tour(listOf(Step.NEWS), seen)
+            Versions.isNewer(VERSION, seen) -> Tour(listOf(Step.NEWS) + Step.newSince(seen), seen)
             else -> null
         }
 

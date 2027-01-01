@@ -85,8 +85,15 @@ class SettingsTest {
     fun theIntroductionIsForNewUsersAndTheNewsForOldOnes() {
         assertEquals(Step.entries - Step.NEWS, assertNotNull(Tour.toBegin(null, empty = true)).steps)
         assertEquals(Step.entries - Step.NEWS - Step.BACKUP, assertNotNull(Tour.toBegin(null, empty = false)).steps)
-        assertEquals(listOf(Step.NEWS), assertNotNull(Tour.toBegin("0.1.0", empty = false)).steps)
+        assertEquals(listOf(Step.NEWS, Step.PLAY), assertNotNull(Tour.toBegin("0.9.0", empty = false)).steps)
         assertNull(Tour.toBegin(VERSION, empty = false))
+    }
+
+    /** Once, and not again with each later update. */
+    @Test
+    fun aNewSettingIsShownToThoseWhoHadAnOlderVersion() {
+        assertEquals(listOf(Step.PLAY), Step.newSince("0.9.0"))
+        assertEquals(emptyList(), Step.newSince("0.9.1"))
     }
 
     @Test

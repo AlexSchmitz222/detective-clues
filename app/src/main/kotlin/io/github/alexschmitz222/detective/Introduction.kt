@@ -51,13 +51,18 @@ import io.github.alexschmitz222.detective.core.Emphasis
 import io.github.alexschmitz222.detective.core.Versions
 import kotlinx.coroutines.launch
 
-/** The pages of the introduction: one decision on each, with what it means. */
-enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: Int) {
+/**
+ * The pages of the introduction: one decision on each, with what it means. [since]: the version that brought the latest new setting of the
+ * page. Whoever had an older one sees the page once more after the update.
+ */
+enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: Int, private val since: String? = null) {
     /** After an update instead of [WELCOME]: what is new. */
     NEWS(R.drawable.ic_party_popper, R.string.intro_news),
     WELCOME(R.drawable.ic_cards_outline, R.string.intro_welcome),
-    HIDE(R.drawable.ic_eye_off_outline, R.string.intro_hide),
-    PLAY(R.drawable.ic_cards_outline, R.string.intro_play),
+    /** Since 0.5.0 picking up the phone can show the notes again. */
+    HIDE(R.drawable.ic_eye_off_outline, R.string.intro_hide, "0.5.0"),
+    /** The levels of help are from 0.9.0, but there they were only told about. */
+    PLAY(R.drawable.ic_cards_outline, R.string.intro_play, "0.9.1"),
     LOOK(R.drawable.ic_palette, R.string.look),
     UPDATES(R.drawable.ic_update, R.string.intro_updates),
     BACKUP(R.drawable.ic_import, R.string.intro_backup),
@@ -67,15 +72,13 @@ enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: In
     DONE(R.drawable.ic_check_circle_outline, R.string.intro_done);
 
     companion object {
-        /** Since then the notes can also be shown again by picking up the phone: new for those who had an older version. */
-        private const val SHOWS_AGAIN = "0.5.0"
-
         /**
          * [seen]: the version the user had before, null for a new user. The offer to import is for those who have no game yet.
          * [offered]: the switch for updates was shown in an earlier version.
          */
         fun of(seen: String?, empty: Boolean, offered: Boolean): List<Step> =
-            if (seen != null) listOfNotNull(NEWS, UPDATES.takeIf { !offered }, HIDE.takeIf { Versions.isNewer(SHOWS_AGAIN, seen) }) else entries.filter { it != NEWS && (it != BACKUP || empty) }
+            if (seen == null) entries.filter { it != NEWS && (it != BACKUP || empty) }
+            else entries.filter { it == NEWS || it == UPDATES && !offered || it.since != null && Versions.isNewer(it.since, seen) }
     }
 }
 
