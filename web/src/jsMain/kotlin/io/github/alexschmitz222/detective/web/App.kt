@@ -4,23 +4,22 @@ package io.github.alexschmitz222.detective.web
 import io.github.alexschmitz222.detective.core.Backup
 import io.github.alexschmitz222.detective.core.BackupJson
 import io.github.alexschmitz222.detective.core.Cell
+import io.github.alexschmitz222.detective.core.ChangelogRelease
 import io.github.alexschmitz222.detective.core.Deduction
 import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.JsonException
+import io.github.alexschmitz222.detective.core.LayDown
 import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NewerVersionException
 import io.github.alexschmitz222.detective.core.NoteSheet
 import io.github.alexschmitz222.detective.core.mergeInto
 import io.github.alexschmitz222.detective.core.record
 import kotlin.js.Date
+import kotlin.math.roundToInt
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
-import org.w3c.dom.events.Event
-
-/** [id] is stored, never change it. */
-enum class Theme(val id: String?) { SYSTEM(null), LIGHT("light"), DARK("dark") }
 
 /** What lies over a page. There is only one at a time. */
 sealed interface Sheet {
@@ -28,11 +27,21 @@ sealed interface Sheet {
     data object Menu : Sheet
     data object Help : Sheet
     data object Finish : Sheet
-    data class PlayerMenu(val id: Int) : Sheet
     data class Why(val cell: Cell) : Sheet
     data class Marking(val cell: Cell) : Sheet
     data class MoreCards(val chosen: Set<Int> = emptySet()) : Sheet
-    data class Delete(val game: String) : Sheet
+
+    /** A mark of the user's own that is being changed; without a [key] it is a new one. */
+    data class EditMark(val key: String?, val sign: String = "", val meaning: String = "") : Sheet
+
+    /** The symbol of a card in the edition that is being changed, with the emoji that was [typed]. */
+    data class Symbol(val card: String, val typed: String) : Sheet
+
+    /** Which edition is on a photo, see [PhotoSearch]. */
+    data object Photo : Sheet
+
+    /** Before something that cannot be taken back. */
+    class Ask(val title: String, val text: String, val yes: String, val onYes: () -> Unit) : Sheet
     data object NotSaved : Sheet
 }
 
@@ -46,6 +55,7 @@ private const val NOTE_MILLIS = 8000
 
 /** All that is on the screen, and all that can be done. Every change ends with [draw]. */
 class App(private val store: Store, private val root: HTMLElement) {
+    val settings = Settings(store)
     var route: Route = Route.of(window.location.hash)
         private set
     var games: List<Stored> = store.games()
@@ -67,43 +77,67 @@ class App(private val store: Store, private val root: HTMLElement) {
 
     /** 0: the table, 1: the history. */
     var tab = 0
+
+    // What the open page needs until it is left.
     var setup: SetupState? = null
+    var editing: EditionState? = null
+    var playback: Playback? = null
+    val replays = Replays(::draw)
+    val photo = PhotoSearch(::draw)
+
+    /** The introduction or the news, in place of all pages. */
+    var tour: Tour? = null
+
+    /** Between the screen and the table in degrees, while the page for it is open. */
+    var angle: Int? = null
+        private set
+
+    /** What is new in each version, once it was loaded for [news]. */
+    private var releases: Pair<Language, List<ChangelogRelease>>? = null
 
     /** How far each part of a page was scrolled. */
     val scrolled = mutableMapOf<String, Pair<Double, Double>>()
-
-    var hidden: Boolean = store.setting(HIDDEN) == "true"
-        private set
-    var theme: Theme = Theme.entries.firstOrNull { it.id == store.setting(THEME) } ?: Theme.SYSTEM
-        private set
-
-    /** Null: the one of the browser. */
-    var chosenLanguage: Language? = Language.entries.firstOrNull { it.tag == store.setting(LANGUAGE) }
-        private set
-
-    /** The user does not want to be told how to install the app. */
-    var installDismissed: Boolean = store.setting(INSTALL_DISMISSED) == "true"
-        private set
 
     fun start() {
         window.addEventListener("popstate", { follow() })
         // Another tab has changed something.
         window.addEventListener("storage", { games = store.games(); draw() })
-        val last = store.setting(LAST_GAME)
+        Motion.onAngle = { angle -> if (route == Route.Angle && this.angle != angle.roundToInt()) { this.angle = angle.roundToInt(); draw() } }
+        Motion.onMove = ::moved
+        tour = Tour.toBegin(settings.seenVersion, games.isEmpty())
+        val last = settings.lastGame
         if (window.location.hash.isEmpty() && last != null && game(last)?.finished == false) {
             // Opened again in the middle of a game: go on there, with the list of games behind it.
             window.history.replaceState(state(0), "", Route.Games.address)
             window.history.pushState(state(1), "", Route.Play(last).address)
             route = Route.Play(last)
         } else window.history.replaceState(state(depth()), "", route.address)
+        // After a reload an iPhone asks for the permission again, which goes only with a tap.
+        document.addEventListener("click", { if (settings.autoHide) Motion.ask {} }, js("({once: true, capture: true})"))
         applyLook()
         draw()
     }
 
     fun draw() {
+        if (sheet != Sheet.Photo) photo.stop()
         document.title = title()
         show(root, page())
-        Screen.keepOn(route is Route.Play && current != null)
+        val game = current != null && tour == null
+        Screen.keepOn(game && (route is Route.Play || route is Route.Replay))
+        // Covered by hand, the notes stay covered, whatever happens to the phone.
+        val showing = settings.hidden && settings.autoShow && settings.hiddenByLaying
+        val covering = game && settings.autoHide && (!settings.hidden || showing)
+        Motion.watch(if (covering || route == Route.Angle) settings.hideAngle to settings.showAngle else null)
+    }
+
+    /** The phone was laid down or picked up. */
+    private fun moved(move: LayDown.Move) {
+        val hide = move == LayDown.Move.DOWN
+        if (route == Route.Angle) { if (hide || settings.autoShow) Vibration.tick(settings) }
+        else if (hide != settings.hidden) {
+            hide(hide, byLaying = true)
+            Vibration.tick(settings)
+        }
     }
 
     // Pages
@@ -132,6 +166,12 @@ class App(private val store: Store, private val root: HTMLElement) {
         val before = route
         route = Route.of(window.location.hash)
         if (route == before) return
+        if (before is Route.Edit && editing?.changed == true) {
+            // Back to where the changes are, and ask.
+            route = before
+            window.history.pushState(state(depth() + 1), "", before.address)
+            return ask(Texts.discard_question(), Texts.discard_text(), Texts.discard()) { editing = null; back() }
+        }
         sheet = null
         outcome = null
         // Whoever leaves a game for the list has finished with it; from its other pages one comes back to where one was.
@@ -141,9 +181,15 @@ class App(private val store: Store, private val root: HTMLElement) {
             tab = 0
             scrolled.clear()
         }
-        if (route != Route.New && route !is Route.Setup) setup = null
-        (route as? Route.Play)?.let { store.set(LAST_GAME, it.id) }
-        if (route == Route.Games) store.set(LAST_GAME, null)
+        // From a new game one comes to an edition that was made from a photo, and back.
+        if (route != Route.New && route !is Route.Setup && !(before == Route.New && route is Route.Edit)) setup = null
+        if (route !is Route.Edit) editing = null
+        playback?.pause()
+        playback = null
+        angle = null
+        tour = if (route == Route.Introduction) Tour.again(games.isEmpty()) else null
+        (route as? Route.Play)?.let { settings.lastGame = it.id }
+        if (route == Route.Games) settings.lastGame = null
         draw()
         // So that a screen reader begins with the new page.
         root.querySelector("h1")?.asDynamic()?.focus(js("({preventScroll: true})"))
@@ -152,6 +198,8 @@ class App(private val store: Store, private val root: HTMLElement) {
     fun open(what: Sheet) { sheet = what; draw() }
 
     fun closeSheet() { sheet = null; draw() }
+
+    fun ask(title: String, text: String, yes: String, onYes: () -> Unit) = open(Sheet.Ask(title, text, yes, onYes))
 
     fun tell(what: Note) {
         window.clearTimeout(noteTimer)
@@ -165,6 +213,21 @@ class App(private val store: Store, private val root: HTMLElement) {
         note = null
     }
 
+    fun endTour() {
+        settings.seenVersion = VERSION
+        tour = null
+        if (route == Route.Introduction) back() else draw()
+    }
+
+    /** The released versions, or only those newer than [since]; empty until they are loaded. */
+    fun news(since: String? = null): List<ChangelogRelease> {
+        val now = language
+        releases?.let { (of, all) -> if (of == now) return released(all, since) }
+        releases = now to emptyList()
+        loadChangelog(now) { releases = now to it; draw() }
+        return emptyList()
+    }
+
     // Games
 
     fun game(id: String): Game? = games.firstNotNullOfOrNull { stored -> (stored as? Readable)?.game?.takeIf { it.id == id } }
@@ -173,6 +236,7 @@ class App(private val store: Store, private val root: HTMLElement) {
     val current: Game? get() = when (val at = route) {
         is Route.Play -> game(at.id)
         is Route.Setup -> game(at.id)
+        is Route.Replay -> game(at.id)
         else -> null
     }
 
@@ -186,7 +250,13 @@ class App(private val store: Store, private val root: HTMLElement) {
     fun delete(id: String) {
         store.delete(id)
         games = games.filter { it.id != id }
-        closeSheet()
+        draw()
+    }
+
+    fun save(changed: Library) {
+        library = changed
+        if (!store.save(changed)) sheet = Sheet.NotSaved
+        draw()
     }
 
     private var solved: Pair<Game, Deduction.Result>? = null
@@ -200,41 +270,41 @@ class App(private val store: Store, private val root: HTMLElement) {
 
     fun noteSheet(game: Game) = NoteSheet(game, deduction(game)?.cells.orEmpty())
 
+    fun celebrate() = Party.begin(settings.confetti, settings.sound)
+
     // Settings
 
-    fun hide(hide: Boolean) {
-        hidden = hide
-        store.set(HIDDEN, hide.toString())
+    /** Changes something that was chosen, and shows it at once. */
+    fun set(change: Settings.() -> Unit) {
+        settings.change()
+        applyLook()
+        draw()
+    }
+
+    fun hide(hide: Boolean, byLaying: Boolean = false) {
         // An open sheet can show notes too. The one for an entry stays: it hides what it knows.
         if (hide && sheet != Sheet.Entry) sheet = null
-        draw()
+        if (hide) playback?.pause()
+        set { hide(hide, byLaying) }
     }
 
-    fun look(chosen: Theme) {
-        theme = chosen
-        store.set(THEME, chosen.id)
-        applyLook()
-        draw()
+    /** Covers the notes when the phone is laid down, if the browser may tell so. */
+    fun autoHide(wanted: Boolean) {
+        set { autoHide = wanted }
+        if (wanted) Motion.ask { set { autoHide = false }; tell(Note(Texts.web_motion_denied())) }
     }
 
-    fun speak(chosen: Language?) {
-        chosenLanguage = chosen
-        store.set(LANGUAGE, chosen?.tag)
-        applyLook()
-        draw()
-    }
-
-    fun dismissInstall() {
-        installDismissed = true
-        store.set(INSTALL_DISMISSED, "true")
-        draw()
+    /** Everything is gone, and the app begins anew. */
+    fun reset() {
+        store.clear()
+        window.location.replace(window.location.pathname)
     }
 
     private fun applyLook() {
-        language = chosenLanguage ?: if (window.navigator.language.startsWith("de")) Language.GERMAN else Language.ENGLISH
+        language = settings.language ?: if (window.navigator.language.startsWith("de")) Language.GERMAN else Language.ENGLISH
         val html = document.documentElement ?: return
         html.setAttribute("lang", language.tag)
-        val id = theme.id
+        val id = settings.theme.id
         if (id == null) html.removeAttribute("data-theme") else html.setAttribute("data-theme", id)
     }
 
@@ -259,17 +329,6 @@ class App(private val store: Store, private val root: HTMLElement) {
         }
         draw()
     }
-
-    /** The names of the settings are stored, never change them. */
-    private companion object {
-        const val HIDDEN = "hidden"
-        const val THEME = "theme"
-        const val LANGUAGE = "language"
-        const val LAST_GAME = "last_game"
-        const val INSTALL_DISMISSED = "install_dismissed"
-    }
 }
 
 fun now(): Long = Date.now().toLong()
-
-fun Event.stop() { preventDefault(); stopPropagation() }

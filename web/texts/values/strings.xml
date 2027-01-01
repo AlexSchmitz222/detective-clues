@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
-<!-- What only the web app says. Everything else comes from the Android app. -->
+<!-- What only the web app says. Everything else comes from the Android app; a name from there replaces its text. -->
 <resources>
     <string name="web_install">Install as an app</string>
     <string name="web_install_text">Then it opens from the home screen, over the whole screen and without a connection too.</string>
@@ -10,5 +10,11 @@
     <string name="web_licence_libraries">Kotlin by JetBrains, Apache License 2.0.</string>
     <string name="web_error">Something went wrong. What you have entered is saved.</string>
     <string name="web_reload">Reload</string>
-    <string name="web_own_marks">In the web app you can use own marks and editions from a backup, but not change them yet.</string>
+    <string name="web_motion_denied">Without access to the motion sensors the app cannot tell that the phone is laid down.</string>
+    <string name="web_haptics_impossible">This browser cannot vibrate.</string>
+    <string name="web_tip_reopen">Opened again, the app goes on with the last game, also without a connection.</string>
+    <string name="reset_app_text">This deletes all games, own marks, symbols, editions and settings of the app in this browser, and the app begins anew. It cannot be undone. If you want to keep your games, export a backup first.</string>
+    <string name="web_photo_private">The photo is only read in this browser and not sent anywhere. The first time the app loads about 5 MB for this.</string>
+    <string name="web_photo_offline">The text recognition could not be loaded. The first time it needs a connection, and a browser that is not too old.</string>
+    <string name="licence_recognition">Tesseract with its German training data and Tesseract.js, all Apache License 2.0, with libpng, libtiff, libwebp, giflib, zlib and libjpeg, which is based in part on the work of the Independent JPEG Group, and Leptonica under this licence:</string>
 </resources>

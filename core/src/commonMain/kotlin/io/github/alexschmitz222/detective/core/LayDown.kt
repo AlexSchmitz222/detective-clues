@@ -13,15 +13,17 @@ import kotlin.math.sqrt
  * the notes when it reaches the table. It counts once: only after the phone was lifted can it be laid down again. If it is lying
  * when the watch begins, nothing happens, so whoever opens the notes on the table can read them.
  * Picking up takes longer on purpose: the phone has to be held for a moment as one holds it to read.
- * [hideBelow] is the angle to the table in degrees below which it counts as laid down; how steep one holds it is a matter of habit.
+ * [hideBelow] is the angle to the table in degrees below which it counts as laid down, [showFrom] the one from which on it counts as
+ * held to read; how steep one holds it is a matter of habit.
  */
-class LayDown(hideBelow: Int = ANGLE) {
+class LayDown(hideBelow: Int = ANGLE, showFrom: Int = showFrom(hideBelow, null)) {
     enum class Move { DOWN, UP }
 
     // The cosines of the angles. Between laid down and lifted nothing changes, so that an unsteady hand does not count twice.
     private val leaning = cosine(hideBelow)
-    private val lifting = cosine(hideBelow + 7)
-    private val upright = cosine(hideBelow + 13)
+    // Whoever sees the notes again must be able to cover them again, so lifting never takes more than that.
+    private val lifting = cosine(minOf(hideBelow + 7, showFrom))
+    private val upright = cosine(showFrom)
 
     /** Between the screen and the table in degrees, from 0 to 90; null as long as nothing is known. */
     var angle: Double? = null
@@ -77,6 +79,13 @@ class LayDown(hideBelow: Int = ANGLE) {
         const val ANGLE = 25
         /** What can be chosen: flatter, a phone in a thick case would not count as lying; steeper, hardly any hold would show the notes. */
         val ANGLES = 10..60
+        /** The notes are shown again at least so much steeper than they are covered, or else they would flicker in an unsteady hand. */
+        const val GAP_TO_SHOW = 5
+        /** What can be chosen for showing them; further up, hardly anyone holds a phone at a table. */
+        val SHOW_ANGLES = ANGLES.first + GAP_TO_SHOW..75
+
+        /** From which angle on the notes are shown again: as [chosen], if that fits to [hideBelow]; without a choice a little above it. */
+        fun showFrom(hideBelow: Int, chosen: Int?): Int = (chosen ?: (hideBelow + 13)).coerceIn(hideBelow + GAP_TO_SHOW, SHOW_ANGLES.last)
 
         /** In milliseconds; the notes are covered later by about as much. */
         private const val SMOOTHING = 60.0

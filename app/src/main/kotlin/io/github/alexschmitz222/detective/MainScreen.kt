@@ -24,7 +24,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.alexschmitz222.detective.core.Names
 import io.github.alexschmitz222.detective.core.Versions
 
-enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES }
+enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES, AT_THE_TABLE, ABOUT }
 
 /** They show notes, so they are covered when the phone is laid down. */
 private val GamePages = setOf(Page.GAME, Page.SETUP, Page.REPLAY)
@@ -106,8 +106,18 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
             Page.GAMES -> GamesPage(
                 games, model.updates, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete, { open(Page.SETTINGS) },
             ) { tick(); model.dark = true }
-            Page.NEW -> SetupPage(Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, back) {
+            Page.NEW -> SetupPage(
+                Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, back, model.photo,
+                if (model.libraryUnreadable) null else { new ->
+                    // Kept at once, so that nothing is lost, and then corrected by the user.
+                    model.save(model.library.putEdition(new))
+                    edition = new.key
+                    open(Page.EDITION)
+                },
+            ) {
                 model.save(it)
+                // What was covered belongs to an earlier game, and the cards of this one were just chosen in the open.
+                model.settings.hide(false)
                 show(listOf(Page.GAMES, Page.GAME))
                 id = it.id
                 fresh = true
@@ -121,7 +131,9 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                 { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, { model.celebrating = true }, back,
             )
             Page.REPLAY -> if (game != null) ReplayPage(game, model.library, model.settings.hidden, step, { model.settings.hide(it) }, back)
-            Page.SETTINGS -> SettingsPage(model, back, ::open)
+            Page.SETTINGS -> SettingsPage(model.settings, back, ::open)
+            Page.AT_THE_TABLE -> AtTheTablePage(model.settings, back, ::open)
+            Page.ABOUT -> AboutPage(back, ::open) { model.celebrating = true }
             Page.LOOK -> LookPage(model.settings, back)
             Page.ANGLE -> AnglePage(model.settings, tick, back)
             Page.UPDATES -> UpdatesPage(model, back)

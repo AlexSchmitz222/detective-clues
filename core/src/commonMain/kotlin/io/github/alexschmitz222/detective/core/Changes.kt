@@ -81,21 +81,23 @@ class Moment(val at: Long?, val done: List<Change>, val sheet: NoteSheet, val ch
 class FieldMoment(val step: Int, val moment: Moment, val field: Field)
 
 /** A whole game to go through again, from the dealt cards to the last note. */
-class Replay private constructor(val moments: List<Moment>) {
+class Replay(val moments: List<Moment>) {
     /** Every time at which something else stood in the field, the first one included. */
     fun of(cell: Cell): List<FieldMoment> = moments.withIndex()
         .filter { (step, moment) -> step == 0 || cell in moment.changed }.map { (step, moment) -> FieldMoment(step, moment, moment.sheet[cell]) }
 
     companion object {
         /** Works out the table for every step: not for the main thread. */
-        fun of(game: Game): Replay {
-            val moments = mutableListOf<Moment>()
+        fun of(game: Game): Replay = Replay(moments(game).toList())
+
+        /** The same one by one, for those who have only one thread. */
+        fun moments(game: Game): Sequence<Moment> = sequence {
+            var last: NoteSheet? = null
             for (state in states(game)) {
-                val last = moments.lastOrNull()?.sheet
                 val sheet = NoteSheet(state.game, if (state.game.combine) Deduction.solve(state.game).cells else emptyMap())
-                moments += Moment(state.at, state.done, sheet, if (last == null) emptySet() else sheet.cells.filter { sheet[it] != last[it] }.toSet())
+                yield(Moment(state.at, state.done, sheet, last?.let { before -> sheet.cells.filter { sheet[it] != before[it] }.toSet() }.orEmpty()))
+                last = sheet
             }
-            return Replay(moments)
         }
 
         private class State(val at: Long?, val done: List<Change>, val game: Game)

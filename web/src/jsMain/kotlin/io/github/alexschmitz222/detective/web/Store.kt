@@ -66,6 +66,9 @@ class Store(private val shelf: Shelf) {
         if (value == null) shelf.remove(SETTING + name) else shelf.put(SETTING + name, value)
     }
 
+    /** Nothing of the app is left; what other pages of the address keep stays. */
+    fun clear() = shelf.names.filter { it.startsWith(APP) }.forEach(shelf::remove)
+
     companion object {
         /** The first name of the app. */
         const val APP = "clue-detective."

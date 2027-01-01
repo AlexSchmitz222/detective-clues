@@ -129,6 +129,28 @@ class LayDownTest {
         }
     }
 
+    @Test fun `shown from an angle of one's own`() {
+        for ((hide, show) in listOf(25 to 30, 25 to 60, 10 to 15, 60 to 75, 20 to 32)) {
+            watch = LayDown(hide, show); laid.clear(); picked.clear()
+            hold(85.0, 1000); move(85.0, 0.0, 600); hold(0.0, 500); laid.clear(); picked.clear()
+            move(0.0, show - 3.0, 600); hold(show - 3.0, 3000, unrest = 0.1)
+            assertEquals(0, picked.size, "held below $show degrees")
+            move(show - 3.0, show + 3.0, 100); hold(show + 3.0, 600, unrest = 0.1)
+            assertEquals(1, picked.size, "held above $show degrees")
+            // What is shown can be covered again at once, also if both angles are close together.
+            laid.clear(); move(show + 3.0, 0.0, 600)
+            assertEquals(1, laid.size, "$hide and $show")
+        }
+    }
+
+    @Test fun `the angle for showing fits to the one for covering`() {
+        assertEquals(LayDown.ANGLE + 13, LayDown.showFrom(LayDown.ANGLE, null))
+        assertEquals(40, LayDown.showFrom(25, 40))
+        assertEquals(30, LayDown.showFrom(25, 12))
+        assertEquals(LayDown.SHOW_ANGLES.last, LayDown.showFrom(25, 90))
+        for (hide in LayDown.ANGLES) for (chosen in listOf(null, 0, 90)) assertTrue(LayDown.showFrom(hide, chosen) in hide + LayDown.GAP_TO_SHOW..LayDown.SHOW_ANGLES.last)
+    }
+
     @Test fun `tells the angle`() {
         assertNull(watch.angle)
         for (angle in listOf(0.0, 25.0, 60.0, 90.0)) { hold(angle, 1000, unrest = 0.0); assertEquals(angle, watch.angle!!, 0.5) }

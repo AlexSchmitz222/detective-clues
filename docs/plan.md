@@ -16,8 +16,8 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 | 3 | Eigene Markierungen, Kartensymbole, eigene Ausgaben, automatisch verdecken beim Hinlegen, Einstellungen | 0.3.0 |
 | 4 | Komfort: Verlauf je Feld, Spiel abspielen, Backup, Einführung, Verdecken schon beim Hinlegen | 0.4.0 |
 | | Nachtrag: beim Hochnehmen wieder zeigen, Winkel einstellbar, Einstellungen im Spiel, Suche nach Updates, versteckte Überraschungen | 0.5.0 |
-| 5 | Kamera: Brett und Notizzettel erkennen, ohne Google (vom Nutzer auf später verschoben) | offen |
-| 6 | PWA als schlanke Webseite auf der gemeinsamen Logik | erste Stufe gebaut, noch nicht veröffentlicht |
+| 5 | Kamera: Brett und Notizzettel erkennen, ohne Google. Dazu: Winkel zum Wiederzeigen, Plätze ziehen, leere Namen, Einstellungen wie in den anderen Apps, Markenhinweis | 0.6.0 |
+| 6 | PWA als schlanke Webseite auf der gemeinsamen Logik | gebaut, noch nicht veröffentlicht |
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 
@@ -132,7 +132,11 @@ Nachträglich gewünscht:
 - **Suche nach Updates** (gewünscht am 31.12.2026, in 0.5.0): eine Frage an GitHub beim Öffnen, abschaltbar, erst nachdem die
   Einführung den Schalter gezeigt hat. Dafür die Internetberechtigung, sonst keine.
 
-## Paket 5: Kamera (später)
+## Paket 5: Kamera (0.6.0)
+
+- **Abweichung (01.01.2027):** Echte Fotos vom Spiel gibt es nicht. Getestet wurde stattdessen mit 48 gezeichneten Zetteln und Brettern und mit
+  67 freien Fotos aus dem Netz: Die App hat nie eine falsche Ausgabe genannt. Ein echtes deutsches Spiel auf dem Tisch ist noch zu prüfen.
+- Brett und Zettel werden mit demselben Knopf gelesen, beim Anlegen eines Spiels in der Liste der Ausgaben.
 
 - **Zuerst testen, dann bauen.** Dafür brauche ich von dir etwa 3 Fotos vom Brett und 3 vom Zettel (verschiedenes Licht, leicht schräg); sie bleiben in einem ignorierten Ordner. Bedingung: Bei allen stimmt die Ausgabe oder die App fragt nach, nie wählt sie falsch. Klappt das beim Brett nicht, bekommst du die Zahlen und entscheidest neu.
 - `tesseract4android` 4.9.0 (Apache-2.0) über JitPack, nur für diese Gruppe freigeschaltet, deutsche Sprachdaten (1,5 MB) in der App. Foto über die Kamera-App oder Bildauswahl, daher keine Kameraberechtigung.
@@ -146,7 +150,8 @@ Nachträglich gewünscht:
 - Installierbar, nach dem ersten Laden offline, Spiele nur im Browser des Geräts, Fotoerkennung mit mitgeliefertem `tesseract.js`. Veröffentlichung (GitHub Pages) nur auf deinen Wunsch.
 - **Entscheidung (31.12.2026):** eigene schlanke Weboberfläche (`web/`), die `core/` und die Texte und Icons der Android-App benutzt.
 - **Erste Stufe:** Spiel anlegen, auch aus einer früheren Runde, Tabelle, Verdächte und falsche Anklagen, Verlauf, Mitkombinieren mit „Warum?“, verdecken, Hilfe, Sprache, Hell/Dunkel, Backup in beide Richtungen mit der Android-App, offline, installierbar.
-- **Bewusst noch nicht dabei:** eigene Markierungen und Ausgaben anlegen (importierte lassen sich benutzen), Verlauf je Feld und Abspielen, verdecken beim Hinlegen (das iPhone fragt dafür um Erlaubnis), Effekte, Einführung, Fotoerkennung.
+- **Zweite Stufe (01.01.2027):** eigene Markierungen und Ausgaben, Verlauf je Feld und Abspielen, verdecken beim Hinlegen (das iPhone fragt dafür um Erlaubnis), Effekte, Einführung, Fotoerkennung.
+- **Gibt es dort nicht:** Farben des Hintergrundbilds, Verknüpfungen am App-Symbol, Suche nach Updates und Absturzberichte.
 
 ---
 

@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.alexschmitz222.detective"
         minSdk = 29
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.5.1"
+        versionCode = 7
+        versionName = "0.6.0"
     }
 
     // Local release signing: keystore.properties (not in git) points to a key outside the repository.
@@ -67,6 +67,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    // Reads the names on a photo of a sheet or a board, on the device.
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 }
 
 val copyChangelog = tasks.register<Copy>("copyChangelog") {

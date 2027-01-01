@@ -1,33 +1,17 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective.web
 
+import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.player
-import kotlinx.browser.document
-import kotlinx.browser.window
-import org.w3c.dom.HTMLAnchorElement
-import org.w3c.dom.HTMLInputElement
-import org.w3c.dom.url.URL
-import org.w3c.files.Blob
-import org.w3c.files.BlobPropertyBag
-
-private const val REPOSITORY = "https://github.com/AlexSchmitz222/detective-clues"
-private const val BACKUP_NAME = "detective-clues-backup.json"
 
 /** Everything on the screen: the open page, what lies over it, and what was just done. */
 fun App.page(): List<Node> {
     val game = current
-    val at = route
+    val tour = tour
     return listOfNotNull(
         // Each page has its own key, so that nothing of the one before is taken over.
-        node("main", "page", key = at.address) {
-            when {
-                at == Route.New -> setupPage(this@page, null)
-                at == Route.Settings -> settingsPage(this@page)
-                at is Route.Play && game != null -> gamePage(this@page, game)
-                at is Route.Setup && game != null -> setupPage(this@page, game)
-                else -> gamesPage(this@page)
-            }
-        },
+        if (tour != null) node("main", "page", key = "tour") { introduction(this@page, tour) }
+        else node("main", "page", key = route.address) { content(this@page, game) },
         node("div", "notes") {
             this["role"] = "status"
             note?.let { note ->
@@ -41,26 +25,64 @@ fun App.page(): List<Node> {
     )
 }
 
+private fun Node.content(app: App, game: Game?) {
+    when (val at = app.route) {
+        Route.Games, Route.Introduction -> gamesPage(app)
+        Route.New -> setupPage(app, null)
+        Route.Settings -> settingsPage(app)
+        Route.Look -> lookPage(app)
+        Route.AtTheTable -> atTheTablePage(app)
+        Route.Angle -> anglePage(app)
+        Route.Marks -> marksPage(app)
+        Route.Editions -> editionsPage(app)
+        Route.Effects -> effectsPage(app)
+        Route.About -> aboutPage(app)
+        Route.Backup -> backupPage(app)
+        Route.Licences -> licencesPage(app)
+        Route.News -> newsPage(app)
+        is Route.Edit -> app.library.edition(at.key)?.let { editionPage(app, it) } ?: editionsPage(app)
+        is Route.Play -> if (game != null) gamePage(app, game) else gamesPage(app)
+        is Route.Setup -> if (game != null) setupPage(app, game) else gamesPage(app)
+        is Route.Replay -> if (game != null) replayPage(app, game, at.step) else gamesPage(app)
+    }
+}
+
+/** What the tab of the browser says. */
 fun App.title(): String = when (route) {
     Route.New -> Texts.new_game()
     Route.Settings -> Texts.settings()
-    else -> null
+    Route.Look -> Texts.look_and_language()
+    Route.AtTheTable -> Texts.at_the_table()
+    Route.Angle -> Texts.hide_angle()
+    Route.Marks -> Texts.own_marks()
+    Route.Editions -> Texts.editions()
+    is Route.Edit -> Texts.own_edition()
+    Route.Effects -> Texts.effects()
+    Route.About -> Texts.about()
+    Route.Backup -> Texts.backup()
+    Route.Licences -> Texts.licences()
+    Route.News -> Texts.changes()
+    Route.Introduction -> Texts.introduction()
+    is Route.Replay -> Texts.replay()
+    Route.Games, is Route.Play, is Route.Setup -> null
 }.let { if (it == null) APP_NAME else "$it – $APP_NAME" }
 
 const val APP_NAME = "Detective Clues"
 
 /** What lies over the page as a whole. */
-private fun App.sheetNode(sheet: Sheet, game: io.github.alexschmitz222.detective.core.Game?): Node? {
+private fun App.sheetNode(sheet: Sheet, game: Game?): Node? {
     val around = node("div")
     when (sheet) {
         Sheet.NotSaved -> around.sheet(Texts.save_failed(), ::closeSheet, "not-saved", footer = { button("pill primary", Texts.ok()) { closeSheet() } }) {
             el("p", text = Texts.save_failed_text())
         }
-        is Sheet.Delete -> around.sheet(Texts.delete_game(), ::closeSheet, "delete", footer = {
+        is Sheet.Ask -> around.sheet(sheet.title, ::closeSheet, "ask", footer = {
             button("pill", Texts.cancel()) { closeSheet() }
-            button("pill danger", Texts.delete(), Icons.delete_outline) { delete(sheet.game) }
-        }) { el("p", text = Texts.delete_game_text()) }
-        is Sheet.PlayerMenu -> around.playerMenu(this, sheet.id)
+            button("pill danger", sheet.yes) { closeSheet(); sheet.onYes() }
+        }) { el("p", text = sheet.text) }
+        is Sheet.EditMark -> around.markEditor(this, sheet)
+        is Sheet.Symbol -> around.symbolSheet(this, sheet)
+        Sheet.Photo -> setup?.let { state -> around.photoSheet(this) { closeSheet(); state.choose(it); draw() } }
         else -> if (game != null) around.gameSheet(this, game, sheet)
     }
     return around.children.firstOrNull()
@@ -85,101 +107,27 @@ private fun Node.gamesPage(app: App) {
                     else -> Texts.won_by(date, game.player(winner).name)
                 }
                 row(words(names), below = listOf(state), key = game.id, onTap = { app.open(Route.Play(game.id)) }) {
-                    tool(Icons.delete_outline, Texts.delete_game_of(names)) { app.open(Sheet.Delete(game.id)) }
+                    tool(Icons.delete_outline, Texts.delete_game_of(names)) { app.askToDelete(game.id) }
                 }
             }
             is Unreadable -> row(
                 words(Texts.unreadable()), below = listOf(if (stored.newer) Texts.unreadable_newer() else Texts.unreadable_damaged()),
                 icon = Icons.alert_outline, key = stored.id,
-            ) { tool(Icons.delete_outline, Texts.delete_unreadable()) { app.open(Sheet.Delete(stored.id)) } }
+            ) { tool(Icons.delete_outline, Texts.delete_unreadable()) { app.askToDelete(stored.id) } }
         }
     }
     el("footer", "foot") { button("pill primary", Texts.new_game(), Icons.plus) { app.open(Route.New) } }
 }
 
+private fun App.askToDelete(id: String) = ask(Texts.delete_game(), Texts.delete_game_text(), Texts.delete()) { delete(id) }
+
 /** How to get the app onto the home screen, as long as it is not there. */
 private fun Node.installRow(app: App) {
-    if (app.installDismissed || Install.installed) return
+    if (app.settings.installDismissed || Install.installed) return
     val prompt = Install.prompt
     if (prompt == null && !Install.apple) return
     row(
         words(Texts.web_install()), below = listOf(if (prompt != null) Texts.web_install_text() else Texts.web_install_ios()), icon = Icons.import, key = "install",
         onTap = prompt?.let { { it(); Install.prompt = null; app.draw() } },
-    ) { tool(Icons.close_thick, Texts.web_dismiss()) { app.dismissInstall() } }
-}
-
-private fun Node.settingsPage(app: App) {
-    header(Texts.settings(), app::back)
-    el("div", "scroll") {
-        choice(Texts.theme(), listOf(Theme.SYSTEM to Texts.by_system(), Theme.LIGHT to Texts.theme_light(), Theme.DARK to Texts.theme_dark()), app.theme, app::look)
-        choice(
-            Texts.language(), listOf(null to Texts.by_system(), Language.GERMAN to Texts.language_de(), Language.ENGLISH to Texts.language_en()),
-            app.chosenLanguage, app::speak,
-        )
-        el("section", "group") {
-            el("h2", text = Texts.backup())
-            el("p", text = Texts.web_storage())
-            if (app.games.any { it is Unreadable } || app.libraryUnreadable) el("p", text = Texts.export_unreadable())
-            button("pill", Texts.export_button(), Icons.export) { download(BACKUP_NAME, app.backup()) }
-            el("p", text = Texts.import_text())
-            if (app.libraryUnreadable) el("p", text = Texts.library_unreadable())
-            else el("label", "pill") {
-                icon(Icons.import)
-                el("span", text = Texts.import_button())
-                el("input", "file") {
-                    this["type"] = "file"
-                    this["accept"] = ".json,application/json"
-                    on("change") { event -> chosen(event.target as HTMLInputElement, app::import) }
-                }
-            }
-            app.outcome?.let { outcome ->
-                el("p", "outcome") {
-                    this["role"] = "status"
-                    icon(if (outcome.good) Icons.check_circle_outline else Icons.alert_outline)
-                    el("span", text = outcome.text)
-                }
-            }
-            el("p", "small", Texts.web_own_marks())
-        }
-        el("section", "group") {
-            el("h2", text = Texts.about())
-            el("p", text = Texts.version_about(VERSION))
-            link(Texts.report_problem(), "$REPOSITORY/issues/new")
-            for ((title, text) in listOf(
-                APP_NAME to Texts.licence_app(), Texts.licence_icons_title() to Texts.licence_icons(), Texts.licence_libraries_title() to Texts.web_licence_libraries(),
-            )) {
-                el("h3", text = title)
-                el("p", "small", text)
-            }
-        }
-    }
-}
-
-private fun Node.link(text: String, to: String) = el("a", "pill") {
-    this["href"] = to
-    this["target"] = "_blank"
-    this["rel"] = "noopener noreferrer"
-    icon(Icons.open_in_new)
-    el("span", text = text)
-}
-
-/** Gives the user a file; where it goes is up to the browser. */
-private fun download(name: String, text: String) {
-    val address = URL.createObjectURL(Blob(arrayOf<dynamic>(text), BlobPropertyBag(type = "application/json")))
-    val link = document.createElement("a") as HTMLAnchorElement
-    link.href = address
-    link.download = name
-    document.body?.append(link)
-    link.click()
-    link.remove()
-    // The browser may only begin to read it after this.
-    window.setTimeout({ URL.revokeObjectURL(address) }, 60_000)
-}
-
-/** The text of the file that was chosen. The same one can be chosen again afterwards. */
-private fun chosen(input: HTMLInputElement, onText: (String) -> Unit) {
-    val file = input.files?.item(0) ?: return
-    // Not readable is the same as no backup: the empty text says so.
-    file.asDynamic().text().then({ text: String -> onText(text) }, { onText("") })
-    input.value = ""
+    ) { tool(Icons.close_thick, Texts.web_dismiss()) { app.set { installDismissed = true } } }
 }

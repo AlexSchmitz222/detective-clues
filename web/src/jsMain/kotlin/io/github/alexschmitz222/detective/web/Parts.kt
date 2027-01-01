@@ -55,6 +55,33 @@ fun Node.row(
     end()
 }
 
+/** Leads to another page, or with [to] out of the app. */
+fun Node.linkRow(icon: String, title: String, hint: String? = null, to: String? = null, onTap: () -> Unit = {}) = el(if (to == null) "button" else "a", "row row-main", key = title) {
+    if (to == null) { this["type"] = "button"; on("click") { onTap() } }
+    else { this["href"] = to; this["target"] = "_blank"; this["rel"] = "noopener noreferrer" }
+    icon(icon)
+    el("span", "row-text") {
+        el("span", "row-title", title)
+        if (hint != null) el("span", "small", hint)
+    }
+    icon(Icons.chevron_right)
+}
+
+/** A page with a title whose [content] scrolls. [foot] is always in sight. */
+fun Node.subPage(app: App, title: String, foot: (Node.() -> Unit)? = null, content: Node.() -> Unit) {
+    header(title, app::back)
+    el("div", "scroll") {
+        keepScroll(app, app.route.address)
+        content()
+    }
+    if (foot != null) el("footer", "foot", build = foot)
+}
+
+fun Node.section(title: String, content: Node.() -> Unit) = el("section", "group", key = title) {
+    el("h2", text = title)
+    content()
+}
+
 fun words(text: String): Node.() -> Unit = { el("span", text = text) }
 
 /** A choice among others that shows with a tick, not only with its colour, that it is [selected]. */
@@ -75,42 +102,9 @@ fun Node.cardSign(card: Card) {
     val tint = Editions.tint(card)
     when {
         symbol != null && symbol.startsWith(Symbols.EMOJI) -> el("span", "emoji", symbol.removePrefix(Symbols.EMOJI)) { this["aria-hidden"] = "true" }
-        symbol != null -> cardIcon(symbol)?.let { icon(it, "icon small-icon") }
+        symbol != null -> cardIcons.firstOrNull { Symbols.MDI + it.name == symbol }?.let { icon(it.path, "icon small-icon") }
         tint != null -> el("span", "dot tint-${tint.name.lowercase()}")
     }
-}
-
-/** The outline of a stored symbol. One that this version does not know is left out. */
-private fun cardIcon(symbol: String): String? = when (symbol.removePrefix(Symbols.MDI)) {
-    "pistol" -> Icons.pistol
-    "knife-military" -> Icons.knife_military
-    "lasso" -> Icons.lasso
-    "candelabra" -> Icons.candelabra
-    "pipe-wrench" -> Icons.pipe_wrench
-    "pipe" -> Icons.pipe
-    "knife" -> Icons.knife
-    "baseball-bat" -> Icons.baseball_bat
-    "axe" -> Icons.axe
-    "dumbbell" -> Icons.dumbbell
-    "trophy-outline" -> Icons.trophy_outline
-    "bottle-tonic-skull-outline" -> Icons.bottle_tonic_skull_outline
-    "stove" -> Icons.stove
-    "piano" -> Icons.piano
-    "greenhouse" -> Icons.greenhouse
-    "silverware-fork-knife" -> Icons.silverware_fork_knife
-    "billiards" -> Icons.billiards
-    "bookshelf" -> Icons.bookshelf
-    "sofa" -> Icons.sofa
-    "door-open" -> Icons.door_open
-    "desk" -> Icons.desk
-    "grill" -> Icons.grill
-    "hot-tub" -> Icons.hot_tub
-    "theater" -> Icons.theater
-    "bed-outline" -> Icons.bed_outline
-    "telescope" -> Icons.telescope
-    "home-outline" -> Icons.home_outline
-    "account-outline" -> Icons.account_outline
-    else -> null
 }
 
 /** A group of choices with a heading. */
@@ -135,7 +129,8 @@ fun <T> Node.choice(title: String, options: List<Pair<T, String>>, selected: T, 
     }
 }
 
-fun Node.switch(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) = el("label", "row switch") {
+fun Node.switch(icon: String, title: String, hint: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) = el("label", "row switch", key = title) {
+    icon(icon)
     el("span", "row-text") {
         el("span", "row-title", title)
         el("span", "small", hint)
@@ -144,8 +139,40 @@ fun Node.switch(title: String, hint: String, checked: Boolean, onChange: (Boolea
         this["type"] = "checkbox"
         this["role"] = "switch"
         this["checked"] = checked
+        this["disabled"] = !enabled
         on("change") { onChange((it.target as HTMLInputElement).checked) }
     }
+}
+
+/** A number out of [possible]. [says]: what it means, if the title does not tell. */
+fun Node.slider(title: String, says: String?, value: Int, possible: IntRange, onChange: (Int) -> Unit) = el("input", "slider") {
+    this["type"] = "range"
+    this["aria-label"] = title
+    this["aria-valuetext"] = says
+    // The value comes last, or the browser would fit it to the limits it had before.
+    this["min"] = possible.first.toString()
+    this["max"] = possible.last.toString()
+    this["value"] = value.toString()
+    on("input") { event -> onChange((event.target as HTMLInputElement).value.toInt()) }
+}
+
+/** A field to type in, with its name above it. */
+fun Node.textField(
+    label: String, value: String, limit: Int? = null, id: String? = null, wrong: Boolean = false, build: Node.() -> Unit = {}, below: Node.() -> Unit = {}, onInput: (String) -> Unit,
+) = el("label", "text-field") {
+    el("span", "small", label)
+    el("input") {
+        this["id"] = id
+        this["type"] = "text"
+        this["value"] = value
+        this["maxlength"] = limit?.toString()
+        this["autocapitalize"] = "sentences"
+        this["autocomplete"] = "off"
+        this["aria-invalid"] = wrong.toString()
+        on("input") { event -> onInput((event.target as HTMLInputElement).value) }
+        build()
+    }
+    below()
 }
 
 fun Node.empty(icon: String, text: String) = el("div", "empty") {

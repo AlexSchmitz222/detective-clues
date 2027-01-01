@@ -15,9 +15,11 @@ const DOWNLOADS = path.join(ROOT, 'build/downloads');
 const PORT = 8937;
 const DRIVER = 4459;
 const HOME = `http://127.0.0.1:${PORT}/app/`;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 
+/** What the server was asked for, and everything the browser wanted from anywhere. */
 const asked = [];
+const wanted = [];
 const server = http.createServer((request, response) => {
   const name = new URL(request.url, HOME).pathname;
   asked.push(name);
@@ -40,8 +42,8 @@ async function driver(method, url, body) {
 const run = (script, ...args) => driver('POST', '/execute/sync', { script, args });
 
 /** Tries until [check] gives something, for at most a few seconds. */
-async function until(what, check) {
-  for (let i = 0; i < 60; i++) {
+async function until(what, check, tries = 60) {
+  for (let i = 0; i < tries; i++) {
     const found = await check();
     if (found) return found;
     await sleep(50);
@@ -53,7 +55,7 @@ const IN_FRONT = `const front = document.querySelector('dialog[open]') ?? docume
   const named = (e) => (e.getAttribute('aria-label') ?? e.innerText ?? '').trim().replace(/\\s+/g, ' ');`;
 /** The control with this name, in the dialog if one is open. */
 const find = (name) => until(name, () => run(`${IN_FRONT}
-  const all = [...front.querySelectorAll('button, a, input, summary, label')].concat(...document.querySelectorAll('.notes button')).filter((e) => e.checkVisibility());
+  const all = [...front.querySelectorAll('button, a, input, summary, label, .handle, .field')].concat(...document.querySelectorAll('.notes button')).filter((e) => e.checkVisibility());
   return all.find((e) => named(e) === arguments[0]) ?? all.find((e) => named(e).startsWith(arguments[0])) ?? null`, name));
 const id = (element) => Object.values(element)[0];
 /** The control, away from the edge, where a note can lie over it. */
@@ -100,7 +102,8 @@ const LAYOUT = `const wrong = new Set();
   const table = front.querySelector('.table-frame');
   if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight) wrong.add('the page itself scrolls');
   for (const e of front.querySelectorAll('.scroll, .sheet-body, .head')) if (e.scrollWidth > e.clientWidth) wrong.add(e.className + ' is too wide');
-  for (const e of front.querySelectorAll('.scroll, .sheet-body, .table-frame')) if (e.clientHeight < 100) wrong.add(e.className + ' has only ' + e.clientHeight + ' px');
+  for (const e of front.querySelectorAll('.scroll, .sheet-body, .table-frame')) if (e.clientHeight < 100 && e.scrollHeight > e.clientHeight) wrong.add(e.className + ' has only ' + e.clientHeight + ' px');
+  for (const e of front.querySelectorAll('.row, .pill, .chip, .tip')) if (e.scrollHeight > e.clientHeight + 1) wrong.add(label(e) + ' is higher than its box');
   for (const e of front.querySelectorAll('button, a, summary, label:has(input), input')) {
     if (!seen(e) || e.matches('label input')) continue;
     const box = e.getBoundingClientRect();
@@ -112,7 +115,7 @@ const LAYOUT = `const wrong = new Set();
   const light = (color) => rgb(color).slice(0, 3).map((c) => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const behind = (e) => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if ((rgb(c)[3] ?? 1) > 0) return c; } return 'rgb(255, 255, 255)'; };
-  const all = [...front.querySelectorAll('*'), ...document.querySelectorAll('.notes *')].filter((e) => seen(e) && !e.closest(':disabled, .dot, .emoji'));
+  const all = [...front.querySelectorAll('*'), ...document.querySelectorAll('.notes *')].filter((e) => seen(e) && !e.closest(':disabled, .dot, .emoji, .unseen'));
   for (const e of all) {
     const style = getComputedStyle(e);
     const words = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
@@ -144,14 +147,53 @@ async function bidi(method, params) {
 }
 /** What the browser complained about: errors of the scripts, and what the page may not load. */
 const complaints = [];
+/** What is as it should be: Tesseract talks to itself while it reads, and one of the tests offers the app a picture that is none. */
+const expected = (entry) => entry.type === 'console' && (entry.stackTrace?.callFrames[0]?.url.includes('/app/ocr/') || entry.text.startsWith('no picture '));
 /** The size of the screen in the units of the page. A window cannot be as narrow as a phone. */
 const screen = async (width, height) => bidi('browsingContext.setViewport', { context: await driver('GET', '/window'), viewport: { width, height } });
 
+/** Holds the phone at this angle to the table for a moment. A computer has no sensor for it, so the events are made here. */
+const tilt = (degrees, millis = 500) => run(`return new Promise((done) => {
+    const angle = arguments[0] * Math.PI / 180;
+    const end = performance.now() + arguments[1];
+    const timer = setInterval(() => {
+      dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x: 0, y: 9.81 * Math.sin(angle), z: 9.81 * Math.cos(angle) } }));
+      if (performance.now() > end) { clearInterval(timer); done(); }
+    }, 20);
+  })`, degrees, millis);
+const page = async (address, words) => { await driver('POST', '/url', { url: `${HOME}#/${address}` }); await says(words); };
+const fill = async (label, value) => {
+  const element = await until(label, () => run(`${IN_FRONT} return [...front.querySelectorAll('.text-field')].find((e) => e.innerText.startsWith(arguments[0]))?.querySelector('input') ?? null`, label));
+  // All of it is marked and replaced, as with a keyboard: clearing it through the driver would not tell the page.
+  await driver('POST', `/element/${id(element)}/value`, { text: '\uE009a\uE000\uE003' });
+  if (value) await driver('POST', `/element/${id(element)}/value`, { text: value });
+};
+/** Gives this file to the last field for files that is in front. */
+const give = async (file) => driver('POST', `/element/${id(await run(`${IN_FRONT} return [...front.querySelectorAll('input[type=file]')].at(-1)`))}/value`, { text: path.join(ROOT, file) });
+/** Waits for what was found on a photo: that takes longer than anything else. */
+const recognised = (what) => until(what, async () => (await text()).includes(what), 600);
+const names = () => run("return [...document.querySelectorAll('.player input[type=text]')].map((e) => e.value)");
+const games = async () => Object.entries(await stored()).filter(([name]) => name.includes('.game.')).map(([, game]) => JSON.parse(game));
+/** The game that the first steps have played; the others come from files. */
+const mine = async () => (await games()).sort((a, b) => b.created - a.created).find((one) => one.entries.length === 4);
+
 const steps = {
-  async 'begins without games, in the language of the browser'() {
+  async 'shows new users around, in the language of the browser'() {
     await driver('POST', '/url', { url: HOME });
-    await says('Noch keine Spiele');
+    await says('Willkommen bei Detective Clues');
     assert.equal(await run('return document.documentElement.lang'), 'de');
+    for (const title of ['Niemand schaut in deine Notizen', 'Aussehen', 'Spiele von einem anderen Handy', 'Gut zu wissen']) {
+      await look(`tour-${title.split(' ')[0]}`);
+      await tap('Weiter');
+      await says(title);
+    }
+    await look('tour-tips');
+    await tap('Zurück');
+    await says('Spiele von einem anderen Handy');
+    await tap('Weiter', 'Los geht’s');
+    await says('Noch keine Spiele');
+    await driver('POST', '/refresh');
+    await says('Noch keine Spiele');
     await look('first');
   },
   async 'says what is missing before a game can begin'() {
@@ -168,6 +210,7 @@ const steps = {
     await type(2, 'Ben');
     await type(3, 'Clara');
     await type(4, 'David');
+    await look('names');
     await tap('Fräulein Gloria', 'Seil', 'Küche', 'Halle');
     await tap('Mitkombinieren');
     await look('setup');
@@ -306,14 +349,14 @@ const steps = {
     await says('Neues Spiel');
   },
   async 'a backup of the Android app can be imported, once'() {
-    await tap('Einstellungen');
+    await tap('Einstellungen', 'Daten und Info', 'Import & Export');
     const file = path.join(ROOT, 'tests/android-backup.json');
     const choose = async () => driver('POST', `/element/${id(await run("return document.querySelector('input[type=file]')"))}/value`, { text: file });
     const before = Object.keys(await stored()).filter((name) => name.includes('.game.')).length;
     await choose();
     await until('imported', async () => Object.keys(await stored()).filter((name) => name.includes('.game.')).length > before);
     await until('outcome', () => run("return document.querySelector('.outcome') !== null"));
-    await look('settings');
+    await look('backup');
     const after = await stored();
     await choose();
     await sleep(300);
@@ -330,17 +373,247 @@ const steps = {
     assert.deepEqual(byId(backup.games), byId(games));
     assert.equal(backup.library.marks[0].sign, '🔥');
   },
+  async 'the seats can be changed by dragging, and with the keys'() {
+    await page('new', 'Spielen mit');
+    assert.deepEqual(await names(), ['Anna', 'Ben', 'Clara', 'David']);
+    const handle = await reach('Platz von Anna ändern');
+    const height = await run("return document.querySelectorAll('.player')[1].getBoundingClientRect().top - document.querySelector('.player').getBoundingClientRect().top");
+    const drag = (...actions) => driver('POST', '/actions', { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions }] });
+    const move = (y) => ({ type: 'pointerMove', origin: 'pointer', x: 0, y: Math.round(y), duration: 100 });
+    await drag({ type: 'pointerMove', origin: handle, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, move(height), move(height * 0.8));
+    assert.equal(await run("return document.querySelectorAll('.lifted').length"), 1);
+    await sleep(200);
+    await shot('drag');
+    await drag({ type: 'pointerUp', button: 0 });
+    assert.deepEqual(await names(), ['Ben', 'Clara', 'Anna', 'David']);
+    await run('arguments[0].focus()', await find('Platz von David ändern'));
+    await key('\uE013');
+    await key('\uE013');
+    assert.deepEqual(await names(), ['Ben', 'David', 'Clara', 'Anna']);
+    assert.match(await run("return document.activeElement.getAttribute('aria-label')"), /David/);
+    // Who I am goes along with the name.
+    assert.equal(await run("return [...document.querySelectorAll('.player')].findIndex((e) => e.querySelector('input[type=radio]').checked)"), 3);
+  },
+  async 'a new round can begin with empty names'() {
+    await tap('Neue Mitspieler');
+    assert.deepEqual(await names(), ['', '', '']);
+    await tap('Anna, Ben, Clara, David');
+    assert.deepEqual(await names(), ['Anna', 'Ben', 'Clara', 'David']);
+    await tap('David entfernen');
+    assert.deepEqual(await names(), ['Anna', 'Ben', 'Clara']);
+  },
+  async 'a new game begins in sight, whatever was covered before'() {
+    await run("localStorage.setItem('clue-detective.setting.hidden', 'true')");
+    await driver('POST', '/refresh');
+    const before = (await games()).length;
+    await tap('Fräulein Gloria', 'Spiel starten');
+    await says('noch offen');
+    // The latest comes first.
+    await tap('Zurück', 'Spiel mit', 'Löschen');
+    await gone('dialog');
+    assert.equal((await games()).length, before);
+  },
+  async 'laying the phone down covers the notes, picking it up shows them'() {
+    await page('settings/table', 'Beim Hinlegen verdecken');
+    await tap('Beim Hinlegen verdecken', 'Beim Hochnehmen wieder zeigen');
+    await look('at-the-table');
+    await tap('Winkel zum Verdecken und Zeigen');
+    await tilt(50);
+    await says('Jetzt 50°: Notizen sichtbar');
+    await look('angle');
+    await tilt(30);
+    await says('Jetzt 30°: Notizen bleiben, wie sie sind');
+    await tap('In diesem Winkel zeigen');
+    await says('Wieder zeigen ab 30°');
+    await tap('Zurück');
+    await page(`game/${(await mine()).id}`, 'Tabelle');
+    await tilt(50);
+    await tilt(0);
+    await says('Deine Notizen sind verdeckt');
+    await tilt(27);
+    await says('Deine Notizen sind verdeckt');
+    await tilt(33);
+    await is('Dolch, Ben', 'hat die Karte');
+    // Covered by hand they stay covered.
+    await tap('Notizen verdecken');
+    await tilt(0);
+    await tilt(60);
+    await says('Deine Notizen sind verdeckt');
+    await tap('Notizen zeigen');
+  },
+  async 'a field tells its history, and the game can be played back from there'() {
+    await hold('Dolch, Ben');
+    await says('Verlauf dieses Felds');
+    await says('Selbst markiert');
+    await look('field-history');
+    await run("[...document.querySelectorAll('dialog .row button')].at(-1).click()");
+    await says('Schritt');
+    assert.ok(await run("const box = document.querySelector('.changed').getBoundingClientRect(); return box.top > 0 && box.bottom < document.querySelector('.replay-side').getBoundingClientRect().top"));
+    assert.equal(await run("return document.querySelectorAll('.table-frame button').length"), 0);
+    await look('replay');
+    const at = () => run("return document.querySelector('.slider').value");
+    const before = Number(await at());
+    await tap('Ein Schritt zurück');
+    assert.equal(Number(await at()), before - 1);
+    await tap('Abspielen');
+    await until('goes on by itself', async () => Number(await at()) > before - 1);
+    await tap('Zurück');
+    await is('Dolch, Ben', 'hat die Karte');
+  },
+  async 'own marks can be made, used, changed and deleted'() {
+    // Also from a field that is filled in already.
+    await hold('Pistole, David');
+    await tap('Eigene Markierungen verwalten');
+    await says('Markierung hinzufügen');
+    await tap('Markierung hinzufügen');
+    await fill('Emoji', '👀👍🎲');
+    await fill('Bedeutung', 'zweimal gefragt');
+    assert.equal(await run("return document.querySelector('dialog input').value"), '👀👍');
+    await look('edit-mark');
+    await tap('Speichern');
+    await gone('dialog');
+    await look('marks');
+    await tap('Zurück');
+    await hold('Heizungsrohr, David');
+    await tap('zweimal gefragt');
+    await is('Heizungsrohr, David', 'zweimal gefragt');
+    await page('settings/marks', 'zweimal gefragt');
+    await tap('zweimal gefragt löschen', 'Löschen');
+    await gone('dialog');
+    assert.ok(!(await text()).includes('zweimal gefragt'));
+    await driver('POST', '/back');
+    // The game still shows it.
+    await is('Heizungsrohr, David', 'zweimal gefragt');
+  },
+  async 'an edition can be copied, changed and played'() {
+    await page('settings/editions', 'Kopieren und ändern');
+    await look('editions');
+    await tap('Klassisch, mit Frau Weiß');
+    await fill('Name der Ausgabe', 'Unser Spiel');
+    await fill('Karte', '');
+    await tap('Speichern');
+    await says('Jede Karte braucht einen Namen.');
+    await fill('Karte', 'Tante Emma');
+    await tap('Symbol für Tante Emma');
+    await look('symbol');
+    await fill('Oder ein eigenes Emoji', '🧁🧁');
+    await tap('Speichern');
+    await gone('dialog');
+    await look('edition');
+    // Changes are not lost by going back.
+    await driver('POST', '/back');
+    await says('Änderungen verwerfen?');
+    await tap('Abbrechen');
+    await gone('dialog');
+    await tap('Speichern');
+    await says('Eigene Ausgaben');
+    await tap('Unser Spiel');
+    await until('loaded', () => run("return document.querySelector('.card-fields input')?.value === 'Tante Emma'"));
+    await fill('Karte', 'Onkel Otto');
+    await driver('POST', '/back');
+    await tap('Verwerfen');
+    await says('Eigene Ausgaben');
+    await page('new', 'Spielen mit');
+    await tap('Ausgabe', 'Unser Spiel');
+    await says('Tante Emma');
+    const library = JSON.parse((await stored())['clue-detective.library']);
+    assert.equal(library.editions.at(-1).cards[0].symbol, 'emoji:🧁');
+  },
+  async 'a photo tells which edition is played'() {
+    await page('', 'Anna, Ben, Clara, David');
+    // Past the service worker: also then all files of the recognition must be kept, which shows once there is no connection.
+    await driver('POST', '/refresh');
+    await says('Anna, Ben, Clara, David');
+    await page('new', 'Spielen mit');
+    await type(1, ' die Erste');
+    await tap('Ausgabe', 'Ausgabe per Foto erkennen');
+    await says('nirgendwohin geschickt');
+    await look('photo');
+    // A sheet names everything, so there is nothing to ask.
+    await give('tests/photos/sheet.jpg');
+    await says('Das Foto wird gelesen');
+    await look('photo-reading');
+    await recognised('Erkannt: 2015, mit Dr. Orchidee');
+    await look('photo-known');
+    await tap('Diese Ausgabe nehmen');
+    await gone('dialog');
+    await says('Dr. Orchidee');
+    assert.ok(!(await text()).includes('Tante Emma'));
+    // On a board stand only the rooms, and those are the same in several editions.
+    await tap('Ausgabe per Foto erkennen');
+    await give('tests/photos/board.jpg');
+    await recognised('Die Namen passen zu mehreren Ausgaben');
+    await look('photo-several');
+    await tap('2023, mit Köchin Weiß');
+    await gone('dialog');
+    await says('Anwältin Porz');
+  },
+  async 'the sheet of an unknown edition becomes one of my own'() {
+    await tap('Ausgabe per Foto erkennen');
+    await give('tests/photos/unknown-sheet.jpg');
+    await recognised('Diese Ausgabe kennt die App noch nicht');
+    await look('photo-new');
+    await tap('Eigene Ausgabe anlegen');
+    await until('editor', () => run("return [...document.querySelectorAll('.card-fields input')].some((e) => e.value === 'Madame Flieder')"));
+    await fill('Name der Ausgabe', 'Am Hafen');
+    await tap('Speichern');
+    // Back where the game is being prepared, with everything that was entered before.
+    await says('Spielen mit');
+    await says('Angelhaken');
+    assert.equal((await names())[0], 'Anna die Erste');
+    const edition = JSON.parse((await stored())['clue-detective.library']).editions.find((one) => one.name === 'Am Hafen');
+    assert.deepEqual(['person', 'weapon', 'room'].map((kind) => edition.cards.filter((card) => card.key.startsWith(kind)).length), [6, 5, 7]);
+  },
+  async 'a photo that cannot be read is no problem, and reading can be stopped'() {
+    await tap('Ausgabe', 'Ausgabe per Foto erkennen');
+    await give('tests/long-game.json');
+    await recognised('Dieses Bild lässt sich nicht öffnen');
+    await give('tests/photos/board.jpg');
+    await says('Das Foto wird gelesen');
+    await tap('Abbrechen');
+    await says('nirgendwohin geschickt');
+    await sleep(1000);
+    assert.ok(!(await text()).includes('mehreren Ausgaben'));
+    await tap('Schließen');
+    await gone('dialog');
+  },
+  async 'the other settings are in order'() {
+    await page('settings', 'Am Tisch');
+    await look('settings');
+    for (const [name, words] of [['look', 'Farben'], ['effects', 'Konfetti'], ['about', 'Marken von Hasbro'], ['licences', 'Apache'], ['news', '0.5.1']]) {
+      await page(`settings/${name}`, words);
+      await look(name);
+    }
+    assert.ok(!(await text()).includes('Unreleased'));
+  },
   async 'a long game with many players fits on every screen, light and dark, with large letters'() {
+    await page('settings/backup', 'Backup importieren');
     const outcome = "return document.querySelector('.outcome')?.innerText ?? ''";
     await driver('POST', `/element/${id(await run("return document.querySelector('input[type=file]')"))}/value`, { text: path.join(ROOT, 'tests/long-game.json') });
     await until('imported', async () => (await run(outcome)).trim() === '1 Spiel hinzugefügt.');
     const pages = {
       games: async () => { await driver('POST', '/url', { url: `${HOME}#/` }); await says('Neues Spiel'); },
-      settings: async () => { await driver('POST', '/url', { url: `${HOME}#/settings` }); await says('Farben'); },
+      settings: () => page('settings', 'Am Tisch'),
+      look: () => page('settings/look', 'Farben'),
+      atTheTable: () => page('settings/table', 'Beim Hinlegen'),
+      angle: async () => { await page('settings/angle', 'Verdecken unter'); await tilt(40, 100); },
+      marks: () => page('settings/marks', 'Markierung hinzufügen'),
+      editions: () => page('settings/editions', 'Kopieren und ändern'),
+      edition: () => page('settings/edition/2008-de', 'Name der Ausgabe'),
+      symbol: () => tap('Symbol für Gloria Roth'),
+      effects: () => page('settings/effects', 'Konfetti'),
+      about: () => page('settings/about', 'Marken von Hasbro'),
+      backup: () => page('settings/backup', 'Backup importieren'),
+      news: () => page('settings/news', '0.5.1'),
+      tour: () => page('settings/introduction', 'Willkommen'),
+      replay: () => page('game/long/replay/20', 'Schritt 20'),
+      new: () => page('new', 'Spielen mit'),
+      photo: () => tap('Ausgabe', 'Ausgabe per Foto erkennen'),
       setup: async () => { await driver('POST', '/url', { url: `${HOME}#/game/long/setup` }); await says('Mitspieler'); },
       table: async () => { await driver('POST', '/url', { url: `${HOME}#/game/long` }); await tap('Tabelle'); },
       history: async () => tap('Verlauf'),
-      menu: async () => tap('Mehr'),
+      field: async () => { await tap('Tabelle'); await hold(await run("return document.querySelector('tbody button.field').getAttribute('aria-label')")); },
+      menu: async () => tap('Schließen', 'Mehr'),
       help: async () => tap('Hilfe'),
       entry: async () => { await tap('Schließen', 'Verdacht eintragen'); await says('Wer zeigt eine Karte?'); },
     };
@@ -359,17 +632,37 @@ const steps = {
     await screen(360, 720);
     // Leaves the game, or it would be opened again below.
     await pages.games();
-    await pages.settings();
   },
   async 'language and colours follow the choice at once and stay'() {
+    await page('settings/look', 'Farben');
     await run("document.querySelectorAll('input[type=radio]')[5].click()");
-    await says('Your games are only in this browser');
+    await says('Look and language');
     await run("document.querySelectorAll('input[type=radio]')[2].click()");
     assert.equal(await run('return getComputedStyle(document.body).backgroundColor'), 'rgb(20, 18, 24)');
     await driver('POST', '/refresh');
-    await says('Your games are only in this browser');
+    await says('Look and language');
     assert.equal(await run('return getComputedStyle(document.body).backgroundColor'), 'rgb(20, 18, 24)');
     await look('dark');
+  },
+  async 'after an update it tells what is new'() {
+    await page('', 'New game');
+    await run("localStorage.setItem('clue-detective.setting.seen_version', '0.5.0')");
+    await driver('POST', '/refresh');
+    await says('Version 0.5.1');
+    assert.ok(!(await text()).includes('Version 0.5.0'));
+    await look('update');
+    await tap('Let’s go');
+    await says('New game');
+    await driver('POST', '/refresh');
+    await says('New game');
+  },
+  async 'a won game is celebrated'() {
+    const game = await mine();
+    await page(`game/${game.id}`, 'Table');
+    await tap('More', 'Finish game', 'Anna (me)');
+    await gone('dialog');
+    assert.equal((await games()).find((one) => one.id === game.id).finished, true);
+    await page('', 'New game');
   },
   async 'a damaged game is shown and left as it is'() {
     await run("localStorage.setItem('clue-detective.game.g1', '{\"version\": 1')");
@@ -386,9 +679,24 @@ const steps = {
     await sleep(300);
     await says('New game');
     await says('Anna, Ben, Clara, David');
+    // The text recognition was kept when it was used.
+    await tap('New game', 'Edition', 'Recognise the edition from a photo');
+    await give('tests/photos/sheet.jpg');
+    await recognised('Recognised: 2015 (German), with Dr. Orchidee');
+    await tap('Close');
+    await gone('dialog');
+  },
+  async 'the app can be reset, and begins anew'() {
+    await run("localStorage.setItem('other', 'theirs')");
+    await page('settings', 'Reset');
+    await tap('Reset app', 'Delete everything');
+    await says('Willkommen bei Detective Clues');
+    assert.deepEqual(await stored(), { other: 'theirs' });
   },
   async 'asked for nothing but its own files, and nothing broke'() {
     assert.deepEqual([...new Set(asked)].filter((name) => !name.startsWith('/app/') && name !== '/favicon.ico'), []);
+    assert.ok(wanted.some((url) => url.includes('/app/ocr/')));
+    assert.deepEqual([...new Set(wanted)].filter((url) => !url.startsWith(HOME) && !/^(about|data|blob):/.test(url) && !url.endsWith('/favicon.ico')), []);
     assert.equal(await run("return document.getElementById('broken').hidden"), true);
     assert.deepEqual(complaints, []);
   },
@@ -402,6 +710,8 @@ try {
   await new Promise((ready) => server.listen(PORT, '127.0.0.1', ready));
   await until('geckodriver', () => driver('GET', '/status').catch(() => null)).catch(() => { throw new Error('geckodriver does not answer'); });
   const options = { args: ['-headless'], prefs: { 'intl.accept_languages': 'de', 'ui.prefersReducedMotion': 1, 'ui.systemUsesDarkTheme': 0,
+    // As on a phone, or the app would not offer to notice that it is laid down.
+    'dom.maxtouchpoints.testing.value': 5,
     'browser.download.folderList': 2, 'browser.download.dir': DOWNLOADS, 'browser.download.useDownloadDir': true } };
   const { sessionId, capabilities } = await driver('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'firefox', webSocketUrl: true, 'moz:firefoxOptions': options } } });
   session = `/session/${sessionId}`;
@@ -409,9 +719,10 @@ try {
   await new Promise((open, fail) => { socket.onopen = open; socket.onerror = fail; });
   socket.addEventListener('message', ({ data }) => {
     const { method, params } = JSON.parse(data);
-    if (method === 'log.entryAdded' && ['error', 'warn'].includes(params.level)) complaints.push(`${params.level}: ${params.text}`);
+    if (method === 'network.beforeRequestSent') wanted.push(params.request.url);
+    if (method === 'log.entryAdded' && ['error', 'warn'].includes(params.level) && !expected(params)) complaints.push(`${params.level}: ${params.text}`);
   });
-  await bidi('session.subscribe', { events: ['log.entryAdded'] });
+  await bidi('session.subscribe', { events: ['log.entryAdded', 'network.beforeRequestSent'] });
   await screen(360, 720);
   assert.deepEqual(await run('return [innerWidth, innerHeight]'), [360, 720]);
   for (const [name, step] of Object.entries(steps)) {
@@ -419,6 +730,7 @@ try {
       failed = true;
       await shot('failed');
       console.error(`FAILED ${name}: ${error.message.slice(0, 1500)}`);
+      for (const complaint of complaints) console.error(complaint);
       break;
     }
   }

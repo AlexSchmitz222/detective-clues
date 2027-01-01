@@ -26,31 +26,37 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 - **How it came about**: hold a field to see what stood there when, and why. Or play back the whole game: the table fills in once
   more, step by step, by itself or by hand.
 - **Hidden mode**: one tap empties the page, the next one shows your notes again. If you like, laying the phone down does it too,
-  already on the way down, and picking it up can show them again. You choose the angle.
-- **Play again** with the people of an earlier round: only your cards are new.
+  already on the way down, and picking it up can show them again. You choose both angles.
+- **Play again** with the people of an earlier round: only your cards are new. Names are dragged to their seats.
 - **Editions**: classic, 2008, 2015 and 2023 in German, the British classic in English. Copy one to make your own: rename, add
   or remove cards and choose their symbols.
+- **Photo**: photograph the note sheet or the board, and the app recognises the edition by the names on it. It shows what it has read
+  before you take it over, and asks if several editions fit. The sheet of an unknown edition becomes one of your own. It works best with the
+  sheet; a board has only the rooms, which several editions share.
 - **Backup** as a file, to keep or to take along to another phone. An import never changes what is there.
 - Two to six players, any number of games, and who has won them.
 - An introduction, shortcuts at the app icon, colours of the wallpaper, and confetti for the winner. All effects can be switched off.
 - A notice on the first page when there is a newer version, if you leave that on.
 - English and German, light and dark, usable with a screen reader and with large fonts.
 
-Games stay on the phone, unless you export them; Android's cloud backup leaves them out. The app has one permission, the internet,
+Games stay on the phone, unless you export them; Android's cloud backup leaves them out. Photos are read on the phone, and one that was
+taken for the app is deleted right after it was read. The app has one permission, the internet,
 and one use for it: when it is opened, it asks GitHub for the number of the latest version and shows a notice if yours is older.
 GitHub then sees your IP address; nothing is downloaded or installed. The introduction shows the switch for this, and before that the
 app does not go online. After a crash the app keeps a report on the phone, which you can read, send or delete. Links to GitHub open in the browser.
 
-The card names of the 2008 and 2023 editions were not compared with the cards: please report what differs from yours.
+The card names of the 2008 and 2023 editions were not compared with the cards: please report what differs from yours. The recognition was
+tried with drawn sheets and boards and with free photos from the internet, but not yet with a German game on a table.
 
 ## Web app
 
-For phones without Android, such as the iPhone, there is a web app with the same rules, texts and signs. It can do what is needed at the
-table: games and players, the table, suspicions and wrong accusations, the history, combining with its reasons, hidden mode, play
-again, backup. Marks and editions of your own can be used when they come from a backup, but not made there. Playing back, covering the
-notes when the phone is laid down, the effects and the introduction are only in the Android app.
+For phones without Android, such as the iPhone, there is a web app with the same rules, texts and signs. It can do what the Android app
+can, except for what a browser does not offer: the colours of the wallpaper, shortcuts at the app icon and, on an iPhone, vibration.
+It has no search for updates and no crash reports, because it is always the version that is online. An iPhone asks once whether the app may
+use the motion sensors, if you want the notes to be covered when you lay it down.
 
-It works without a connection once it was opened and can be put on the home screen. It asks for nothing but its own files. Games are
+It works without a connection once it was opened and can be put on the home screen. It asks for nothing but its own files. Those for reading
+photos, about 5 MB, are only loaded with the first photo, and kept. Photos are read in the browser and not sent anywhere. Games are
 only in the browser: if you clear its website data, they are gone, so export a backup now and then. On an iPhone, put it on the home
 screen before the first game, because it has a storage of its own there. The web app is not online yet; see below for how to build it.
 
@@ -96,5 +102,8 @@ Copyright (c) 2026 Alex Schmitz
 - Code: [PolyForm Noncommercial 1.0.0](LICENSE)
 - Texts, documentation, data and graphics: [CC BY-NC 4.0](LICENSE-DATA)
 - Icons and the symbol in the logo: [Material Design Icons](https://pictogrammers.com/library/mdi/) by Pictogrammers, Apache License 2.0
+- Text recognition: [Tesseract](https://github.com/tesseract-ocr/tesseract) with its German training data, in
+  [Tesseract4Android](https://github.com/adaptech-cz/Tesseract4Android) and [Tesseract.js](https://github.com/naptha/tesseract.js), Apache License 2.0;
+  its libraries, with their licences, are named in the app under "Licences"
 
 The first two are not open source licences in the sense of the OSI: commercial use is not allowed.

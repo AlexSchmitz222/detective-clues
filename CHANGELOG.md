@@ -7,9 +7,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ### Added
 
-- A web app for every phone with a browser, also the iPhone: table, suspicions, history, combining and hidden mode, without a connection
-  once it was opened. It reads the backups of the Android app, and the other way round. It is not online yet; see the README for
-  how to build it.
+- A web app for every phone with a browser, also the iPhone. It can do what the Android app can, also without a connection once it was
+  opened, and both read each other's backups. It is not online yet; see the README for how to build it.
+
+## [0.6.0] - 2027-01-01
+
+### Added
+
+- Recognise the edition from a photo of the note sheet or the board, when you set up a game. The app always shows what it has read, and
+  asks if several editions fit. The sheet of an edition it does not know becomes an edition of your own. The photo is read on the
+  phone, and one that you take for this is deleted right afterwards. Because of this the app grows from 4 to 12 MB.
+- The angle at which picking up the phone shows the notes again can be chosen too, beside the one at which they are covered.
+- Names can be dragged to their seats. The buttons for moving a player are gone.
+- "New players" empties all names at once when you set up a game.
+
+### Changed
+
+- The settings are ordered anew, with a page each for look and language, what matters at the table, updates, sounds and effects, and data
+  and about. "Import & Export" is on the last one.
+- The app says under "Data and about" that Cluedo and Clue are trademarks of Hasbro.
+
+### Fixed
+
+- A new game never begins with covered notes.
+- After an update the app shows what is new, and no longer the page about covering the notes every time.
 
 ## [0.5.1] - 2027-01-01
 

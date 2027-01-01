@@ -136,9 +136,10 @@ fun FoldRow(title: String, shown: Boolean, onChange: (Boolean) -> Unit, detail: 
 
 /** A row that leads to another page. */
 @Composable
-fun LinkRow(@DrawableRes icon: Int, @StringRes title: Int, onClick: () -> Unit) = FilledRow(Modifier.clickable(role = Role.Button, onClick = onClick)) {
+fun LinkRow(@DrawableRes icon: Int, @StringRes title: Int, @StringRes hint: Int? = null, onClick: () -> Unit) = FilledRow(Modifier.clickable(role = Role.Button, onClick = onClick)) {
     ListItem(
         headlineContent = { Text(stringResource(title)) }, modifier = it, leadingContent = { SymbolIcon(icon, null) },
+        supportingContent = hint?.let { { Text(stringResource(it)) } },
         trailingContent = { SymbolIcon(R.drawable.ic_chevron_right, null) }, colors = rowColors(),
     )
 }

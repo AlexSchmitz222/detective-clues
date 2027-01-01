@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,33 +40,51 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** The groups in the order, with the names and symbols, of Path Quest and Plate Quest; "at the table" stands where they have the collecting. */
 @Composable
-fun SettingsPage(model: GamesModel, onBack: () -> Unit, onOpen: (Page) -> Unit) = SubPage(stringResource(R.string.settings), onBack, Modifier.pageWidth()) {
+fun SettingsPage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> Unit) = SubPage(stringResource(R.string.settings), onBack, Modifier.pageWidth()) {
     val context = LocalContext.current
-    Group(R.string.at_the_table) {
-        AutoHideToggles(model.settings)
-        if (model.settings.autoHide) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
-        LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
-        LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
-    }
-    Group(R.string.app) {
-        LinkRow(R.drawable.ic_palette, R.string.look) { onOpen(Page.LOOK) }
-        LinkRow(R.drawable.ic_party_popper, R.string.effects) { onOpen(Page.EFFECTS) }
-        LinkRow(R.drawable.ic_export, R.string.backup) { onOpen(Page.BACKUP) }
-        LinkRow(R.drawable.ic_refresh, R.string.introduction) { onOpen(Page.INTRODUCTION) }
-    }
-    Group(R.string.about) {
-        LinkRow(R.drawable.ic_history, R.string.changes) { onOpen(Page.CHANGES) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        LinkRow(R.drawable.ic_palette, R.string.look_and_language) { onOpen(Page.LOOK) }
+        LinkRow(R.drawable.ic_cards_outline, R.string.at_the_table) { onOpen(Page.AT_THE_TABLE) }
         LinkRow(R.drawable.ic_update, R.string.updates) { onOpen(Page.UPDATES) }
-        LinkRow(R.drawable.ic_bug_outline, R.string.report_problem) {
+        LinkRow(R.drawable.ic_bell_outline, R.string.effects) { onOpen(Page.EFFECTS) }
+        LinkRow(R.drawable.ic_information_outline, R.string.about) { onOpen(Page.ABOUT) }
+    }
+    Group(R.string.feedback) {
+        // A report starts on GitHub with the version and the device filled in; the user sends it, or not.
+        LinkRow(R.drawable.ic_bug_outline, R.string.report_problem, R.string.report_problem_short) {
             val device = "Detective Clues ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}"
             context.openLink("${Links.NEW_ISSUE}?body=${Uri.encode(device)}")
         }
-        LinkRow(R.drawable.ic_alert_outline, R.string.crash_reports) { onOpen(Page.CRASHES) }
-        LinkRow(R.drawable.ic_scale_balance, R.string.licences) { onOpen(Page.LICENCES) }
+        LinkRow(R.drawable.ic_bug_outline, R.string.crash_reports) { onOpen(Page.CRASHES) }
     }
-    Group(R.string.reset) { Resets(model.settings) }
-    VersionText { model.celebrating = true }
+    Group(R.string.introduction) { PillButton(stringResource(R.string.repeat_introduction), { onOpen(Page.INTRODUCTION) }, icon = R.drawable.ic_refresh) }
+    Group(R.string.reset) { Resets(settings) }
+}
+
+/** What matters during a game: covering the notes, and what the table is made of. */
+@Composable
+fun AtTheTablePage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> Unit) =
+    SubPage(stringResource(R.string.at_the_table), onBack, Modifier.pageWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            AutoHideToggles(settings)
+            if (settings.autoHide) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
+            LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
+            LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
+        }
+    }
+
+@Composable
+fun AboutPage(onBack: () -> Unit, onOpen: (Page) -> Unit, onSecret: () -> Unit) = SubPage(stringResource(R.string.about), onBack, Modifier.pageWidth()) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        LinkRow(R.drawable.ic_export, R.string.backup) { onOpen(Page.BACKUP) }
+        LinkRow(R.drawable.ic_scale_balance, R.string.licences) { onOpen(Page.LICENCES) }
+        LinkRow(R.drawable.ic_history, R.string.changes) { onOpen(Page.CHANGES) }
+        LinkRow(R.drawable.ic_open_in_new, R.string.source_code) { context.openLink(Links.REPOSITORY) }
+        AppVersion(onSecret)
+    }
 }
 
 /** Back to the settings of a new app, or to a new app. */
@@ -95,9 +114,9 @@ private const val SECRET_PAUSE_MILLIS = 900L
 
 /** Tapping it five times in a row is a small surprise. It is no button for TalkBack, which would promise something. */
 @Composable
-private fun VersionText(onSecret: () -> Unit) = Text(
-    stringResource(R.string.version_about, BuildConfig.VERSION_NAME),
-    Modifier.pointerInput(Unit) {
+private fun AppVersion(onSecret: () -> Unit) = ListItem(
+    headlineContent = { Text(stringResource(R.string.app_name)) },
+    modifier = Modifier.pointerInput(Unit) {
         var taps = 0
         var last = 0L
         detectTapGestures {
@@ -107,7 +126,8 @@ private fun VersionText(onSecret: () -> Unit) = Text(
             if (taps == SECRET_TAPS) onSecret()
         }
     },
-    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    supportingContent = { Text(stringResource(R.string.version_about, BuildConfig.VERSION_NAME)) },
+    leadingContent = { SymbolIcon(R.drawable.ic_information_outline, null) },
 )
 
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
@@ -124,7 +144,7 @@ fun AutoHideToggles(settings: AppSettings) {
 }
 
 @Composable
-fun LookPage(settings: AppSettings, onBack: () -> Unit) = SubPage(stringResource(R.string.look), onBack, Modifier.pageWidth()) {
+fun LookPage(settings: AppSettings, onBack: () -> Unit) = SubPage(stringResource(R.string.look_and_language), onBack, Modifier.pageWidth()) {
     Group(R.string.theme) {
         ThemeChoice(settings)
         WallpaperToggle(settings)
@@ -185,10 +205,19 @@ fun LicencesPage(onBack: () -> Unit) = SubPage(stringResource(R.string.licences)
         R.string.licence_libraries_title to R.string.licence_libraries,
     )) Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
         Heading(stringResource(title))
-        // Not hyphenated: a hyphen inside an address would look like a part of it.
-        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.None))
+        LicenceText(stringResource(text))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        Heading(stringResource(R.string.licence_recognition_title))
+        LicenceText(stringResource(R.string.licence_recognition))
+        val assets = LocalContext.current.assets
+        LicenceText(remember { assets.open("licences/leptonica.txt").bufferedReader().use { it.readText() } })
     }
 }
+
+/** Not hyphenated: a hyphen inside an address would look like a part of it. */
+@Composable
+private fun LicenceText(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.None))
 
 /** The released versions from the changelog that is built into the app. */
 @Composable

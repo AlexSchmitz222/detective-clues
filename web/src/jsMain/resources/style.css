@@ -57,6 +57,7 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--small) var(--medium) var(--medium); display: flex; flex-direction: column; gap: var(--medium); }
 .scroll > * { flex-shrink: 0; }
 .list { gap: var(--small); }
+.scroll-list { display: flex; flex-direction: column; gap: var(--small); }
 .foot { padding: var(--small) var(--medium) var(--medium); }
 .head, .scroll, .foot { width: 100%; max-width: 720px; margin-inline: auto; }
 .low-only { display: none; }
@@ -104,6 +105,12 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .switch input { width: 24px; height: 24px; accent-color: var(--primary); }
 .options { display: flex; flex-wrap: wrap; gap: 2px; }
 .option { flex: 1 1 auto; display: flex; align-items: center; gap: var(--small); min-height: var(--touch); padding: 0 var(--medium); background: var(--box); border-radius: 8px; cursor: pointer; }
+.switch:has(:disabled) { cursor: default; }
+/* A row that is a button or link as a whole. */
+.row.row-main { flex: none; width: 100%; border-radius: var(--round); }
+a.row { color: inherit; text-decoration: none; }
+.row-end { margin: 0 var(--medium); }
+.slider { width: 100%; height: var(--touch); margin: 0; accent-color: var(--primary); cursor: pointer; }
 .option input, .player > input { width: 20px; height: 20px; accent-color: var(--primary); }
 .fold { background: var(--box); border-radius: var(--round); }
 .fold summary { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 10px var(--medium); cursor: pointer; border-radius: inherit; }
@@ -112,14 +119,50 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .fold .row-title::before { content: "▸"; color: var(--quiet); }
 .fold[open] .row-title::before { content: "▾"; }
 
-.player { display: flex; align-items: center; gap: var(--small); }
+.players { display: flex; flex-direction: column; gap: var(--small); }
+.player, .card-fields { display: flex; align-items: center; }
+.card-fields .text-field { margin: 0 4px; }
 .player > input { flex: none; margin: 14px; }
+.handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lifted { position: relative; z-index: 1; background: var(--high); border-radius: 12px; }
+.lifted .handle { cursor: grabbing; }
+.sleuth { display: flex; color: var(--primary); }
+/* Only for a screen reader. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .text-field { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .text-field input { min-height: var(--touch); width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
 .text-field input[aria-invalid="true"] { border: 2px solid var(--error); }
 .problem { color: var(--error); font-size: 0.875rem; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: var(--medium); padding: 32px 24px; margin: auto; color: var(--quiet); text-align: center; }
+.photo { display: flex; flex-direction: column; gap: var(--medium); }
+progress { width: 100%; height: 8px; accent-color: var(--primary); }
 .outcome { display: flex; align-items: center; gap: var(--small); }
+
+/* How the phone is held: seen from the side, the phone stands on the table. */
+.angles { display: flex; flex-direction: column; gap: var(--medium); }
+.angle { width: 100%; max-width: 420px; margin: 0 auto; fill: none; stroke-linecap: round; }
+.angle-covered { fill: var(--primary-box); }
+.angle-edge { stroke: var(--primary); stroke-width: 1.5; }
+.angle-dashed { stroke-dasharray: 5 4; }
+.angle-table { stroke: var(--line); stroke-width: 2; }
+.angle-phone { stroke: var(--text); stroke-width: 5; }
+
+/* The introduction, and the news after an update. */
+.tour-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--primary-box); color: var(--on-primary-box); }
+.tour-icon .icon { width: 36px; height: 36px; }
+.headline { font-size: 1.5rem; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+.plain { color: var(--primary); }
+.tip { display: flex; gap: var(--medium); }
+.tip .icon { color: var(--primary); }
+.tour-foot { display: flex; flex-direction: column; gap: var(--medium); }
+.dots { display: flex; justify-content: center; gap: var(--small); }
+.step { width: 8px; height: 8px; border-radius: 4px; background: var(--faint-line); }
+/* Longer too, not only of another colour. */
+.step.now { width: 24px; background: var(--primary); }
+.tour-buttons { display: flex; gap: var(--small); }
+.tour-buttons .primary { margin-left: auto; }
+.tour-buttons .pill { width: auto; }
+ul { margin: 0; padding-left: 20px; }
 
 .tabs { display: flex; border-bottom: 1px solid var(--faint-line); }
 .tab { flex: 1; min-height: var(--touch); text-align: center; font-weight: 500; color: var(--quiet); border-bottom: 3px solid transparent; }
@@ -158,8 +201,19 @@ td { padding: 0; height: var(--touch); }
 .yes { background-color: var(--primary-box); color: var(--on-primary-box); }
 .maybe { background-color: var(--third-box); color: var(--on-third-box); }
 .seen { background-color: var(--second-box); color: var(--on-second-box); }
+.changed { outline: 3px solid var(--primary); outline-offset: -2px; }
 .corner { position: absolute; top: 0; right: 4px; font-size: 0.7rem; }
 .sign { font-size: 1.1rem; }
+
+/* A game that is played back: the table, and what happened below it. */
+.replay { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.replay-side { width: 100%; max-width: 720px; margin-inline: auto; padding: var(--small) var(--medium); }
+/* The same height for every step, so that the table stays where it is; with large letters it scrolls. */
+.replay-text { height: min(7.5rem, 30vh); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.replay-text > * { flex-shrink: 0; }
+.replay-tools { display: flex; align-items: center; gap: var(--small); }
+.replay-tools > span { flex: 1; min-width: 0; }
+.tool:disabled { color: var(--quiet); opacity: 0.5; cursor: default; }
 
 /* What lies over a page. */
 .sheet {
@@ -181,8 +235,18 @@ td { padding: 0; height: var(--touch); }
   .head { padding-block: 4px; }
   .sheet-foot { flex-direction: row; align-items: center; padding-block: 4px var(--small); }
   .sheet-foot > * { flex: 1; }
+  .angles { flex-direction: row; align-items: center; }
+  .angles > * { flex: 1; }
+  .tour-foot { flex-direction: row; align-items: center; justify-content: space-between; }
+  .tour-buttons { flex: 1; }
+  .replay { flex-direction: row; }
+  .replay-side { flex: 2; max-width: none; display: flex; flex-direction: column; }
+  .replay .table-frame { flex: 3; }
+  .replay-text { flex: 1; height: auto; min-height: 0; }
 }
+.confetti { --colours: #d32f2f, #ffca28, #2e9e40, #1e6fd9, #7b1fa2, #f48fb1; position: fixed; inset: 0; z-index: 9; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
+  .dragging .player:not(.lifted) { transition: transform 0.15s; }
   .sheet[open] { animation: rise 0.2s ease-out; }
   .sheet-body { scroll-behavior: smooth; }
   @keyframes rise { from { transform: translateY(24px); opacity: 0; } }

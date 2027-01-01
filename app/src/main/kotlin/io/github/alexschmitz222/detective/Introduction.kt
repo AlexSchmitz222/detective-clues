@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
+import io.github.alexschmitz222.detective.core.Versions
 import kotlinx.coroutines.launch
 
 /** The pages of the introduction: one decision on each, with what it means. */
@@ -52,12 +53,15 @@ enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: In
     TIPS(R.drawable.ic_lightbulb_on_outline, R.string.intro_tips);
 
     companion object {
+        /** Since then the notes can also be shown again by picking up the phone: new for those who had an older version. */
+        private const val SHOWS_AGAIN = "0.5.0"
+
         /**
          * [seen]: the version the user had before, null for a new user. The offer to import is for those who have no game yet.
          * [offered]: the switch for updates was shown in an earlier version.
          */
         fun of(seen: String?, empty: Boolean, offered: Boolean): List<Step> =
-            if (seen != null) listOfNotNull(NEWS, UPDATES.takeIf { !offered }, HIDE) else entries.filter { it != NEWS && (it != BACKUP || empty) }
+            if (seen != null) listOfNotNull(NEWS, UPDATES.takeIf { !offered }, HIDE.takeIf { Versions.isNewer(SHOWS_AGAIN, seen) }) else entries.filter { it != NEWS && (it != BACKUP || empty) }
     }
 }
 

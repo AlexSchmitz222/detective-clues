@@ -82,7 +82,7 @@ class LibraryTest {
     }
 
     @Test fun `reads the changelog`() {
-        val releases = Changelog.parse("# C\n\n## [Unreleased]\n\n### Added\n\n- Later\n\n## [0.2.0] - 2026-12-31\n\n### Added\n\n- One\n  more [link](x)\n- `Two`\n")
+        val releases = Changelog.parse("# C\n\n## [Unreleased]\n\n## [0.2.0] - 2026-12-31\n\n### Added\n\n- One\n  more [link](x)\n- `Two`\n")
         assertEquals(listOf(ChangelogRelease("0.2.0", "2026-12-31", listOf(ChangelogSection("Added", listOf("One more link", "Two"))))), releases)
     }
 }

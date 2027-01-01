@@ -7,8 +7,30 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ### Neu
 
-- Eine Web-App für jedes Handy mit Browser, auch für das iPhone: Tabelle, Verdächte, Verlauf, Mitkombinieren und Verdecken, nach dem
-  ersten Öffnen auch ohne Internet. Backups lassen sich zwischen ihr und der Android-App austauschen. Sie steht noch nicht im Netz.
+- Eine Web-App für jedes Handy mit Browser, auch für das iPhone. Sie kann, was die Android-App kann, nach dem ersten Öffnen auch ohne
+  Internet, und beide lesen die Backups der anderen. Sie steht noch nicht im Netz.
+
+## [0.6.0] - 2027-01-01
+
+### Neu
+
+- Die Ausgabe lässt sich beim Anlegen eines Spiels per Foto vom Notizzettel oder vom Spielbrett erkennen. Die App zeigt immer, was sie
+  gelesen hat, und fragt nach, wenn mehrere Ausgaben passen. Aus dem Zettel einer unbekannten Ausgabe wird eine eigene Ausgabe. Gelesen
+  wird auf dem Handy, und ein dafür aufgenommenes Foto wird gleich danach gelöscht. Die App wächst dadurch von 4 auf 12 MB.
+- Auch der Winkel, ab dem das Hochnehmen die Notizen wieder zeigt, lässt sich einstellen, neben dem Winkel zum Verdecken.
+- Mitspieler lassen sich an ihren Platz ziehen. Die Knöpfe zum Verschieben entfallen.
+- „Neue Mitspieler“ leert beim Anlegen eines Spiels alle Namen auf einmal.
+
+### Geändert
+
+- Die Einstellungen sind neu geordnet, mit je einer Seite für „Darstellung und Sprache“, „Am Tisch“, „Updates“, „Töne und Effekte“ und
+  „Daten und Info“. „Import & Export“ steht auf der letzten.
+- Unter „Daten und Info“ steht jetzt, dass Cluedo und Clue Marken von Hasbro sind.
+
+### Behoben
+
+- Ein neues Spiel beginnt nie mehr mit verdeckten Notizen.
+- Nach einem Update zeigt die App, was neu ist, und nicht mehr jedes Mal die Seite zum Verdecken.
 
 ## [0.5.1] - 2027-01-01
 

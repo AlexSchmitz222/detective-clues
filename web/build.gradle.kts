@@ -23,7 +23,11 @@ kotlin {
     sourceSets {
         jsMain {
             kotlin.srcDir(generated)
-            dependencies { implementation(project(":core")) }
+            dependencies {
+                implementation(project(":core"))
+                // Only its finished files are taken, see "site". The app loads them when a photo is to be read.
+                implementation(npm("tesseract.js", "7.0.0"))
+            }
         }
         jsTest.dependencies { implementation(kotlin("test")) }
     }
@@ -33,7 +37,8 @@ kotlin {
 val generateSources by tasks.registering {
     val resources = rootProject.file("app/src/main/res")
     val own = file("texts")
-    inputs.files(fileTree(resources) { include("values*/strings.xml", "drawable/ic_*.xml") }, fileTree(own))
+    val leptonica = rootProject.file("app/src/main/assets/licences/leptonica.txt")
+    inputs.files(fileTree(resources) { include("values*/strings.xml", "drawable/ic_*.xml") }, fileTree(own), leptonica)
     inputs.property("version", appVersion)
     outputs.dir(generated)
     doLast {
@@ -55,7 +60,7 @@ val generateSources by tasks.registering {
         val head = "// Generated from the resources of the Android app, see web/build.gradle.kts.\npackage io.github.alexschmitz222.detective.web\n\n"
         // Functions, not values: what is not used does not get into the page.
         generated.get().file("Texts.kt").asFile.writeText(
-            head + "const val VERSION = ${quoted(appVersion)}\n\nobject Texts {\n" + english.entries.joinToString("") { (name, forms) ->
+            head + "const val VERSION = ${quoted(appVersion)}\nconst val LEPTONICA_LICENCE = ${quoted(leptonica.readText())}\n\nobject Texts {\n" + english.entries.joinToString("") { (name, forms) ->
                 val both = forms + (german[name] ?: forms)
                 "    val `$name` get() = ${if (forms.size == 1) "Message" else "Plural"}(${both.joinToString { quoted(it) }})\n"
             } + "}\n",
@@ -72,19 +77,29 @@ val generateSources by tasks.registering {
 
 tasks.named("compileKotlinJs") { dependsOn(generateSources) }
 
-/** The finished website: `build/site`, with a service worker that knows all its files. */
+/**
+ * The finished website: `build/site`, with a service worker that knows all its files. The text recognition is in `ocr`: it is large, and
+ * many will never need it, so it is only loaded and kept once it is used.
+ */
 val site by tasks.registering(Sync::class) {
     from(tasks.named("jsBrowserDistribution"))
+    // For the news in the app.
+    from(rootProject.files("CHANGELOG.md", "CHANGELOG.de.md"))
+    val modules = rootProject.layout.buildDirectory.dir("js/node_modules")
+    from(modules.map { it.dir("tesseract.js/dist") }) { include("tesseract.min.js*", "worker.min.js*"); exclude("*.map"); into("ocr") }
+    from(modules.map { it.dir("tesseract.js-core") }) { include("tesseract-core-simd-lstm.js", "tesseract-core-simd-lstm.wasm"); into("ocr") }
+    from(rootProject.file("app/src/main/assets/tessdata/deu.traineddata")) { into("ocr") }
     into(layout.buildDirectory.dir("site"))
     doLast {
-        val files = destinationDir.walk().filter { it.isFile && it.name != "sw.js" }.sorted().toList()
-        val sum = MessageDigest.getInstance("SHA-256")
+        val (reader, files) = destinationDir.walk().filter { it.isFile && it.name != "sw.js" }.sorted().partition { it.parentFile.name == "ocr" }
+        check(reader.size == 7) { "the text recognition is not complete: ${reader.map { it.name }}" }
+        fun sum(of: List<File>) = MessageDigest.getInstance("SHA-256").apply { for (file in of) update(file.readBytes()) }.digest().take(8).joinToString("") { "%02x".format(it) }
         val worker = destinationDir.resolve("sw.js")
-        for (file in files + worker) sum.update(file.readBytes())
-        val names = listOf("./") + files.map { it.relativeTo(destinationDir).invariantSeparatorsPath }.filter { it != "index.html" }
+        fun names(of: List<File>) = of.map { it.relativeTo(destinationDir).invariantSeparatorsPath }.filter { it != "index.html" }
+        fun list(names: List<String>) = names.joinToString(prefix = "[", postfix = "]") { "'$it'" }
         worker.writeText(
-            worker.readText().replace("@VERSION@", sum.digest().take(8).joinToString("") { "%02x".format(it) })
-                .replace("[/* files */]", names.joinToString(prefix = "[", postfix = "]") { "'$it'" }),
+            worker.readText().replace("@VERSION@", sum(files + worker)).replace("@READER@", sum(reader))
+                .replace("[/* files */]", list(listOf("./") + names(files))).replace("[/* reader */]", list(names(reader))),
         )
     }
 }

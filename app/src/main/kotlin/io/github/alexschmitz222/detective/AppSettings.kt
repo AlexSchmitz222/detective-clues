@@ -18,6 +18,7 @@ enum class ThemeMode(val id: String) { SYSTEM("system"), LIGHT("light"), DARK("d
 
 private const val LANGUAGE = "language"
 private const val UPDATE_CHECK = "update_check"
+private const val SHOW_ANGLE = "show_angle"
 
 private fun Context.settingsFile(): SharedPreferences = getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -38,6 +39,18 @@ class AppSettings(context: Context) {
 
     /** The angle to the table in degrees below which they are covered. */
     var hideAngle by setting(stored.getInt("hide_angle", LayDown.ANGLE).coerceIn(LayDown.ANGLES)) { putInt("hide_angle", it) }
+
+    /** What the user chose for [showAngle]; null: nothing yet. */
+    private var showAngleChoice by setting(if (stored.contains(SHOW_ANGLE)) stored.getInt(SHOW_ANGLE, 0) else null) { choice ->
+        if (choice == null) remove(SHOW_ANGLE) else putInt(SHOW_ANGLE, choice)
+    }
+
+    /** The angle to the table in degrees from which on they are shown again. Without a choice it follows [hideAngle]. */
+    var showAngle: Int
+        get() = LayDown.showFrom(hideAngle, showAngleChoice)
+        set(value) {
+            showAngleChoice = value
+        }
 
     /** Show them again when it is picked up, if laying it down has covered them. */
     var autoShow by setting(stored.getBoolean("auto_show", false)) { putBoolean("auto_show", it) }
@@ -90,6 +103,7 @@ class AppSettings(context: Context) {
         autoHide = false
         autoShow = false
         hideAngle = LayDown.ANGLE
+        showAngleChoice = null
         theme = ThemeMode.SYSTEM
         wallpaperColours = false
         confetti = true

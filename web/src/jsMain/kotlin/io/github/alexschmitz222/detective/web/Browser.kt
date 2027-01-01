@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective.web
 
+import io.github.alexschmitz222.detective.core.LayDown
 import kotlinx.browser.document
 import kotlinx.browser.window
+import org.w3c.dom.events.Event
 
 // What only some browsers can do. Without it the app works too.
 
@@ -74,6 +76,62 @@ object Screen {
         val locks = window.navigator.asDynamic().wakeLock ?: return
         // Refused, for example, when the battery is low.
         locks.request("screen").then({ got -> if (wanted) lock = got else got.release() }, { error -> console.info("the screen may go off", error) })
+    }
+}
+
+/** Tells how the phone is held. */
+object Motion {
+    private val kind: dynamic get() = window.asDynamic().DeviceMotionEvent
+
+    /** A computer knows the event too, but there it never comes. Browsers offer it only to pages that came over a safe connection. */
+    val possible: Boolean get() = kind != null && window.asDynamic().isSecureContext == true && window.navigator.maxTouchPoints > 0
+
+    var onMove: (LayDown.Move) -> Unit = {}
+
+    /** Gets the angle to the table in degrees, all the time. */
+    var onAngle: (Double) -> Unit = {}
+    private var allowed = false
+    private var angles: Pair<Int, Int>? = null
+    private var listener: ((Event) -> Unit)? = null
+
+    /** An iPhone asks the user first, and only after a tap; other browsers just tell. */
+    fun ask(onDenied: () -> Unit) {
+        if (allowed || !possible || jsTypeOf(kind.requestPermission) != "function") return
+        kind.requestPermission().then({ answer -> if (answer == "granted") { allowed = true; listen() } else onDenied() }, { onDenied() })
+    }
+
+    /** Watches with these [wanted] angles for covering and showing the notes, or not at all. */
+    fun watch(wanted: Pair<Int, Int>?) {
+        if (wanted == angles) return
+        angles = wanted
+        listen()
+    }
+
+    private fun listen() {
+        listener?.let { window.removeEventListener("devicemotion", it) }
+        listener = null
+        val (hide, show) = angles ?: return
+        val rule = LayDown(hide, show)
+        // On an iPhone all directions are the other way round.
+        val sign = if (Install.apple) -1 else 1
+        listener = { event: Event ->
+            val force = event.asDynamic().accelerationIncludingGravity
+            if (force != null && force.z != null) {
+                val move = rule.sample(event.timeStamp.toDouble().toLong(), sign * force.x.unsafeCast<Double>(), sign * force.y.unsafeCast<Double>(), sign * force.z.unsafeCast<Double>())
+                rule.angle?.let(onAngle)
+                move?.let(onMove)
+            }
+        }.also { window.addEventListener("devicemotion", it) }
+    }
+}
+
+object Vibration {
+    private const val MILLIS = 30
+    val possible: Boolean get() = jsTypeOf(window.navigator.asDynamic().vibrate) == "function"
+
+    /** A short one when something is done without looking, if the user wants it. */
+    fun tick(settings: Settings) {
+        if (possible && settings.haptics) window.navigator.asDynamic().vibrate(MILLIS)
     }
 }
 

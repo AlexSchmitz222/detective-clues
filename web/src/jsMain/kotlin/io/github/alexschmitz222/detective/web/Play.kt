@@ -11,6 +11,7 @@ import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Field
 import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.Marks
+import io.github.alexschmitz222.detective.core.NoteSheet
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.OwnMark
 import io.github.alexschmitz222.detective.core.SOLUTION
@@ -39,12 +40,10 @@ fun moreCards(game: Game): Int = Deal.othersWithMore(game.cards.size, game.openC
 fun Node.gamePage(app: App, game: Game) {
     header(formatDate(game.created), app::back) {
         el("div", "low-only") { tool(Icons.plus, Texts.add_suspicion()) { app.beginEntry(game, false) } }
-        tool(
-            if (app.hidden) Icons.eye_off_outline else Icons.eye_outline, if (app.hidden) Texts.show_notes() else Texts.hide_notes(), pressed = app.hidden,
-        ) { app.hide(!app.hidden) }
+        hideTool(app)
         tool(Icons.dots_vertical, Texts.more()) { app.open(Sheet.Menu) }
     }
-    if (app.hidden) el("div", "scroll", key = "hidden") { empty(Icons.eye_off_outline, Texts.hidden_note()) }
+    if (app.settings.hidden) el("div", "scroll", key = "hidden") { empty(Icons.eye_off_outline, Texts.hidden_note()) }
     else {
         el("div", "tabs") {
             this["role"] = "tablist"
@@ -53,9 +52,15 @@ fun Node.gamePage(app: App, game: Game) {
             ) { app.tab = index; app.draw() }
         }
         app.deduction(game)?.conflict?.let { conflictNote(app, game, it) }
-        if (app.tab == 0) table(app, game) else history(app, game)
+        if (app.tab == 0) table(app, app.noteSheet(game), "table") else history(app, game)
     }
     el("footer", "foot high-only") { button("pill primary", Texts.add_suspicion(), Icons.plus) { app.beginEntry(game, false) } }
+}
+
+/** Covers the notes, or shows them again. */
+fun Node.hideTool(app: App) {
+    val hidden = app.settings.hidden
+    tool(if (hidden) Icons.eye_off_outline else Icons.eye_outline, if (hidden) Texts.show_notes() else Texts.hide_notes(), pressed = hidden) { app.hide(!hidden) }
 }
 
 /** Goes on with the entry that was begun, if it is of the same kind. */
@@ -72,14 +77,17 @@ fun App.changeEntry(entry: Entry) {
 /** Who a column belongs to. */
 private class Owner(val id: Int, val name: String, val me: Boolean)
 
-/** A row for each card, a column for the solution, for me and for the others in the order they sit after me. */
-private fun Node.table(app: App, game: Game) {
-    val sheet = app.noteSheet(game)
+/**
+ * A row for each card, a column for the solution, for me and for the others in the order they sit after me. [name]: remembers under it
+ * how far it was scrolled. With [changed] it is a picture of an earlier time in which these fields stand out, and nothing can be tapped.
+ */
+fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell>? = null) {
+    val game = sheet.game
     val owners = listOf(Owner(SOLUTION, Texts.solution(), false)) +
         (listOf(game.me) + game.answering(game.me)).map { Owner(it, game.player(it).name, it == game.me) }
     val inEntries = game.seenInEntries()
     el("div", "table-frame", key = "table") {
-        keepScroll(app, "table")
+        keepScroll(app, name)
         el("table") {
             this["class"] = "columns-${owners.size}"
             el("thead") {
@@ -99,7 +107,7 @@ private fun Node.table(app: App, game: Game) {
                         val cell = Cell(card.key, owner.id)
                         // Nobody else has a card of mine; there it counts who saw it. What stands in an entry is changed there.
                         val mine = card.key in game.myCards && !owner.me && owner.id != SOLUTION
-                        field(app, game, cell, "${card.name}, ${owner.name}", sheet[cell], mine, cell in inEntries)
+                        field(app, game, cell, "${card.name}, ${owner.name}", sheet[cell], mine, cell in inEntries, changed)
                     }
                 }
             }
@@ -107,8 +115,8 @@ private fun Node.table(app: App, game: Game) {
     }
 }
 
-/** One field in the look that says where its sign comes from. [name]: the card and the owner. */
-private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Field, mine: Boolean, inEntry: Boolean) {
+/** One field in the look that says where its sign comes from. [name]: the card and the owner. [changed]: see [table]. */
+private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Field, mine: Boolean, inEntry: Boolean, changed: Set<Cell>?) {
     val solution = cell.owner == SOLUTION
     val own = field.note?.let { app.library.mark(it) ?: OwnMark(it, UNKNOWN_SIGN, Texts.own_mark()) }
     val mark = field.mark
@@ -120,6 +128,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
             .let { if (own != null) Texts.field_noted(it, own.meaning) else it }
     }
     val onTap: (() -> Unit)? = when {
+        changed != null -> null
         mine && inEntry || !mine && field.origin == Origin.CERTAIN -> null
         mine -> ({ app.save(game.toggleSeen(cell)) })
         field.origin == Origin.DERIVED -> ({ app.open(Sheet.Why(cell)) })
@@ -132,9 +141,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
         mark == Marks.MAYBE || own != null && mark == null -> "maybe"
         else -> "open"
     }
-    // In a field that is filled in there is only something to choose if there are own marks.
-    val canHold = !mine && (field.origin != Origin.CERTAIN || app.library.offered.isNotEmpty() || own != null)
-    el(if (onTap == null) "span" else "button", "field $look" + if (onTap != null) " framed" else "") {
+    el(if (onTap == null) "span" else "button", "field $look" + (if (onTap != null) " framed" else "") + if (changed != null && cell in changed) " changed" else "") {
         if (onTap == null) this["role"] = "img" else this["type"] = "button"
         this["aria-label"] = "$name: $state"
         when {
@@ -144,7 +151,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
             mark != null -> icon(if (field.origin == Origin.DERIVED) derivedIcon(mark == Marks.YES) else markIcon(mark))
         }
         if (own != null && mark != null) el("span", "corner", own.sign)
-        hold(if (canHold) ({ app.open(Sheet.Marking(cell)) }) else null, onTap)
+        if (changed == null) hold({ app.open(Sheet.Marking(cell)) }, onTap)
     }
 }
 
@@ -162,25 +169,23 @@ private object Press {
     fun end() = window.clearTimeout(timer)
 }
 
-private val Event.pointer get() = asDynamic().pointerId.unsafeCast<Int>()
+val Event.pointer get() = asDynamic().pointerId.unsafeCast<Int>()
 
 /** [onHold]: a long press, the right mouse button or the menu key. Not every browser tells of a long press, so it is timed here. */
-private fun Node.hold(onHold: (() -> Unit)?, onTap: (() -> Unit)?) {
-    if (onHold != null) {
-        fun held() { Press.end(); if (!Press.held) { Press.held = true; onHold() } }
-        on("pointerdown") {
-            it as MouseEvent
-            Press.end()
-            Press.held = false
-            Press.pointer = it.pointer
-            Press.x = it.clientX.toDouble()
-            Press.y = it.clientY.toDouble()
-            if (it.button.toInt() == 0) Press.timer = window.setTimeout(::held, Press.MILLIS)
-        }
-        on("pointermove") { it as MouseEvent; if (it.pointer == Press.pointer && hypot(it.clientX - Press.x, it.clientY - Press.y) > Press.SLACK) Press.end() }
-        for (event in listOf("pointerup", "pointercancel", "pointerleave")) on(event) { if (it.pointer == Press.pointer) Press.end() }
-        on("contextmenu") { it.preventDefault(); held(); if ((it as MouseEvent).button.toInt() != 0) Press.held = false }
+private fun Node.hold(onHold: () -> Unit, onTap: (() -> Unit)?) {
+    fun held() { Press.end(); if (!Press.held) { Press.held = true; onHold() } }
+    on("pointerdown") {
+        it as MouseEvent
+        Press.end()
+        Press.held = false
+        Press.pointer = it.pointer
+        Press.x = it.clientX.toDouble()
+        Press.y = it.clientY.toDouble()
+        if (it.button.toInt() == 0) Press.timer = window.setTimeout(::held, Press.MILLIS)
     }
+    on("pointermove") { it as MouseEvent; if (it.pointer == Press.pointer && hypot(it.clientX - Press.x, it.clientY - Press.y) > Press.SLACK) Press.end() }
+    for (event in listOf("pointerup", "pointercancel", "pointerleave")) on(event) { if (it.pointer == Press.pointer) Press.end() }
+    on("contextmenu") { it.preventDefault(); held(); if ((it as MouseEvent).button.toInt() != 0) Press.held = false }
     // The tap that ends a long press is none; one with the keyboard always is.
     if (onTap != null) on("click") { if (Press.held && (it as MouseEvent).detail != 0) Press.held = false else onTap() }
 }
@@ -234,7 +239,7 @@ private fun App.deleteEntry(game: Game, entry: Entry, index: Int) {
     tell(Note(Texts.entry_deleted(), Texts.undo()) { game(game.id)?.let { save(it.restore(entry, index)) } })
 }
 
-fun Node.entryRow(game: Game, entry: Entry, number: Int, onOpen: () -> Unit, end: Node.() -> Unit = {}) = row(
+fun Node.entryRow(game: Game, entry: Entry, number: Int, onOpen: (() -> Unit)?, end: Node.() -> Unit = {}) = row(
     { cardSign(game.card(entry.cards.first())); el("span", text = entry.cards.joinToString { game.card(it).name }) },
     above = when (entry) {
         is Suspicion -> Texts.entry_asks(number, game.player(entry.asker).name)

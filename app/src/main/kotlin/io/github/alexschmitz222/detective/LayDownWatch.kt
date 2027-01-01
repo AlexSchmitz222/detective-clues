@@ -28,17 +28,17 @@ fun rememberTick(settings: AppSettings): () -> Unit {
 fun Context.noticesLayingDown(): Boolean = accelerometer() != null
 
 /**
- * Calls [onMove] when the phone is on its way down to the table, below the angle [hideBelow], or was picked up, as long as this is
- * on the screen. [onAngle] gets the angle all the time.
+ * Calls [onMove] when the phone is on its way down to the table, below the angle [hideBelow], or was picked up and is held from
+ * [showFrom] on, as long as this is on the screen. [onAngle] gets the angle all the time.
  */
 @Composable
-fun LayDownWatch(hideBelow: Int, onAngle: (Double) -> Unit = {}, onMove: (LayDown.Move) -> Unit) {
+fun LayDownWatch(hideBelow: Int, showFrom: Int, onAngle: (Double) -> Unit = {}, onMove: (LayDown.Move) -> Unit) {
     val context = LocalContext.current
     val current by rememberUpdatedState(onMove)
     val telling by rememberUpdatedState(onAngle)
-    LifecycleResumeEffect(hideBelow) {
+    LifecycleResumeEffect(hideBelow, showFrom) {
         val sensors = context.getSystemService(SensorManager::class.java)
-        val rule = LayDown(hideBelow)
+        val rule = LayDown(hideBelow, showFrom)
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 val (x, y, z) = event.values
@@ -57,7 +57,7 @@ fun LayDownWatch(hideBelow: Int, onAngle: (Double) -> Unit = {}, onMove: (LayDow
 @Composable
 fun AutoHide(settings: AppSettings, onDone: () -> Unit) {
     if (!settings.autoHide || settings.hidden && !(settings.autoShow && settings.hiddenByLaying)) return
-    LayDownWatch(settings.hideAngle) { move ->
+    LayDownWatch(settings.hideAngle, settings.showAngle) { move ->
         val hide = move == LayDown.Move.DOWN
         if (hide != settings.hidden) {
             settings.hide(hide, byLaying = true)

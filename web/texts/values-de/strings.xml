@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
-<!-- What only the web app says. Everything else comes from the Android app. -->
+<!-- What only the web app says. Everything else comes from the Android app; a name from there replaces its text. -->
 <resources>
     <string name="web_install">Als App installieren</string>
     <string name="web_install_text">Dann öffnet sie sich vom Startbildschirm aus, über den ganzen Bildschirm und auch ohne Verbindung.</string>
@@ -10,5 +10,11 @@
     <string name="web_licence_libraries">Kotlin von JetBrains, Apache License 2.0.</string>
     <string name="web_error">Etwas ist schiefgegangen. Was du eingetragen hast, ist gespeichert.</string>
     <string name="web_reload">Neu laden</string>
-    <string name="web_own_marks">Eigene Markierungen und Ausgaben aus einem Backup kannst du in der Web-App verwenden, aber noch nicht ändern.</string>
+    <string name="web_motion_denied">Ohne Zugriff auf die Bewegungssensoren erkennt die App nicht, dass das Handy hingelegt wird.</string>
+    <string name="web_haptics_impossible">Dieser Browser kann nicht vibrieren.</string>
+    <string name="web_tip_reopen">Wieder geöffnet, macht die App beim letzten Spiel weiter, auch ohne Verbindung.</string>
+    <string name="reset_app_text">Das löscht alle Spiele, eigenen Markierungen, Symbole, Ausgaben und Einstellungen der App in diesem Browser, und sie beginnt von vorn. Das lässt sich nicht rückgängig machen. Wenn du deine Spiele behalten willst, exportiere vorher ein Backup.</string>
+    <string name="web_photo_private">Das Foto wird nur in diesem Browser gelesen und nirgendwohin geschickt. Beim ersten Mal lädt die App dafür etwa 5 MB nach.</string>
+    <string name="web_photo_offline">Die Texterkennung konnte nicht geladen werden. Beim ersten Mal braucht sie eine Verbindung und einen Browser, der nicht zu alt ist.</string>
+    <string name="licence_recognition">Tesseract mit seinen deutschen Trainingsdaten und Tesseract.js, alle Apache License 2.0, mit libpng, libtiff, libwebp, giflib, zlib und libjpeg, das teilweise auf der Arbeit der Independent JPEG Group beruht, und Leptonica unter dieser Lizenz:</string>
 </resources>

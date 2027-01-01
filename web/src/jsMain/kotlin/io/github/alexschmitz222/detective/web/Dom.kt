@@ -17,6 +17,9 @@ class Node(val tag: String, val key: String?) {
     val children = mutableListOf<Node>()
     var text: String? = null
 
+    /** How far down it is moved from its place, in pixels, while it is being dragged. */
+    var shift = 0.0
+
     /** Called once, when the element has come onto the screen. */
     var onShow: ((Element) -> Unit)? = null
 
@@ -70,6 +73,9 @@ private fun create(node: Node): Element {
 private fun update(element: Element, node: Node) {
     for (name in element.getAttributeNames()) if (name !in node.attributes && name != "open") element.removeAttribute(name)
     for ((name, value) in node.attributes) if (element.getAttribute(name) != value) element.setAttribute(name, value)
+    // By script: the rules in index.html forbid styles in attributes.
+    val transform = if (node.shift == 0.0) "" else "translateY(${node.shift}px)"
+    if (element.asDynamic().style.transform != transform) element.asDynamic().style.transform = transform
     // What the user typed or chose is a property; the attributes are only where it began.
     if (node.tag == "input") {
         if ("value" in node.attributes && element.asDynamic().value != node.attributes["value"]) element.asDynamic().value = node.attributes["value"]

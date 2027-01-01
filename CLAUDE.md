@@ -4,8 +4,7 @@
 Android app (Kotlin, Compose) and web app (Kotlin/JS): a note sheet for Cluedo. Speak German with the owner. Everything in the repository is English,
 except `docs/plan.md`, `values-de/` and `CHANGELOG.de.md`.
 
-- `docs/plan.md` is the approved plan, in packages. One package after the other; packages 1 to 4 and the first stage
-  of 6 (web) are done.
+- `docs/plan.md` is the approved plan, in packages; all of them are built. The web app is not online yet.
 - Commit, tag, push and publish only when asked.
 
 ## Commands
@@ -17,9 +16,11 @@ other emulators or phones.
 
 - `core/` holds every rule, with tests, and is used by both apps: `commonMain` calls nothing from `java.*` or Android, and its tests
   run on the JVM and as JavaScript. What only Android needs is in `jvmMain`. `app/` and `web/` only show.
-- `web/` has no framework and no dependency. Its texts and icons are generated from the resources of `app/` (`web/build.gradle.kts`); the few
-  of its own are in `web/texts/`. Its names in the browser's storage (`Store.kt`, `App.kt`) never change. It loads nothing from
-  elsewhere. A page is written anew with every change, `Dom.kt` changes only what differs; colours and sizes are in `style.css`.
+- `web/` has no framework and, apart from `tesseract.js`, no dependency. Its texts and icons are generated from the resources of
+  `app/` (`web/build.gradle.kts`); the few of its own are in `web/texts/`. Its names in the browser's storage
+  (`Store.kt`, `App.kt`) never change. It loads nothing from elsewhere. A page is written anew with every change, `Dom.kt` changes
+  only what differs; colours and sizes are in `style.css`.
+  The files of the recognition (`site/ocr`) are loaded with the first photo and have a cache of their own in `sw.js`.
 - `tests/web.mjs` plays a game in a real Firefox and checks every page on four screens (width, size of the controls, contrast). After a
   change of the modules or of Kotlin: `./gradlew kotlinUpgradeYarnLock`. The web app is only published when asked.
 - `Game.entries` and `Game.marks` are the truth. What follows from them is worked out anew, never stored.
@@ -35,7 +36,14 @@ other emulators or phones.
 - A tick means "has the card" (column solution: "is the solution"), never "I have seen it"; the eye means that a player has seen
   a card of mine (column solution: all have). Whoever changes a sign changes `HelpSheet.kt`, `Sheets.kt` of the web app and the README too.
 - `Deduction` never guesses: a field that cannot be decided within the steps stays open. `:core:deductionReport` shows the time.
+- The photo: `Scan` (the picture), `SheetReader` and `PhotoReading` (the lines) and `EditionMatcher` (the edition) are in `core/`; the
+  apps only call Tesseract. The recognition asks or says "unknown" rather than name a wrong edition, and nothing is taken over before the
+  user has seen it. Both apps read the same `deu.traineddata`. A photo taken for the app is deleted once it is decoded;
+  no camera permission. `tests/photos` are drawn by ourselves: never put photos of others or of the game's artwork there.
+- Seats are changed by dragging (`Seats`); the same as actions for TalkBack and with the arrow keys in the web app.
+- Two angles, one to cover and one to show; `LayDown` keeps them apart. A new game is never covered.
 - Hidden mode leaves the page empty, also for TalkBack: not even how far it was scrolled may show. Check it for every new view.
+- The settings keep the order of the sibling apps (`SettingsPage.kt`, `SettingsPages.kt`).
 - The app goes online only in `Updates.kt`: one question to GitHub, only after the introduction has shown the switch, and never with
   more than the question. No other permission or request and no new dependency without asking.
 - The surprises (`LightsOut.kt`, `Sleuth`, taps on the version) stay secret: nothing about them in the README, in the changelogs
@@ -50,4 +58,4 @@ other emulators or phones.
 Terms: Spiel/game, Mitspieler/player, Verdacht/suspicion, falsche Anklage/wrong accusation, Lösung/solution, Tabelle/table,
 Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
 Tatwerkzeug/weapon, offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
-Update/update, Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.
+Update/update, Texterkennung/text recognition, Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.

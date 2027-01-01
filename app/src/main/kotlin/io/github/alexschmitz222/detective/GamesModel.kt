@@ -27,6 +27,7 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
     private val libraryStore = LibraryStore(File(app.filesDir, "library.json"))
     val settings = AppSettings(app)
     val updates = Updates(settings, viewModelScope)
+    val photo = PhotoSearch(app, viewModelScope)
 
     /** Null until they are read. */
     var games by mutableStateOf<List<Stored>?>(null)

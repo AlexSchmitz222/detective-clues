@@ -12,6 +12,9 @@ enum class Sleuth(vararg val words: String) {
 object Names {
     const val MAX_LENGTH = 30
 
+    /** So a round begins that nobody has entered yet. */
+    fun nobody(): List<Player> = List(3) { Player(it + 1, "") }
+
     /** What is wrong with each of the [names], in their order; null: nothing. Of two equal names the later one is wrong. */
     fun problems(names: List<String>): List<NameProblem?> {
         val seen = HashSet<String>()
