@@ -99,6 +99,17 @@ private fun placeFinger() {
     finger.style.top = "${place.top + place.height * GUIDE_TAP_AT - frame.top}px"
 }
 
+/** Tells when the picture is laid out, and again when its size changes, such as when the phone is turned. */
+private val pictureSize: dynamic = createObserver(::placeFinger)
+
+private fun createObserver(onChange: () -> Unit): dynamic = js("new ResizeObserver(function () { onChange(); })")
+
+/** Keeps the finger at what it points at, from now on. Beginning anew also tells at once, for what has just been drawn. */
+private fun followPicture() {
+    pictureSize.disconnect()
+    document.querySelectorAll(".guide-picture, .guide-words").asList().forEach { pictureSize.observe(it) }
+}
+
 fun Node.guidePage(app: App, show: GuideShow) {
     val lesson = show.lesson
     val last = show.at == show.lessons.lastIndex
@@ -132,8 +143,8 @@ fun Node.guidePage(app: App, show: GuideShow) {
         }
     }
     stepFoot(show.at, show.lessons.size, title(lesson), show::open, app::endGuide)
-    // Once the browser has laid out what was drawn.
-    window.requestAnimationFrame { placeFinger() }
+    // Once it is in the page.
+    window.requestAnimationFrame { followPicture() }
 }
 
 /** The part of the app that the finger shows something in, built from the same pieces as the app. */

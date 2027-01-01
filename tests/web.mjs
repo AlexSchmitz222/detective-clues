@@ -137,7 +137,11 @@ const LAYOUT = `const wrong = new Set();
     if (ratio < need) wrong.add(label(e) + ' in ' + e.parentElement.className + ' has a contrast of only ' + ratio.toFixed(2));
   }
   return [...wrong];`;
+/** Until the browser has laid out and painted what has changed. */
+const painted = () => run('return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))');
+
 async function look(name) {
+  await painted();
   await shot(name);
   assert.deepEqual(await run(LAYOUT), [], name);
 }
@@ -230,6 +234,13 @@ const steps = {
     const pages = ['Deine Karten', 'Jemand hat eine Karte nicht', 'Jemand zeigt dir eine Karte', 'Die App hilft dir', 'Vertippt?', 'Jemand fragt nach drei Karten', 'Die Lösung finden', 'Niemand soll mitlesen'];
     for (const [index, title] of pages.entries()) {
       await look(`guide-${index + 1}`);
+      // The finger keeps to its field when the phone is turned.
+      if (title === 'Die App hilft dir') {
+        await screen(640, 360);
+        await look('guide-turned');
+        await screen(360, 720);
+        await look('guide-turned-back');
+      }
       await tap('Weiter');
       await says(`Seite ${index + 2} von 9: ${title}`);
     }
@@ -762,6 +773,7 @@ const steps = {
       for (const theme of ['light', 'dark']) for (const [page, open] of Object.entries(pages)) {
         await open();
         await run("document.documentElement.style.fontSize = arguments[0]; document.documentElement.dataset.theme = arguments[1]", `${letters * 100}%`, theme);
+        if (page.startsWith('guide')) await painted();
         await shot(`${size}-${theme}-${page}`);
         for (const fault of await run(LAYOUT)) faults.push(`${size}, ${theme}, ${page}: ${fault}`);
       }
