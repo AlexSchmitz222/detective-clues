@@ -76,7 +76,7 @@ private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null)
 @Composable
 fun GamePage(
     game: Game, library: Library, hidden: Boolean, suspicions: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
-    onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onSettings: () -> Unit, onTick: () -> Unit,
+    onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onSettings: () -> Unit, onGuide: () -> Unit, onTick: () -> Unit,
     onFinish: (Int?) -> Unit, onBack: () -> Unit,
 ) {
     var chosenTab by rememberSaveable { mutableIntStateOf(0) }
@@ -261,7 +261,7 @@ fun GamePage(
     oneOf?.let { asked -> OneOfSheet(game, asked, { oneOf = it }, { oneOf = null }) { answered(asked, it) } }
     if (askingMore) MoreCardsSheet(game, more, { askingMore = false }) { onChange(game.copy(handSizes = it)); askingMore = false }
     if (choosingHelp) HelpSheetFor(game, { choosingHelp = false }, ::help)
-    if (helping) HelpSheet { helping = false }
+    if (helping) HelpSheet({ helping = false; onGuide() }) { helping = false }
     if (finishing) FinishSheet(game, { finishing = false }) { winner ->
         finishing = false
         onFinish(winner)

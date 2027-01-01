@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.zIndex
+import io.github.alexschmitz222.detective.core.Aim
 import io.github.alexschmitz222.detective.core.Card
 import io.github.alexschmitz222.detective.core.Category
 import io.github.alexschmitz222.detective.core.Deal
@@ -308,13 +309,13 @@ private fun SeatHandle(name: String, index: Int, count: Int, onMove: (Int) -> Un
     ) { SymbolIcon(R.drawable.ic_drag, null) }
 }
 
-/** All [cards] by kind, any number of them [chosen]. */
+/** All [cards] by kind, any number of them [chosen]. [target]: what the finger of the guide points at. */
 @Composable
-private fun CardChoice(cards: List<Card>, chosen: List<String>, onChange: (List<String>) -> Unit) {
+fun CardChoice(cards: List<Card>, chosen: List<String>, target: Target? = null, onChange: (List<String>) -> Unit) {
     for (category in Category.entries) Column(Modifier.fillMaxWidth()) {
         Text(stringResource(categoryName(category)), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            for (card in cards.filter { it.category == category }) CardChip(card, card.key in chosen) {
+            for (card in cards.filter { it.category == category }) CardChip(card, card.key in chosen, modifier = Modifier.aimedAt(target, Aim.Choice(card.key))) {
                 onChange(if (card.key in chosen) chosen - card.key else chosen + card.key)
             }
         }
@@ -325,13 +326,15 @@ private fun CardChoice(cards: List<Card>, chosen: List<String>, onChange: (List<
 fun PickChip(text: String, selected: Boolean, onClick: () -> Unit) = PickChip(selected, onClick) { Text(text) }
 
 @Composable
-fun CardChip(card: Card, selected: Boolean, symbol: Boolean = true, onClick: () -> Unit) =
-    PickChip(selected, onClick, if (symbol && (card.symbol != null || Editions.tint(card) != null)) { { CardSign(card) } } else null) { Text(card.name) }
+fun CardChip(card: Card, selected: Boolean, symbol: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    PickChip(selected, onClick, modifier, if (symbol && (card.symbol != null || Editions.tint(card) != null)) { { CardSign(card) } } else null) { Text(card.name) }
 
 /** A chip that shows with a tick, not only with its colour, that it is [selected]. */
 @Composable
-private fun PickChip(selected: Boolean, onClick: () -> Unit, symbol: @Composable (() -> Unit)? = null, label: @Composable () -> Unit) = FilterChip(
-    selected, onClick, label,
+private fun PickChip(
+    selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, symbol: @Composable (() -> Unit)? = null, label: @Composable () -> Unit,
+) = FilterChip(
+    selected, onClick, label, modifier,
     // The tick takes the place of the symbol, so the chips stay where they are.
     leadingIcon = if (selected) { { SymbolIcon(R.drawable.ic_check_bold, null, size = SmallIcon) } } else symbol,
 )
@@ -341,6 +344,6 @@ private fun OpenCards(cards: List<Card>, chosen: List<String>, onChange: (List<S
     var shown by rememberSaveable { mutableStateOf(chosen.isNotEmpty()) }
     FoldRow(stringResource(R.string.open_cards), shown, { shown = it }, stringResource(R.string.open_cards_hint))
     if (shown) Column(Modifier.padding(horizontal = Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-        CardChoice(cards, chosen, onChange)
+        CardChoice(cards, chosen, onChange = onChange)
     }
 }

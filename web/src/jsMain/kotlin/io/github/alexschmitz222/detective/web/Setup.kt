@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective.web
 
+import io.github.alexschmitz222.detective.core.Aim
 import io.github.alexschmitz222.detective.core.Card
 import io.github.alexschmitz222.detective.core.Category
 import io.github.alexschmitz222.detective.core.Deal
@@ -245,10 +246,10 @@ private fun Node.seatHandle(app: App, state: SetupState, index: Int, player: Pla
     on("pointercancel") { state.drag = null; app.draw() }
 }
 
-/** All [cards] by kind, any number of them [chosen]. */
-private fun Node.cardChoice(cards: List<Card>, chosen: Set<String>, onChange: (Set<String>) -> Unit) {
+/** All [cards] by kind, any number of them [chosen]. [aim]: what the finger of the guide points at. */
+fun Node.cardChoice(cards: List<Card>, chosen: Set<String>, aim: Aim? = null, onChange: (Set<String>) -> Unit) {
     for (category in Category.entries) group(categoryName(category)) {
-        for (card in cards.filter { it.category == category }) cardChip(card, card.key in chosen) { onChange(if (card.key in chosen) chosen - card.key else chosen + card.key) }
+        for (card in cards.filter { it.category == category }) cardChip(card, card.key in chosen, aim == Aim.Choice(card.key)) { onChange(if (card.key in chosen) chosen - card.key else chosen + card.key) }
     }
 }
 

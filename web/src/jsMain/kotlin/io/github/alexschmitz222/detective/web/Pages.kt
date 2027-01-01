@@ -9,9 +9,11 @@ import io.github.alexschmitz222.detective.core.player
 fun App.page(): List<Node> {
     val game = current
     val tour = tour
+    val guide = guide
     return listOfNotNull(
         // Each page has its own key, so that nothing of the one before is taken over.
         if (tour != null) node("main", "page", key = "tour") { introduction(this@page, tour) }
+        else if (guide != null) node("main", "page", key = "guide") { guidePage(this@page, guide) }
         else node("main", "page", key = route.address) { content(this@page, game) },
         node("div", "notes") {
             this["role"] = "status"
@@ -28,7 +30,7 @@ fun App.page(): List<Node> {
 
 private fun Node.content(app: App, game: Game?) {
     when (val at = app.route) {
-        Route.Games, Route.Introduction -> gamesPage(app)
+        Route.Games, Route.Introduction, Route.Guide -> gamesPage(app)
         Route.New -> setupPage(app, null)
         Route.Wins -> winsPage(app)
         Route.Settings -> settingsPage(app)
@@ -66,6 +68,7 @@ fun App.title(): String = when (route) {
     Route.Licences -> Texts.licences()
     Route.News -> Texts.changes()
     Route.Introduction -> Texts.introduction()
+    Route.Guide -> Texts.guide()
     is Route.Replay -> Texts.replay()
     Route.Games, is Route.Play, is Route.Setup -> null
 }.let { if (it == null) APP_NAME else "$it – $APP_NAME" }
@@ -99,7 +102,10 @@ private fun Node.gamesPage(app: App) {
     }
     el("div", "scroll list") {
         installRow(app)
-        if (app.games.isEmpty()) empty(Icons.cards_outline, Texts.no_games())
+        if (app.games.isEmpty()) {
+            empty(Icons.cards_outline, Texts.no_games())
+            button("pill", Texts.guide(), Icons.play) { app.open(Route.Guide) }
+        }
         for (stored in app.games) when (stored) {
             is Readable -> {
                 val game = stored.game

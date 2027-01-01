@@ -108,13 +108,19 @@ fun Introduction(model: GamesModel, seen: String?, onDone: () -> Unit) {
                 Arrangement.spacedBy(Spacing.medium),
             ) { steps.getOrNull(index)?.let { step -> StepContent(step, model, seen) { go(steps.indexOf(it)) } } }
         }
-        StepDots(page, steps.size, stringResource(R.string.intro_step, page + 1, steps.size, stringResource(steps[page].title)))
-        Row(Modifier.fillMaxWidth().padding(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
-            if (page > 0) PillButton(stringResource(R.string.back), { go(page - 1) }, Modifier)
-            Spacer(Modifier.weight(1f))
-            if (page == steps.lastIndex) PillButton(stringResource(R.string.start), onDone, Modifier, PillKind.Primary)
-            else PillButton(stringResource(R.string.next), { go(page + 1) }, Modifier, PillKind.Primary)
-        }
+        StepBar(page, steps.size, stringResource(steps[page].title), stringResource(R.string.start), ::go, onDone)
+    }
+}
+
+/** Below the pages that are turned one by one: how far one is, and the ways back and on. On the last one it says [done]. */
+@Composable
+fun ColumnScope.StepBar(page: Int, count: Int, title: String, done: String, onGo: (Int) -> Unit, onDone: () -> Unit) {
+    StepDots(page, count, stringResource(R.string.intro_step, page + 1, count, title))
+    Row(Modifier.fillMaxWidth().padding(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
+        if (page > 0) PillButton(stringResource(R.string.back), { onGo(page - 1) }, Modifier)
+        Spacer(Modifier.weight(1f))
+        if (page == count - 1) PillButton(done, onDone, Modifier, PillKind.Primary)
+        else PillButton(stringResource(R.string.next), { onGo(page + 1) }, Modifier, PillKind.Primary)
     }
 }
 

@@ -26,11 +26,11 @@ class SettingsTest {
         Settings(store).run {
             hide(true, byLaying = true)
             autoHide = true; autoShow = true; hideAngle = 20; showAngle = 50; suspicions = false; help = Help.HINTS; theme = Theme.DARK; language = Language.GERMAN
-            haptics = false; confetti = false; sound = false; seenVersion = "0.6.0"; lastGame = "g1"; installDismissed = true
+            haptics = false; confetti = false; sound = false; seenVersion = "0.6.0"; lastGame = "g1"; installDismissed = true; guideDue = true
         }
         val values = mapOf(
             "hidden" to "true", "hidden_by_laying" to "true", "auto_hide" to "true", "auto_show" to "true", "hide_angle" to "20", "show_angle" to "50",
-            "suspicions" to "false", "help" to "hints", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true",
+            "suspicions" to "false", "help" to "hints", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true", "guide_due" to "true",
         )
         assertEquals(values.mapKeys { "clue-detective.setting.${it.key}" }, texts)
     }

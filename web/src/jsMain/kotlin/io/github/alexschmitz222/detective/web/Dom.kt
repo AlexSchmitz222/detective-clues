@@ -71,7 +71,8 @@ private fun create(node: Node): Element {
 }
 
 private fun update(element: Element, node: Node) {
-    for (name in element.getAttributeNames()) if (name !in node.attributes && name != "open") element.removeAttribute(name)
+    // The browser opens a dialog by itself, and the place of the finger in the guide is set by script.
+    for (name in element.getAttributeNames()) if (name !in node.attributes && name != "open" && name != "style") element.removeAttribute(name)
     for ((name, value) in node.attributes) if (element.getAttribute(name) != value) element.setAttribute(name, value)
     // By script: the rules in index.html forbid styles in attributes.
     val transform = if (node.shift == 0.0) "" else "translateY(${node.shift}px)"

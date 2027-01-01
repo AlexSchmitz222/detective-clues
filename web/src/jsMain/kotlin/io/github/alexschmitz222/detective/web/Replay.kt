@@ -82,12 +82,15 @@ class Playback(var step: Int, var playing: Boolean) {
 }
 
 /** To the first field that changed, unless one of them is in sight. */
-private fun scrollToChange() {
+fun scrollToChange() = showInTable(document.querySelectorAll(".changed").asList().map { it as Element })
+
+/** Scrolls the table to the first of these, unless one of them is in sight. */
+fun showInTable(wanted: List<Element>) {
     val frame = document.querySelector(".table-frame")?.getBoundingClientRect() ?: return
-    val changed = document.querySelectorAll(".changed").asList().map { it as Element }.ifEmpty { return }
+    if (wanted.isEmpty()) return
     val head = document.querySelector(".table-frame thead")?.getBoundingClientRect()?.bottom ?: frame.top
-    val inSight = changed.any { one -> one.getBoundingClientRect().let { it.top >= head && it.bottom <= frame.bottom && it.left >= frame.left && it.right <= frame.right } }
-    if (!inSight) changed.first().asDynamic().scrollIntoView(js("({block: 'center', inline: 'center'})"))
+    val inSight = wanted.any { one -> one.getBoundingClientRect().let { it.top >= head && it.bottom <= frame.bottom && it.left >= frame.left && it.right <= frame.right } }
+    if (!inSight) wanted.first().asDynamic().scrollIntoView(js("({block: 'center', inline: 'center'})"))
 }
 
 /** The game once more, step by step in the table. */
@@ -109,7 +112,7 @@ fun Node.replayPage(app: App, game: Game, start: Int?) {
     fun go(to: Int) { playback.pause(); playback.show(to, app) }
     el("div", "replay") {
         onShow = { scrollToChange() }
-        table(app, moment.sheet, "replay", moment.changed)
+        table(app, moment.sheet, "replay", moment.changed, still = true)
         el("div", "replay-side") {
             el("div", "replay-text") {
                 this["role"] = "status"

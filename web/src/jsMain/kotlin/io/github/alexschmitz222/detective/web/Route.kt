@@ -18,6 +18,7 @@ sealed class Route(val address: String, val parent: Route?) {
     data object Licences : Route("#/settings/licences", About)
     data object News : Route("#/settings/news", About)
     data object Introduction : Route("#/settings/introduction", Settings)
+    data object Guide : Route("#/settings/guide", Settings)
 
     /** Changes the edition with this [key], or a copy of it if it is not the user's own. */
     data class Edit(val key: String) : Route("#/settings/edition/$key", Editions)
@@ -29,7 +30,7 @@ sealed class Route(val address: String, val parent: Route?) {
 
     companion object {
         private val fixed by lazy {
-            listOf(Games, New, Wins, Settings, Look, AtTheTable, Angle, Marks, Editions, Effects, About, Backup, Licences, News, Introduction).associateBy { it.address }
+            listOf(Games, New, Wins, Settings, Look, AtTheTable, Angle, Marks, Editions, Effects, About, Backup, Licences, News, Introduction, Guide).associateBy { it.address }
         }
 
         /** An address that leads nowhere is the first page. */

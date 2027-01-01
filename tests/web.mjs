@@ -53,9 +53,9 @@ async function until(what, check, tries = 60) {
 
 const IN_FRONT = `const front = document.querySelector('dialog[open]') ?? document;
   const named = (e) => (e.getAttribute('aria-label') ?? e.innerText ?? '').trim().replace(/\\s+/g, ' ');`;
-/** The control with this name, in the dialog if one is open. */
+/** The control with this name, in the dialog if one is open. Those in the picture of the guide are only painted. */
 const find = (name) => until(name, () => run(`${IN_FRONT}
-  const all = [...front.querySelectorAll('button, a, input, summary, label, .handle, .field')].concat(...document.querySelectorAll('.notes button')).filter((e) => e.checkVisibility());
+  const all = [...front.querySelectorAll('button, a, input, summary, label, .handle, .field')].concat(...document.querySelectorAll('.notes button')).filter((e) => e.checkVisibility() && !e.closest('[inert]'));
   return all.find((e) => named(e) === arguments[0]) ?? all.find((e) => named(e).startsWith(arguments[0])) ?? null`, name));
 const id = (element) => Object.values(element)[0];
 /** The control, away from the edge, where a note can lie over it. */
@@ -111,11 +111,22 @@ const LAYOUT = `const wrong = new Set();
     if (about.width < 47.5 || about.height < 47.5) wrong.add(label(e) + ' is only ' + Math.round(box.width) + ' x ' + Math.round(box.height));
     if (!table?.contains(e) && (box.left < -0.5 || box.right > innerWidth + 0.5)) wrong.add(label(e) + ' sticks out');
   }
+  const aimed = front.querySelector('[data-aim]')?.getBoundingClientRect();
+  if (aimed) {
+    const finger = front.querySelector('.finger').getBoundingClientRect();
+    const around = front.querySelector('.guide').getBoundingClientRect();
+    const head = front.querySelector('[data-aim]').closest('tbody') ? table.querySelector('thead').getBoundingClientRect().bottom : around.top;
+    if (finger.left < aimed.left || finger.left > aimed.right || finger.top < aimed.top || finger.top > aimed.bottom) wrong.add('the finger points beside the field');
+    if (finger.top < head || finger.top > around.bottom || finger.left < around.left || finger.left > around.right) wrong.add('the finger points at something out of sight');
+    const guide = front.querySelector('.guide');
+    const picture = front.querySelector('.guide-picture').getBoundingClientRect();
+    if (guide.scrollHeight > guide.clientHeight + 1 && picture.bottom + guide.scrollTop + parseFloat(getComputedStyle(guide).paddingBottom) <= around.bottom + 1) wrong.add('the finger makes the page scroll');
+  }
   const rgb = (color) => color.match(/[\\d.]+/g).map(Number);
   const light = (color) => rgb(color).slice(0, 3).map((c) => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const behind = (e) => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if ((rgb(c)[3] ?? 1) > 0) return c; } return 'rgb(255, 255, 255)'; };
-  const all = [...front.querySelectorAll('*'), ...document.querySelectorAll('.notes *')].filter((e) => seen(e) && !e.closest(':disabled, .dot, .emoji, .unseen'));
+  const all = [...front.querySelectorAll('*'), ...document.querySelectorAll('.notes *')].filter((e) => seen(e) && !e.closest(':disabled, .dot, .emoji, .unseen') && getComputedStyle(e).clipPath === 'none');
   for (const e of all) {
     const style = getComputedStyle(e);
     const words = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
@@ -210,10 +221,50 @@ const steps = {
     await look('tour-tips-large');
     await run("document.documentElement.removeAttribute('style')");
     await tap('Weiter', 'Du markierst nur in der Tabelle.', 'Verdachte eintragen', 'Weiter', 'Weiter', 'Weiter', 'Weiter', 'Los geht’s');
+    await says('Ein Spiel beginnen');
+  },
+  async 'then shows new users how to use the app, until they have seen it or skip it'() {
+    await says('Ein Spiel beginnen');
+    await driver('POST', '/refresh');
+    await says('Seite 1 von 9: Ein Spiel beginnen');
+    const pages = ['Deine Karten', 'Jemand hat eine Karte nicht', 'Jemand zeigt dir eine Karte', 'Die App hilft dir', 'Vertippt?', 'Jemand fragt nach drei Karten', 'Die Lösung finden', 'Niemand soll mitlesen'];
+    for (const [index, title] of pages.entries()) {
+      await look(`guide-${index + 1}`);
+      await tap('Weiter');
+      await says(`Seite ${index + 2} von 9: ${title}`);
+    }
+    await look('guide-9');
+    await says('jederzeit in den Einstellungen');
+    await tap('Zurück');
+    // What stands there without any motion: the tick, and the cross beside it that the app makes.
+    await is('Frau Weiß, Lösung', 'ist die Lösung');
+    await is('Frau Weiß, Ben', 'hat die Karte nicht');
+    assert.deepEqual(await run("return [...document.querySelectorAll('.guide-scene .changed')].map((e) => e.getAttribute('aria-label').split(':')[0])"), ['Frau Weiß, Lösung', 'Frau Weiß, Ben']);
+    // The finger is at the field, and nobody can get into the picture.
+    const near = () => run(`const box = (s) => document.querySelector(s).getBoundingClientRect(); const [f, a] = [box('.finger'), box('[data-aim]')];
+      return f.left > a.left && f.left < a.right && f.top > a.top && f.top < a.bottom`);
+    await until('the finger at the field', near);
+    assert.equal(await run("return document.querySelector('.guide-scene').inert"), true);
+    await tap('Weiter', 'Los geht’s');
     await says('Noch keine Spiele');
     await driver('POST', '/refresh');
     await says('Noch keine Spiele');
+    assert.deepEqual(await games(), []);
     await look('first');
+  },
+  async 'the guide can be seen again, and its finger moves for those who like motion'() {
+    await tap('So benutzt du die App');
+    await tap('Überspringen');
+    await says('Noch keine Spiele');
+    await run("const ask = window.matchMedia.bind(window); window.matchMedia = (what) => what.includes('reduced-motion') ? { matches: false } : ask(what)");
+    await tap('So benutzt du die App');
+    await until('the names after a tap on “Neues Spiel”', () => run("return document.querySelectorAll('.guide-scene .text-field').length === 3"), 120);
+    await tap('Überspringen');
+    await page('settings', 'Einführung');
+    await tap('So benutzt du die App', 'Überspringen');
+    await says('Am Tisch');
+    await driver('POST', '/url', { url: `${HOME}#/` });
+    await says('Noch keine Spiele');
   },
   async 'says what is missing before a game can begin'() {
     await tap('Neues Spiel', 'Spiel starten');
@@ -687,6 +738,11 @@ const steps = {
       backup: () => page('settings/backup', 'Backup importieren'),
       news: () => page('settings/news', '0.5.1'),
       tour: () => page('settings/introduction', 'Willkommen'),
+      guide: () => page('settings/guide', 'Ein Spiel beginnen'),
+      guideCards: () => tap('Weiter'),
+      guideTable: () => tap('Weiter', 'Weiter'),
+      guideNote: () => tap('Weiter', 'Weiter', 'Weiter'),
+      guideEnd: () => tap('Weiter', 'Weiter'),
       replay: () => page('game/long/replay/20', 'Schritt 20'),
       new: () => page('new', 'Spielen mit'),
       photo: () => tap('Ausgabe', 'Ausgabe per Foto erkennen'),
@@ -892,6 +948,15 @@ const steps = {
     await tap('More', 'Play back the game');
     await says('Step');
     await tap('Back');
+    // The guide shows what this user does by hand, and leads back into the game.
+    await tap('More', 'Help', 'How to use the app', 'Next', 'Next', 'Next', 'Next');
+    await says('The others do not have it');
+    assert.equal(await run("return document.querySelectorAll('.guide-scene .changed').length"), 2);
+    await tap('Next', 'Next');
+    await says('Somebody has none of three cards');
+    await look('guide-paper');
+    await tap('Skip');
+    await is('Salon, David', 'does not have the card');
   },
   async 'with hints it tells that something follows, and where only when asked'() {
     await tap('More', 'Level of help');

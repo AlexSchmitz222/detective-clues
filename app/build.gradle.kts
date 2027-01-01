@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.alexschmitz222.detective"
         minSdk = 29
         targetSdk = 37
-        versionCode = 12
-        versionName = "0.9.1"
+        versionCode = 13
+        versionName = "0.10.0"
     }
 
     // Local release signing: keystore.properties (not in git) points to a key outside the repository.

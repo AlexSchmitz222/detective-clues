@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
+import io.github.alexschmitz222.detective.core.Aim
 import io.github.alexschmitz222.detective.core.Category
 import io.github.alexschmitz222.detective.core.Cell
 import io.github.alexschmitz222.detective.core.Field
@@ -87,10 +88,10 @@ class TableActions(
 /**
  * The note sheet: a row for each card, a column for the solution, for me and for the others in the order they sit after me.
  * The names of the cards and the head stay in place; the columns scroll together where they do not fit. Without [actions] it
- * is only to look at. The [changed] fields stand out.
+ * is only to look at. The [changed] fields stand out. [target]: what the finger of the guide points at.
  */
 @Composable
-fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: TableActions?, changed: Set<Cell> = emptySet()) {
+fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: TableActions?, changed: Set<Cell> = emptySet(), target: Target? = null) {
     val game = sheet.game
     val solution = stringResource(R.string.solution)
     val owners = remember(game.players, game.me, solution) {
@@ -107,7 +108,7 @@ fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: 
         val step = with(LocalDensity.current) { column.toPx() }
         LaunchedEffect(changed) { scroll.show(owners.indices.filter { index -> changed.any { it.owner == owners[index].id } }, step) }
         Column {
-            Head(owners, nameWidth, column, scroll, actions?.onName?.takeIf { !game.finished })
+            Head(owners, nameWidth, column, scroll, target, actions?.onName?.takeIf { !game.finished })
             LazyColumn(Modifier.fillMaxSize(), list) {
                 for (category in Category.entries) {
                     item(category.id) {
@@ -128,7 +129,7 @@ fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: 
                             Row(Modifier.weight(1f).horizontalScroll(scroll)) {
                                 for (owner in owners) {
                                     val cell = Cell(card.key, owner.id)
-                                    val size = Modifier.width(column).fillMaxHeight().heightIn(min = TableSizes.field)
+                                    val size = Modifier.width(column).fillMaxHeight().heightIn(min = TableSizes.field).aimedAt(target, Aim.Field(cell))
                                     // Nobody else has a card of mine; there it counts who saw it. What stands in an entry is changed there.
                                     val mine = card.key in game.myCards && !owner.me && owner.id != SOLUTION
                                     SheetField(
@@ -209,12 +210,12 @@ private fun SheetField(
 private const val UNKNOWN_SIGN = "•"
 
 @Composable
-private fun Head(owners: List<Owner>, nameWidth: Dp, column: Dp, scroll: ScrollState, onName: ((Int) -> Unit)?) =
+private fun Head(owners: List<Owner>, nameWidth: Dp, column: Dp, scroll: ScrollState, target: Target?, onName: ((Int) -> Unit)?) =
     Row(Modifier.fillMaxWidth().padding(vertical = Spacing.small), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(nameWidth))
         Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
             for (owner in owners) Box(
-                Modifier.width(column).padding(horizontal = Spacing.hair).then(if (onName == null || owner.me || owner.id == SOLUTION) Modifier else Modifier.named(onName, owner.id)),
+                Modifier.width(column).aimedAt(target, Aim.Name(owner.id)).padding(horizontal = Spacing.hair).then(if (onName == null || owner.me || owner.id == SOLUTION) Modifier else Modifier.named(onName, owner.id)),
                 Alignment.Center,
             ) { Text(
                 owner.name,

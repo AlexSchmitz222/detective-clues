@@ -84,8 +84,9 @@ fun Node.section(title: String, content: Node.() -> Unit) = el("section", "group
 
 fun words(text: String): Node.() -> Unit = { el("span", text = text) }
 
-/** A choice among others that shows with a tick, not only with its colour, that it is [selected]. */
-fun Node.chip(text: String, selected: Boolean, key: String? = null, sign: (Node.() -> Unit)? = null, onTap: () -> Unit) = el("button", "chip", key = key) {
+/** A choice among others that shows with a tick, not only with its colour, that it is [selected]. [aimed]: the finger of the guide points at it. */
+fun Node.chip(text: String, selected: Boolean, key: String? = null, aimed: Boolean = false, sign: (Node.() -> Unit)? = null, onTap: () -> Unit) = el("button", "chip", key = key) {
+    if (aimed) this["data-aim"] = ""
     this["type"] = "button"
     this["aria-pressed"] = selected.toString()
     if (selected) icon(Icons.check_bold, "icon small-icon") else sign?.invoke(this)
@@ -93,8 +94,8 @@ fun Node.chip(text: String, selected: Boolean, key: String? = null, sign: (Node.
     on("click") { onTap() }
 }
 
-fun Node.cardChip(card: Card, selected: Boolean, onTap: () -> Unit) =
-    chip(card.name, selected, card.key, if (card.symbol == null && Editions.tint(card) == null) null else ({ cardSign(card) }), onTap)
+fun Node.cardChip(card: Card, selected: Boolean, aimed: Boolean = false, onTap: () -> Unit) =
+    chip(card.name, selected, card.key, aimed, if (card.symbol == null && Editions.tint(card) == null) null else ({ cardSign(card) }), onTap)
 
 /** The colour or symbol of a card, only beside its name. */
 fun Node.cardSign(card: Card) {

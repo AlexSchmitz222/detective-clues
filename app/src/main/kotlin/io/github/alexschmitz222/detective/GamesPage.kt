@@ -44,6 +44,7 @@ fun formatDate(millis: Long): String =
 fun GamesPage(
     games: List<Stored>, updates: Updates, onNew: () -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit, onSettings: () -> Unit,
     onWins: (() -> Unit)?,
+    onGuide: () -> Unit,
     onCode: () -> Unit,
 ) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -55,7 +56,10 @@ fun GamesPage(
                 ToolButton(R.drawable.ic_cog_outline, stringResource(R.string.settings), onSettings)
             },
         ) {
-            if (games.isEmpty()) item { EmptyState(R.drawable.ic_cards_outline, stringResource(R.string.no_games)) }
+            if (games.isEmpty()) item {
+                EmptyState(R.drawable.ic_cards_outline, stringResource(R.string.no_games))
+                PillButton(stringResource(R.string.guide), onGuide, icon = R.drawable.ic_play)
+            }
             items(games, { it.id }) { stored ->
                 when (stored) {
                     is Readable -> GameRow(stored.game, { onOpen(stored.id) }) { deleting = stored.id }

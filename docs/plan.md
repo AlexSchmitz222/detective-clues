@@ -20,6 +20,8 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 | 6 | PWA als schlanke Webseite auf der gemeinsamen Logik | online seit 01.01.2027 |
 | | Nachtrag: nach dem Spiel bleibt alles offen, Einführung mit Zusammenfassung | 0.8.0 |
 | 7 | Hilfestufen, „hat eine von drei“, Siegesliste, Schutz der App-Übersicht | 0.9.0 |
+| | Nachtrag: neue Einstellungen nach dem Update gleich zum Einstellen | 0.9.1 |
+| 8 | „So benutzt du die App“: animierte Anleitung für den ersten Start | 0.10.0 |
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 
@@ -171,6 +173,18 @@ Gewünscht am 01.01.2027: mehr Funktionen, aber es soll nicht zu einfach werden.
 - „Hat eine davon“ und „Hat keine davon“ gibt es auf jeder Stufe: Tipp auf den Namen über der Spalte.
 - Siegesliste und Schutz der App-Übersicht (ab Android 13) hängen nicht an der Stufe.
 - **Verworfen:** „Runde teilen“ per QR-Code und alles im lokalen Netz. Es nützt nur, wenn mehrere am Tisch die App benutzen.
+
+## Paket 8: „So benutzt du die App“ (0.10.0)
+
+Für Leute, die sich mit Technik nicht gut auskennen. Ein Finger macht in der echten Tabelle vor, was zu tun ist; darüber stehen ein oder zwei einfache Sätze.
+
+- Ein Handgriff pro Seite, neun Seiten: Spiel beginnen, eigene Karten, Kreuz, Haken, was die App selbst macht, Vertippt, Verdacht eintragen
+  (oder Tipp auf den Namen), Lösung, Auge.
+- Passt sich an: Auf Stufe „Papier“ macht der Finger alle Kreuze selbst. Ohne „Verdachte eintragen“ zeigt er den Tipp auf den Namen.
+- Weiter geht es erst mit „Weiter“, damit niemand hetzen muss. Jede Seite läuft zweimal von selbst, danach mit „Noch einmal zeigen“.
+- Kommt nach der Einführung, auch wenn diese übersprungen wurde, aber nicht, wenn jemand Spiele mitbringt. Später in den Einstellungen, in der
+  Hilfe eines Spiels und auf der leeren ersten Seite.
+- Ohne Animationen steht je Seite ein Bild mit dem Ergebnis. Für TalkBack sagt der Text alles, das Bild bleibt stumm.
 
 ---
 

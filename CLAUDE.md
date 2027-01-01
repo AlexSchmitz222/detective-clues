@@ -51,6 +51,9 @@ other emulators or phones.
 - The introduction (`Introduction.kt` in both apps) ends with a summary, as in the sibling apps. A new setting that is asked there gets its line in it.
 - Every new setting is also shown once after the update, with its control and not only as news: set `since` of its page (`Step`) to the
   version of the release, in both apps, and make a page if there is none that fits.
+- "How to use the app" (`Guide` in `core/`, `GuidePage.kt`, web: `Guide.kt`): the script is a small game played by the real rules, and the picture is
+  built from the pieces of the app. Whoever changes a handgrip that it shows changes the guide too. One handgrip per page, simple words, no
+  technical terms; the words alone must be enough, the picture is silent for TalkBack. It comes once after the introduction (`guideDue`).
 - Two angles, one to cover and one to show; `LayDown` keeps them apart. A new game is never covered.
 - Hidden mode leaves the page empty, also for TalkBack: not even how far it was scrolled may show. Check it for every new view.
   The sheet of an entry may stay open, but tells nothing that only I know.
@@ -66,7 +69,7 @@ other emulators or phones.
   the caches of the service worker, the key file.
 - The signing key is `~/.android/cluedetective-release.jks`; with another key an update would delete the games.
 
-Terms: Spiel/game, Spiel abschließen/finish game, Mitspieler/player, Verdacht (plural Verdachte)/suspicion, falsche Anklage/wrong accusation, Lösung/solution,
+Terms: Anleitung „So benutzt du die App“/guide, Einführung/introduction, Spiel/game, Spiel abschließen/finish game, Mitspieler/player, Verdacht (plural Verdachte)/suspicion, falsche Anklage/wrong accusation, Lösung/solution,
 Hilfestufe/level of help (Papier/paper, Ausfüllen/fill in, Hinweise/hints, Mitkombinieren/combine clues), Siegesliste/list of wins, Tabelle/table, Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
 Tatwerkzeug/weapon, offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
 Update/update, Texterkennung/text recognition, Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.

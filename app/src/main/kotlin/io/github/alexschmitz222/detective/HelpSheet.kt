@@ -10,9 +10,10 @@ import androidx.compose.ui.res.stringResource
 import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.Marks
 
-/** What the signs in the table mean. Tells nothing about the game, so it can be opened while the notes are hidden. */
+/** What the signs in the table mean, and the way to the guide. Tells nothing about the game, so it can be opened while the notes are hidden. */
 @Composable
-fun HelpSheet(onDismiss: () -> Unit) = AppSheet(stringResource(R.string.help), onDismiss) {
+fun HelpSheet(onGuide: () -> Unit, onDismiss: () -> Unit) = AppSheet(stringResource(R.string.help), onDismiss) {
+    PillButton(stringResource(R.string.guide), onGuide, icon = R.drawable.ic_play)
     Heading(stringResource(R.string.help_signs))
     NoteRow(markIcon(Marks.YES), stringResource(R.string.help_yes), stringResource(R.string.help_yes_text))
     NoteRow(markIcon(Marks.NO), stringResource(R.string.help_no), stringResource(R.string.help_no_text))

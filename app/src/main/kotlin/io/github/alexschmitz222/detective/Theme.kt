@@ -79,6 +79,14 @@ val ConfettiFlutter = 14.dp
 val IntroductionIcon = 72.dp
 val IntroductionDot = 8.dp
 
+/** The finger that shows the handgrips in the guide, the ring around what it taps, and the edge that sets both off. */
+val GuideFinger = 48.dp
+val GuideRing = 64.dp
+val GuideEdge = 2.dp
+
+/** The least height of the picture in the guide. */
+val GuidePicture = 300.dp
+
 /** The few distances of the app: between items in a group, between groups, and the outer margin of a page. */
 object Spacing {
     val hair = 1.dp

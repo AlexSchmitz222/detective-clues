@@ -62,6 +62,9 @@ class Settings(private val store: Store) {
     /** The version whose introduction or news the user has seen; null before the first one. Stays when the settings are reset. */
     var seenVersion by text("seen_version")
 
+    /** A new user has not seen the guide yet. Kept, so that it also comes if the page was left before. */
+    var guideDue by flag("guide_due", false)
+
     /** The game that was open when the app was left. */
     var lastGame by text("last_game")
 

@@ -33,7 +33,10 @@ fun Node.settingsPage(app: App) = subPage(app, Texts.settings()) {
         val device = encode("$APP_NAME $VERSION (web), ${window.navigator.userAgent}")
         linkRow(Icons.bug_outline, Texts.report_problem(), Texts.report_problem_short(), "$REPOSITORY/issues/new?body=$device")
     }
-    section(Texts.introduction()) { button("pill", Texts.repeat_introduction(), Icons.refresh) { app.open(Route.Introduction) } }
+    section(Texts.introduction()) {
+        button("pill", Texts.guide(), Icons.play) { app.open(Route.Guide) }
+        button("pill", Texts.repeat_introduction(), Icons.refresh) { app.open(Route.Introduction) }
+    }
     section(Texts.reset()) {
         button("pill", Texts.reset_settings(), Icons.cog_refresh_outline) {
             app.ask(Texts.reset_settings_question(), Texts.reset_settings_text(), Texts.reset()) { app.set { reset() } }

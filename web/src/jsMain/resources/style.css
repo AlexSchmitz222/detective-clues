@@ -53,7 +53,8 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
   height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.head { display: flex; align-items: center; gap: var(--small); padding: var(--small) var(--medium); }
+/* As high as with a button, so that nothing jumps when one goes. */
+.head { display: flex; align-items: center; gap: var(--small); min-height: calc(var(--touch) + 2 * var(--small)); padding: var(--small) var(--medium); }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--small) var(--medium) var(--medium); display: flex; flex-direction: column; gap: var(--medium); }
 .scroll > * { flex-shrink: 0; }
 .list { gap: var(--small); }
@@ -185,7 +186,8 @@ ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
 
 /* The table. The names of the cards and the head stay in place; the columns share the width and scroll where they do not fit.
    The names give way as in the Android app (TableSizes), and with large letters several columns can still be seen. */
-.table-frame { container-type: inline-size; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--small) var(--small); }
+/* What is scrolled to must not end up below the head or the names, which stay in place. */
+.table-frame { container-type: inline-size; scroll-padding: calc(max(var(--touch), 2rem) + 2 * var(--small)) 0 0 40%; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--small) var(--small); }
 table {
   --column: clamp(var(--touch), 3rem, 77px);
   --name: min(9.25rem, 40cqw, max(7.75rem, 100cqw - var(--columns) * var(--column)));
@@ -231,6 +233,32 @@ td { padding: 0; height: var(--touch); }
 .replay-tools > span { flex: 1; min-width: 0; }
 .tool:disabled { color: var(--quiet); opacity: 0.5; cursor: default; }
 
+/* The guide: the words, and below them a piece of the app with a finger that shows what to tap. */
+.guide { flex: 1; min-height: 0; width: 100%; max-width: 720px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--medium); padding: 0 var(--small) var(--medium); overflow-y: auto; }
+.guide-name { font-size: 0.9rem; font-weight: 500; color: var(--quiet); }
+/* The picture takes the room that is left. With large letters that can be too little; then both scroll. */
+.guide-words { flex: none; display: flex; flex-direction: column; gap: var(--small); padding: 0 var(--small); }
+.guide-words > * { flex-shrink: 0; }
+.guide-picture { position: relative; flex: 1 0 max(300px, 17rem); border: 1px solid var(--faint-line); border-radius: var(--round); }
+.guide-scene { container-type: size; position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; pointer-events: none; }
+.guide-scene > .head, .guide-scene > .foot { flex: none; }
+.guide-title { flex: 1; min-width: 0; font-size: 1.1rem; }
+.guide-gap { flex: 1; }
+.guide-scene .text-field { flex: none; }
+@container (max-height: 479px) { .guide-extra { display: none; } }
+/* With large letters the name would take the room from what matters; a screen reader still reads it. */
+.guide-head { container-type: inline-size; justify-content: flex-end; }
+@container (max-width: 16rem) { .guide-name { position: absolute; flex: none; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* What the finger moves in: a little more than the picture, but never more than the page, or it would begin to scroll. */
+.guide-hand { position: absolute; inset: calc(-1 * var(--small)) calc(-1 * var(--small)) calc(-1 * var(--medium)); overflow: hidden; pointer-events: none; }
+/* Its place is the point that it taps. */
+.finger { position: absolute; left: 80%; top: 70%; width: 0; height: 0; }
+.finger .icon { position: absolute; left: -22px; top: -6px; width: 48px; height: 48px; color: var(--text); stroke: var(--page); stroke-width: 1.5px; paint-order: stroke; transform-origin: 22px 6px; }
+.ring { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border: 3px solid var(--primary); border-radius: 50%; box-shadow: 0 0 0 2px var(--page); opacity: 0; }
+.pressed .icon { transform: scale(0.85); }
+.pressed .ring { opacity: 1; }
+.guide-again { position: absolute; left: 50%; bottom: var(--medium); transform: translateX(-50%); width: max-content; max-width: 90%; }
+
 /* What lies over a page. */
 .sheet {
   width: 100%; max-width: 640px; max-height: 92vh; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 28px 28px 0 0;
@@ -250,13 +278,18 @@ td { padding: 0; height: var(--touch); }
   .above { display: flex; align-items: center; }
   .above > * { flex: 1; min-width: 0; }
   .high-only { display: none; }
-  .head { padding-block: 4px; }
+  .head { min-height: calc(var(--touch) + 8px); padding-block: 4px; }
   .sheet-foot { flex-direction: row; align-items: center; padding-block: 4px var(--small); }
   .sheet-foot > * { flex: 1; }
   .angles { flex-direction: row; align-items: center; }
   .angles > * { flex: 1; }
   .tour-foot { flex-direction: row; align-items: center; justify-content: space-between; }
   .tour-buttons { flex: 1; }
+  .guide { flex-direction: row; max-width: none; }
+  .guide { overflow: hidden; }
+  .guide-words { flex: 1; overflow-y: auto; }
+  .guide-picture { flex: 2; }
+  .guide-scene > .foot { padding-block: 4px; }
   .replay { flex-direction: row; }
   .replay-side { flex: 2; max-width: none; display: flex; flex-direction: column; }
   .replay .table-frame { flex: 3; }
@@ -265,6 +298,9 @@ td { padding: 0; height: var(--touch); }
 .confetti { --colours: #d32f2f, #ffca28, #2e9e40, #1e6fd9, #7b1fa2, #f48fb1; position: fixed; inset: 0; z-index: 9; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .dragging .player:not(.lifted) { transition: transform 0.15s; }
+  /* As long as GuideTimes.MOVE and PRESS say. */
+  .finger { transition: left 0.8s ease-in-out, top 0.8s ease-in-out; }
+  .finger .icon, .ring { transition: transform 0.2s, opacity 0.2s; }
   .sheet[open] { animation: rise 0.2s ease-out; }
   .sheet-body { scroll-behavior: smooth; }
   @keyframes rise { from { transform: translateY(24px); opacity: 0; } }

@@ -60,17 +60,20 @@ fun Node.introduction(app: App, tour: Tour) {
         el("h2", "headline", step.title)
         content(app, step, tour.since) { go(tour.steps.indexOf(it)) }
     }
-    el("footer", "foot tour-foot") {
-        if (tour.steps.size > 1) el("div", "dots") {
-            // For a screen reader one sentence instead, read out on each page.
-            el("span", "unseen", Texts.intro_step(tour.at + 1, tour.steps.size, step.title)) { this["role"] = "status" }
-            for (index in tour.steps.indices) el("span", if (index == tour.at) "step now" else "step")
-        }
-        el("div", "tour-buttons") {
-            if (tour.at > 0) button("pill", Texts.back(), key = "back") { go(tour.at - 1) }
-            if (tour.at == tour.steps.lastIndex) button("pill primary", Texts.start(), key = "on", onTap = app::endTour)
-            else button("pill primary", Texts.next(), key = "on") { go(tour.at + 1) }
-        }
+    stepFoot(tour.at, tour.steps.size, step.title, ::go, app::endTour)
+}
+
+/** Below the pages that are turned one by one: how far one is, and the ways back and on. */
+fun Node.stepFoot(at: Int, count: Int, title: String, onGo: (Int) -> Unit, onDone: () -> Unit) = el("footer", "foot tour-foot") {
+    if (count > 1) el("div", "dots") {
+        // For a screen reader one sentence instead, read out on each page.
+        el("span", "unseen", Texts.intro_step(at + 1, count, title)) { this["role"] = "status" }
+        for (index in 0 until count) el("span", if (index == at) "step now" else "step")
+    }
+    el("div", "tour-buttons") {
+        if (at > 0) button("pill", Texts.back(), key = "back") { onGo(at - 1) }
+        if (at == count - 1) button("pill primary", Texts.start(), key = "on", onTap = onDone)
+        else button("pill primary", Texts.next(), key = "on") { onGo(at + 1) }
     }
 }
 

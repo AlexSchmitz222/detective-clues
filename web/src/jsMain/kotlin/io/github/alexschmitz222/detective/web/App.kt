@@ -106,6 +106,10 @@ class App(private val store: Store, private val root: HTMLElement) {
     /** The introduction or the news, in place of all pages. */
     var tour: Tour? = null
 
+    /** The guide, also in place of all pages. */
+    var guide: GuideShow? = null
+        private set
+
     /** Between the screen and the table in degrees, while the page for it is open. */
     var angle: Int? = null
         private set
@@ -142,14 +146,25 @@ class App(private val store: Store, private val root: HTMLElement) {
         // After a reload an iPhone asks for the permission again, which goes only with a tap.
         document.addEventListener("click", { if (settings.autoHide) Motion.ask(::cannotTell) }, js("({once: true, capture: true})"))
         applyLook()
-        draw()
+        if (tour == null && settings.guideDue || route == Route.Guide) beginGuide() else draw()
+    }
+
+    private fun beginGuide() {
+        val show = GuideShow(this)
+        guide = show
+        show.open(0)
+    }
+
+    private fun leaveGuide() {
+        guide?.stop()
+        guide = null
     }
 
     fun draw() {
         if (sheet != Sheet.Photo) photo.stop()
         document.title = title()
         show(root, page())
-        val game = current?.takeIf { tour == null }
+        val game = current?.takeIf { tour == null && guide == null }
         val running = game?.finished == false
         Screen.keepOn(running && route is Route.Play || game != null && route is Route.Replay)
         // Covered by hand, the notes stay covered, whatever happens to the phone.
@@ -219,9 +234,10 @@ class App(private val store: Store, private val root: HTMLElement) {
         playback = null
         angle = null
         tour = if (route == Route.Introduction) Tour.again(games.isEmpty()) else null
+        leaveGuide()
         (route as? Route.Play)?.let { settings.lastGame = it.id }
         if (route == Route.Games) settings.lastGame = null
-        draw()
+        if (route == Route.Guide) beginGuide() else draw()
         // So that a screen reader begins with the new page.
         root.querySelector("h1")?.asDynamic()?.focus(js("({preventScroll: true})"))
     }
@@ -245,9 +261,17 @@ class App(private val store: Store, private val root: HTMLElement) {
     }
 
     fun endTour() {
+        // Who brings games along knows the app already.
+        if (settings.seenVersion == null && games.isEmpty()) settings.guideDue = true
         settings.seenVersion = VERSION
         tour = null
-        if (route == Route.Introduction) back() else draw()
+        if (route == Route.Introduction) back() else if (settings.guideDue) beginGuide() else draw()
+    }
+
+    fun endGuide() {
+        settings.guideDue = false
+        leaveGuide()
+        if (route == Route.Guide) back() else draw()
     }
 
     /** The released versions, or only those newer than [since]; empty until they are loaded. */

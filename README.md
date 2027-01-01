@@ -46,6 +46,8 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
   sheet; a board has only the rooms, which several editions share.
 - **Backup** as a file, to keep or to take along to another phone. An import never changes what is there.
 - Two to six players, any number of games, and a list of who has won how often.
+- **How to use the app**: a finger shows the most important handgrips in a small game, one on each page. It comes at the first start, can be
+  skipped, and is in the settings and in the help of a game afterwards.
 - An introduction, shortcuts at the app icon, dynamic colours from the wallpaper, and confetti for the winner. All effects can be switched off.
 - A notice on the first page when there is a newer version, if you leave that on.
 - English and German, light and dark, usable with a screen reader and with large fonts.

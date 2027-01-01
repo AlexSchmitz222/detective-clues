@@ -129,6 +129,7 @@ private fun Node.marking(app: App, game: Game, cell: Cell) {
 /** What the signs in the table mean. Tells nothing about the game, so it can be opened while the notes are hidden. */
 private fun Node.help(app: App) = sheet(Texts.help(), app::closeSheet, "help") {
     fun Node.explained(icon: String, title: String, text: String) = row(words(title), below = listOf(text), icon = icon)
+    button("pill", Texts.guide(), Icons.play) { app.open(Route.Guide) }
     el("h3", text = Texts.help_signs())
     explained(Icons.check_bold, Texts.help_yes(), Texts.help_yes_text())
     explained(Icons.close_thick, Texts.help_no(), Texts.help_no_text())

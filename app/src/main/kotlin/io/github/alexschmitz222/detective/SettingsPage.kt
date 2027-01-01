@@ -60,7 +60,10 @@ fun SettingsPage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> Un
         }
         LinkRow(R.drawable.ic_bug_outline, R.string.crash_reports) { onOpen(Page.CRASHES) }
     }
-    Group(R.string.introduction) { PillButton(stringResource(R.string.repeat_introduction), { onOpen(Page.INTRODUCTION) }, icon = R.drawable.ic_refresh) }
+    Group(R.string.introduction) {
+        PillButton(stringResource(R.string.guide), { onOpen(Page.GUIDE) }, icon = R.drawable.ic_play)
+        PillButton(stringResource(R.string.repeat_introduction), { onOpen(Page.INTRODUCTION) }, icon = R.drawable.ic_refresh)
+    }
     Group(R.string.reset) { Resets(settings) }
 }
 

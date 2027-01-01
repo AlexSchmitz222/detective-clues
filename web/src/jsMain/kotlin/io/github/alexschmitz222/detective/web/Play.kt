@@ -2,6 +2,7 @@
 package io.github.alexschmitz222.detective.web
 
 import io.github.alexschmitz222.detective.core.Accusation
+import io.github.alexschmitz222.detective.core.Aim
 import io.github.alexschmitz222.detective.core.Category
 import io.github.alexschmitz222.detective.core.Cell
 import io.github.alexschmitz222.detective.core.Deal
@@ -107,9 +108,10 @@ private class Owner(val id: Int, val name: String, val me: Boolean)
 
 /**
  * A row for each card, a column for the solution, for me and for the others in the order they sit after me. [name]: remembers under it
- * how far it was scrolled. With [changed] it is a picture of an earlier time in which these fields stand out, and nothing can be tapped.
+ * how far it was scrolled. The [changed] fields stand out. [still]: a picture of an earlier time, in which nothing can be tapped.
+ * [aim]: what the finger of the guide points at.
  */
-fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell>? = null) {
+fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell> = emptySet(), still: Boolean = false, aim: Aim? = null) {
     val game = sheet.game
     val owners = listOf(Owner(SOLUTION, Texts.solution(), false)) +
         (listOf(game.me) + game.answering(game.me)).map { Owner(it, game.player(it).name, it == game.me) }
@@ -121,7 +123,11 @@ fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell>? = n
             el("thead") {
                 el("tr") {
                     el("td")
-                    for (owner in owners) el("th", if (owner.me) "me" else null) { this["scope"] = "col"; ownerHead(app, owner, changed == null && !game.finished) }
+                    for (owner in owners) el("th", if (owner.me) "me" else null) {
+                        this["scope"] = "col"
+                        if (aim == Aim.Name(owner.id)) this["data-aim"] = ""
+                        ownerHead(app, owner, !still && !game.finished)
+                    }
                 }
             }
             for (category in Category.entries) el("tbody") {
@@ -136,14 +142,15 @@ fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell>? = n
                 for (card in game.cards.filter { it.category == category }) el("tr") {
                     el("th", "card") {
                         this["scope"] = "row"
-                        if (changed == null) this["id"] = rowId(card.key)
+                        if (!still) this["id"] = rowId(card.key)
                         el("span", "card-name") { cardSign(card); el("span", text = card.name) }
                     }
                     for (owner in owners) el("td") {
                         val cell = Cell(card.key, owner.id)
+                        if (aim == Aim.Field(cell)) this["data-aim"] = ""
                         // Nobody else has a card of mine; there it counts who saw it. What stands in an entry is changed there.
                         val mine = card.key in game.myCards && !owner.me && owner.id != SOLUTION
-                        field(app, game, cell, "${card.name}, ${owner.name}", sheet[cell], mine, cell in inEntries, changed)
+                        field(app, game, cell, "${card.name}, ${owner.name}", sheet[cell], mine, cell in inEntries, cell in changed, still)
                     }
                 }
             }
@@ -162,8 +169,8 @@ private fun Node.ownerHead(app: App, owner: Owner, running: Boolean) {
 /** Adds to the [state] of a field the entries that say it is one of three. */
 fun among(state: String, field: Field): String = if (field.among.isEmpty()) state else Texts.field_among(state, field.among.joinToString())
 
-/** One field in the look that says where its sign comes from. [name]: the card and the owner. [changed]: see [table]. */
-private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Field, mine: Boolean, inEntry: Boolean, changed: Set<Cell>?) {
+/** One field in the look that says where its sign comes from. [name]: the card and the owner. [still]: see [table]. */
+private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Field, mine: Boolean, inEntry: Boolean, changed: Boolean, still: Boolean) {
     val solution = cell.owner == SOLUTION
     val own = field.note?.let { app.library.mark(it) ?: OwnMark(it, UNKNOWN_SIGN, Texts.own_mark()) }
     val mark = field.mark
@@ -175,7 +182,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
             .let { if (own != null) Texts.field_noted(it, own.meaning) else it }
     }.let { among(it, field) }
     val onTap: (() -> Unit)? = when {
-        changed != null -> null
+        still -> null
         mine && inEntry || !mine && field.origin == Origin.CERTAIN -> null
         !mine && field.origin == Origin.DERIVED -> ({ app.open(Sheet.Why(cell)) })
         // It goes from hand to hand: a tap only tells the history.
@@ -190,7 +197,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
         mark == Marks.MAYBE || own != null && mark == null -> "maybe"
         else -> "open"
     }
-    el(if (onTap == null) "span" else "button", "field $look" + (if (onTap != null) " framed" else "") + if (changed != null && cell in changed) " changed" else "") {
+    el(if (onTap == null) "span" else "button", "field $look" + (if (onTap != null) " framed" else "") + if (changed) " changed" else "") {
         if (onTap == null) this["role"] = "img" else this["type"] = "button"
         this["aria-label"] = "$name: $state"
         when {
@@ -202,7 +209,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
         // The small numbers of the entries it can be meant by stand only where there is no sign of the app or a tick.
         val corner = if (own != null && mark != null) own.sign else field.numbers
         if (corner.isNotEmpty()) el("span", "corner", corner)
-        if (changed == null) hold({ app.open(Sheet.Marking(cell)) }, onTap)
+        if (!still) hold({ app.open(Sheet.Marking(cell)) }, onTap)
     }
 }
 

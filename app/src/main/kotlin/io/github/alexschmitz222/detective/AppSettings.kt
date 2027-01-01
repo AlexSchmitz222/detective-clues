@@ -77,6 +77,9 @@ class AppSettings(context: Context) {
     /** The version whose introduction or news the user has seen; null before the first one. Stays when the settings are reset. */
     var seenVersion by setting(stored.getString("seen_version", null)) { putString("seen_version", it) }
 
+    /** A new user has not seen the guide yet. Kept, so that it also comes if the app was closed before. */
+    var guideDue by setting(stored.getBoolean("guide_due", false)) { putBoolean("guide_due", it) }
+
     /** What the user chose about looking for updates; null: nothing yet. */
     private var updateChoice by setting(if (stored.contains(UPDATE_CHECK)) stored.getBoolean(UPDATE_CHECK, true) else null) { choice ->
         if (choice == null) remove(UPDATE_CHECK) else putBoolean(UPDATE_CHECK, choice)

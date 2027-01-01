@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-01
+
+### Added
+
+- “How to use the app”: a finger shows the most important handgrips in a small game, one on each page and in simple words. It comes after
+  the introduction in a new app and can be skipped at any time. You find it again in the settings, in the help of a game, and on the
+  first page as long as there is no game.
+
 ## [0.9.1] - 2027-01-01
 
 ### Changed

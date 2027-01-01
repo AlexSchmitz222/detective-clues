@@ -30,7 +30,7 @@ import io.github.alexschmitz222.detective.core.Standings
 import io.github.alexschmitz222.detective.core.Versions
 import io.github.alexschmitz222.detective.core.covered
 
-enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES, AT_THE_TABLE, ABOUT, WINS }
+enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES, AT_THE_TABLE, ABOUT, WINS, GUIDE }
 
 /** They show notes, so they are covered when the phone is laid down. */
 private val GamePages = setOf(Page.GAME, Page.SETUP, Page.REPLAY)
@@ -40,7 +40,7 @@ private val PagesSaver = listSaver<List<Page>, String>(save = { pages -> pages.m
 /** Before 0.4.0 the app did not note what the user had seen; the news begin after this version then. */
 private const val UNKNOWN_VERSION = "0.2.0"
 
-/** The introduction for new users, the news after an update, or else the app itself. [onDone]: what [wanted] asks for is done. */
+/** The introduction and the guide for new users, the news after an update, or else the app itself. [onDone]: what [wanted] asks for is done. */
 @Composable
 fun MainScreen(model: GamesModel, wanted: Shortcut?, onDone: () -> Unit) {
     val games = model.games ?: return // For the blink of an eye at the start.
@@ -51,7 +51,12 @@ fun MainScreen(model: GamesModel, wanted: Shortcut?, onDone: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding()) {
             if (settings.seenVersion == null || seen != null && Versions.isNewer(BuildConfig.VERSION_NAME, seen))
-                Introduction(model, seen.takeIf { !new }) { settings.seenVersion = BuildConfig.VERSION_NAME }
+                Introduction(model, seen.takeIf { !new }) {
+                    // Who brings games along knows the app already.
+                    if (new && games.isEmpty()) settings.guideDue = true
+                    settings.seenVersion = BuildConfig.VERSION_NAME
+                }
+            else if (settings.guideDue) GuidePage(model) { settings.guideDue = false }
             else Pages(model, games, wanted, onDone)
         }
         if (model.dark) LightsOut({ model.celebrating = true }) { model.dark = false }
@@ -120,7 +125,7 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
         when (shown.last()) {
             Page.GAMES -> GamesPage(
                 games, model.updates, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete, { open(Page.SETTINGS) },
-                { open(Page.WINS) }.takeIf { standings.isNotEmpty() },
+                { open(Page.WINS) }.takeIf { standings.isNotEmpty() }, { open(Page.GUIDE) },
             ) { tick(); model.dark = true }
             Page.NEW -> SetupPage(
                 Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, model.usualHelp, back, model.photo,
@@ -149,7 +154,7 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                     if (it.help != game.help && !it.finished) model.settings.help = it.help
                     model.save(it)
                 },
-                { open(Page.SETUP) }, { open(Page.MARKS) }, { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, {
+                { open(Page.SETUP) }, { open(Page.MARKS) }, { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, { open(Page.GUIDE) }, tick, {
                     finish(game, it)
                     // To the list of games, where the next one begins.
                     back()
@@ -167,6 +172,7 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
             Page.BACKUP -> BackupPage(model, back)
             Page.CRASHES -> CrashReportsPage(back)
             Page.INTRODUCTION -> Introduction(model, null, back)
+            Page.GUIDE -> GuidePage(model, back)
             Page.MARKS -> MarksPage(model.library, model.libraryUnreadable, back, model::save)
             Page.EDITIONS -> EditionsPage(model.library, model.libraryUnreadable, back, { edition = it; open(Page.EDITION) }, model::save)
             Page.EDITION -> if (from != null) EditionPage(from, back) {
