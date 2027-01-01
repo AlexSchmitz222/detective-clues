@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
+### Added
+
+- Four levels of help, chosen with a slider before a game and in its menu. "Paper" only enters your cards, "Fill in" is how the app worked
+  before, "Hints" tells how many cards are still possible and that something can be worked out, but not where until you ask, and "Combine
+  clues" fills it in. The next game begins with the level of the last one.
+- Tap a name above the table to note that this player has one of three cards, or none of them, without entering a whole suspicion. The
+  three fields show the number of the entry until you know which card it is.
+- With "Combine clues" the app tells when the solution is certain.
+- A list of wins, from the trophy above the games.
+- Android 13 and newer: the overview of recent apps no longer shows a picture of the notes of a running game.
+
+### Changed
+
+- The level of help replaces the switch "Combine clues". Your games keep what they had.
+- A game with an entry "has one of these" needs 0.9.0 or newer, also when it is imported from a backup.
+
 ## [0.8.0] - 2027-01-01
 
 ### Added

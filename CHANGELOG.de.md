@@ -5,6 +5,24 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
+### Neu
+
+- Vier Hilfestufen, einstellbar mit einem Schieber vor dem Spiel und im Menü eines Spiels. „Papier“ trägt nur deine Karten ein,
+  „Ausfüllen“ ist wie bisher, „Hinweise“ sagt, wie viele Karten noch möglich sind und dass sich etwas erschließen lässt, aber erst auf
+  Nachfrage wo, und „Mitkombinieren“ füllt es aus. Das nächste Spiel beginnt mit der zuletzt gewählten Stufe.
+- Tippe über der Tabelle auf einen Namen und notiere, dass dieser Mitspieler eine von drei Karten hat oder keine davon, ohne einen ganzen
+  Verdacht einzutragen. In den drei Feldern steht die Nummer des Eintrags, bis du weißt, welche Karte es ist.
+- Beim Mitkombinieren sagt die App, wenn die Lösung feststeht.
+- Eine Siegesliste, zu finden beim Pokal über den Spielen.
+- Ab Android 13 zeigt die Übersicht der zuletzt benutzten Apps kein Bild der Notizen eines laufenden Spiels mehr.
+
+### Geändert
+
+- Die Hilfestufe ersetzt den Schalter „Mitkombinieren“. Deine Spiele behalten, was eingestellt war.
+- Ein Spiel mit einem Eintrag „hat eine davon“ braucht 0.9.0 oder neuer, auch beim Import aus einem Backup.
+
 ## [0.8.0] - 2027-01-01
 
 ### Neu
