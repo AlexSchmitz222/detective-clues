@@ -5,6 +5,8 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-01
+
 ### Neu
 
 - Eine Web-App für jedes Handy mit Browser, auch für das iPhone. Sie kann, was die Android-App kann, nach dem ersten Öffnen auch ohne
