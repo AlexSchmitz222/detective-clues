@@ -127,15 +127,25 @@ async function look(name) {
   await shot(name);
   assert.deepEqual(await run(LAYOUT), [], name);
 }
+/** WebDriver BiDi, for what the older protocol cannot do. */
 let socket;
-/** The size of the screen in the units of the page. A window cannot be as narrow as a phone, so this goes through WebDriver BiDi. */
-async function screen(width, height) {
-  const context = await driver('GET', '/window');
-  const answer = new Promise((done) => socket.addEventListener('message', ({ data }) => done(JSON.parse(data)), { once: true }));
-  socket.send(JSON.stringify({ id: 1, method: 'browsingContext.setViewport', params: { context, viewport: { width, height } } }));
+let asks = 0;
+async function bidi(method, params) {
+  const number = ++asks;
+  const answer = new Promise((done) => socket.addEventListener('message', function hear({ data }) {
+    const said = JSON.parse(data);
+    if (said.id !== number) return;
+    socket.removeEventListener('message', hear);
+    done(said);
+  }));
+  socket.send(JSON.stringify({ id: number, method, params }));
   const { error, message } = await answer;
   if (error) throw new Error(`${error}: ${message}`);
 }
+/** What the browser complained about: errors of the scripts, and what the page may not load. */
+const complaints = [];
+/** The size of the screen in the units of the page. A window cannot be as narrow as a phone. */
+const screen = async (width, height) => bidi('browsingContext.setViewport', { context: await driver('GET', '/window'), viewport: { width, height } });
 
 const steps = {
   async 'begins without games, in the language of the browser'() {
@@ -311,7 +321,7 @@ const steps = {
   },
   async 'an exported backup holds every game as it is stored'() {
     await tap('Backup exportieren');
-    const file = path.join(DOWNLOADS, 'clue-detective-backup.json');
+    const file = path.join(DOWNLOADS, 'detective-clues-backup.json');
     await until('download', () => fs.existsSync(file) && fs.statSync(file).size > 0);
     const backup = JSON.parse(fs.readFileSync(file, 'utf8'));
     const games = Object.entries(await stored()).filter(([name]) => name.includes('.game.')).map(([, game]) => JSON.parse(game));
@@ -380,6 +390,7 @@ const steps = {
   async 'asked for nothing but its own files, and nothing broke'() {
     assert.deepEqual([...new Set(asked)].filter((name) => !name.startsWith('/app/') && name !== '/favicon.ico'), []);
     assert.equal(await run("return document.getElementById('broken').hidden"), true);
+    assert.deepEqual(complaints, []);
   },
 };
 
@@ -396,6 +407,11 @@ try {
   session = `/session/${sessionId}`;
   socket = new WebSocket(capabilities.webSocketUrl);
   await new Promise((open, fail) => { socket.onopen = open; socket.onerror = fail; });
+  socket.addEventListener('message', ({ data }) => {
+    const { method, params } = JSON.parse(data);
+    if (method === 'log.entryAdded' && ['error', 'warn'].includes(params.level)) complaints.push(`${params.level}: ${params.text}`);
+  });
+  await bidi('session.subscribe', { events: ['log.entryAdded'] });
   await screen(360, 720);
   assert.deepEqual(await run('return [innerWidth, innerHeight]'), [360, 720]);
   for (const [name, step] of Object.entries(steps)) {

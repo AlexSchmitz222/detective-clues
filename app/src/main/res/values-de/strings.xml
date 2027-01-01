@@ -247,7 +247,7 @@
     <string name="start">Los geht’s</string>
     <string name="intro_step">Seite %1$d von %2$d: %3$s</string>
     <string name="intro_news">Das ist neu</string>
-    <string name="intro_welcome">Willkommen bei Clue Detective</string>
+    <string name="intro_welcome">Willkommen bei Detective Clues</string>
     <string name="intro_welcome_text">Dein Notizblock für Cluedo: Trage ein, wer fragt und wer eine Karte zeigt, und sieh auf einen Blick, wer was hat.</string>
     <string name="intro_privacy">Alles, was du einträgst, bleibt auf diesem Gerät.</string>
     <string name="intro_hide">Niemand schaut in deine Notizen</string>
@@ -290,7 +290,7 @@
     <string name="reset_app_question">App zurücksetzen?</string>
     <string name="reset_app_text">Das löscht alle Spiele, eigenen Markierungen, Symbole, Ausgaben und Einstellungen auf diesem Gerät, und die App schließt sich. Das lässt sich nicht rückgängig machen. Wenn du deine Spiele behalten willst, exportiere sie vorher unter „Backup“.</string>
     <string name="delete_all">Alles löschen</string>
-    <string name="crash_title">Clue Detective ist zuletzt abgestürzt</string>
+    <string name="crash_title">Detective Clues ist zuletzt abgestürzt</string>
     <string name="crash_text">Du kannst den Absturz melden, damit er behoben wird. Die App sendet selbst nichts, und du kannst den Bericht vorher lesen. Er nennt dein Gerät, die Android-Version und was die App gerade getan hat, aber keine Namen, Karten oder Notizen. Tippst du auf „Auf GitHub melden“, bekommt GitHub den Bericht, sobald sich die Seite öffnet. Öffentlich wird er, wenn du ihn dort abschickst.</string>
     <string name="crash_continue">Weiter zur App</string>
     <string name="crash_reports">Absturzberichte</string>
@@ -353,7 +353,7 @@
     <string name="hide_below">Verdecken unter %1$d°</string>
     <string name="take_angle">Jetzigen Winkel nehmen</string>
     <string name="intro_updates">Nach Updates suchen?</string>
-    <string name="intro_updates_text">Clue Detective liegt in keinem App-Store, der dir eine neue Version melden würde. Deshalb fragt die App beim Öffnen bei GitHub nach und zeigt auf der Startseite einen Hinweis. Für nichts anderes geht sie ins Internet. Wenn du das nicht möchtest, schalte es hier aus.</string>
+    <string name="intro_updates_text">Detective Clues liegt in keinem App-Store, der dir eine neue Version melden würde. Deshalb fragt die App beim Öffnen bei GitHub nach und zeigt auf der Startseite einen Hinweis. Für nichts anderes geht sie ins Internet. Wenn du das nicht möchtest, schalte es hier aus.</string>
     <string name="updates">Updates</string>
     <string name="update_check">Nach Updates suchen</string>
     <string name="update_check_hint">Fragt beim Öffnen der App bei GitHub nach einer neueren Version. GitHub sieht dann deine IP-Adresse. Es wird nichts heruntergeladen oder installiert.</string>

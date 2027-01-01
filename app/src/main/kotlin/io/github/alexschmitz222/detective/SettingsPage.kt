@@ -58,7 +58,7 @@ fun SettingsPage(model: GamesModel, onBack: () -> Unit, onOpen: (Page) -> Unit) 
         LinkRow(R.drawable.ic_history, R.string.changes) { onOpen(Page.CHANGES) }
         LinkRow(R.drawable.ic_update, R.string.updates) { onOpen(Page.UPDATES) }
         LinkRow(R.drawable.ic_bug_outline, R.string.report_problem) {
-            val device = "Clue Detective ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}"
+            val device = "Detective Clues ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}"
             context.openLink("${Links.NEW_ISSUE}?body=${Uri.encode(device)}")
         }
         LinkRow(R.drawable.ic_alert_outline, R.string.crash_reports) { onOpen(Page.CRASHES) }

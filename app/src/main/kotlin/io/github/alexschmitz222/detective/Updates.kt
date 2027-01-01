@@ -94,7 +94,7 @@ class Updates(private val settings: AppSettings, private val scope: CoroutineSco
             connection.connectTimeout = TIMEOUT_MILLIS
             connection.readTimeout = TIMEOUT_MILLIS
             connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", "ClueDetective")
+            connection.setRequestProperty("User-Agent", "DetectiveClues")
             if (connection.responseCode == HttpURLConnection.HTTP_OK) Releases.version(connection.inputStream.use { it.readBytes().decodeToString() })
             else null.also { Log.w(TAG, "GitHub answered ${connection.responseCode}") }
         } catch (e: IOException) {

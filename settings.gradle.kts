@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "clue-detective"
+rootProject.name = "detective-clues"
 
 include(":core")
 include(":app")

@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
 <img src="docs/logo.svg" alt="" width="96" align="right">
 
-# Clue Detective
+# Detective Clues
 
 A note sheet for the board game Cluedo (Clue in North America), as an Android app and a small web app. Enter what happens at the table instead of
 filling in the paper pad.
 
-Clue Detective is a private project. It is not made, endorsed or supported by Hasbro, the owner of the trademarks Clue and
+Detective Clues is a private project. It is not made, endorsed or supported by Hasbro, the owner of the trademarks Clue and
 Cluedo, and contains no artwork of the game. You need the board game to use it.
 
 ## Features
@@ -69,7 +69,7 @@ A tick never means "seen": what was shown to you is in the history. The app expl
 
 ## Install
 
-Download the APK from the [latest release](https://github.com/AlexSchmitz222/clue-detective/releases/latest) and open it on a phone with
+Download the APK from the [latest release](https://github.com/AlexSchmitz222/detective-clues/releases/latest) and open it on a phone with
 Android 10 or newer.
 
 ## Build
@@ -81,7 +81,7 @@ Firefox and geckodriver.
 tools/build.sh test      # tests and checks
 tools/build.sh lint
 tools/build.sh debug     # app/build/outputs/apk/debug/app-debug.apk
-tools/build.sh release   # dist/clue-detective-<version>.apk, needs keystore.properties
+tools/build.sh release   # dist/detective-clues-<version>.apk, needs keystore.properties
 tools/build.sh web       # web/build/site, tested in Firefox
 
 python3 -m http.server --directory web/build/site   # opens the web app at http://localhost:8000

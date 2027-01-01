@@ -47,6 +47,7 @@ private fun freeKey(wanted: String, taken: List<String>): String =
 /** The backup file; the same rules as for [GameJson], and its games and library are written in the same way as in the app. */
 object BackupJson {
     const val VERSION = 1
+    /** With the first name of the app: backups of that time can still be read, and the other way round. */
     private const val KIND = "clue-detective-backup"
 
     fun write(backup: Backup): String = Json.write(

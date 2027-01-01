@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
 <resources>
-    <string name="app_name" translatable="false">Clue Detective</string>
+    <string name="app_name" translatable="false">Detective Clues</string>
     <string name="back">Back</string>
     <string name="more">More</string>
     <string name="expanded">Expanded</string>
@@ -248,7 +248,7 @@
     <string name="start">Let’s go</string>
     <string name="intro_step">Page %1$d of %2$d: %3$s</string>
     <string name="intro_news">What is new</string>
-    <string name="intro_welcome">Welcome to Clue Detective</string>
+    <string name="intro_welcome">Welcome to Detective Clues</string>
     <string name="intro_welcome_text">Your note sheet for Cluedo: enter who asks and who shows a card, and see at a glance who has what.</string>
     <string name="intro_privacy">Everything you enter stays on this device.</string>
     <string name="intro_hide">Nobody looks at your notes</string>
@@ -291,7 +291,7 @@
     <string name="reset_app_question">Reset the app?</string>
     <string name="reset_app_text">This deletes all games, own marks, symbols, editions and settings on this device, and the app closes. It cannot be undone. If you want to keep your games, export them first under “Backup”.</string>
     <string name="delete_all">Delete everything</string>
-    <string name="crash_title">Clue Detective crashed last time</string>
+    <string name="crash_title">Detective Clues crashed last time</string>
     <string name="crash_text">You can report it, so it gets fixed. The app sends nothing by itself, and you can read the report first. It names your device, the Android version and what the app was doing, but no names, cards or notes. If you tap “Report on GitHub”, GitHub gets the report as soon as the page opens. It becomes public when you submit it there.</string>
     <string name="crash_continue">Continue to the app</string>
     <string name="crash_reports">Crash reports</string>
@@ -354,7 +354,7 @@
     <string name="hide_below">Cover below %1$d°</string>
     <string name="take_angle">Take the present angle</string>
     <string name="intro_updates">Look for updates?</string>
-    <string name="intro_updates_text">Clue Detective is in no app store that would tell you about a new version. So the app asks GitHub when you open it and shows a notice on the first page. It goes online for nothing else. If you do not want that, switch it off here.</string>
+    <string name="intro_updates_text">Detective Clues is in no app store that would tell you about a new version. So the app asks GitHub when you open it and shows a notice on the first page. It goes online for nothing else. If you do not want that, switch it off here.</string>
     <string name="updates">Updates</string>
     <string name="update_check">Look for updates</string>
     <string name="update_check_hint">Asks GitHub for a newer version when you open the app. GitHub then sees your IP address. Nothing is downloaded or installed.</string>

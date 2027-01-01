@@ -9,7 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 - A web app for every phone with a browser, also the iPhone: table, suspicions, history, combining and hidden mode, without a connection
   once it was opened. It reads the backups of the Android app, and the other way round. It is not online yet; see the README for
-  how to build it. The Android app stays as it is.
+  how to build it.
+
+## [0.5.1] - 2027-01-01
+
+### Changed
+
+- The app is now called Detective Clues instead of Clue Detective. Games, settings and backups stay as they are.
 
 ## [0.5.0] - 2026-12-31
 

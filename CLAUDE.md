@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
-# Clue Detective – notes for Claude Code
+# Detective Clues – notes for Claude Code
 
 Android app (Kotlin, Compose) and web app (Kotlin/JS): a note sheet for Cluedo. Speak German with the owner. Everything in the repository is English,
 except `docs/plan.md`, `values-de/` and `CHANGELOG.de.md`.
@@ -43,6 +43,8 @@ other emulators or phones.
 - Every text in `values/` and `values-de/` in the same change. Distances and sizes come from `Theme.kt` (`tools/check_ui.py`).
 - `CHANGELOG.de.md` is what the app shows in German: every release gets its section there too.
 - Card names belong to the edition, not to the language of the app.
+- Until 0.5.0 the app was called Clue Detective. What is stored keeps that name: the kind of a backup, the names in the browser's storage,
+  the caches of the service worker, the key file.
 - The signing key is `~/.android/cluedetective-release.jks`; with another key an update would delete the games.
 
 Terms: Spiel/game, Mitspieler/player, Verdacht/suspicion, falsche Anklage/wrong accusation, Lösung/solution, Tabelle/table,

@@ -10,6 +10,12 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 - Eine Web-App für jedes Handy mit Browser, auch für das iPhone: Tabelle, Verdächte, Verlauf, Mitkombinieren und Verdecken, nach dem
   ersten Öffnen auch ohne Internet. Backups lassen sich zwischen ihr und der Android-App austauschen. Sie steht noch nicht im Netz.
 
+## [0.5.1] - 2027-01-01
+
+### Geändert
+
+- Die App heißt jetzt Detective Clues statt Clue Detective. Spiele, Einstellungen und Backups bleiben, wie sie sind.
+
 ## [0.5.0] - 2026-12-31
 
 ### Neu

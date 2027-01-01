@@ -10,8 +10,8 @@ import org.w3c.dom.url.URL
 import org.w3c.files.Blob
 import org.w3c.files.BlobPropertyBag
 
-private const val REPOSITORY = "https://github.com/AlexSchmitz222/clue-detective"
-private const val BACKUP_NAME = "clue-detective-backup.json"
+private const val REPOSITORY = "https://github.com/AlexSchmitz222/detective-clues"
+private const val BACKUP_NAME = "detective-clues-backup.json"
 
 /** Everything on the screen: the open page, what lies over it, and what was just done. */
 fun App.page(): List<Node> {
@@ -47,7 +47,7 @@ fun App.title(): String = when (route) {
     else -> null
 }.let { if (it == null) APP_NAME else "$it – $APP_NAME" }
 
-const val APP_NAME = "Clue Detective"
+const val APP_NAME = "Detective Clues"
 
 /** What lies over the page as a whole. */
 private fun App.sheetNode(sheet: Sheet, game: io.github.alexschmitz222.detective.core.Game?): Node? {

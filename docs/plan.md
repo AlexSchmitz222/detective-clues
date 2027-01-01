@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
-# Clue Detective: Begleitapp für Cluedo
+# Detective Clues: Begleitapp für Cluedo
 
 ## Context
 
@@ -21,7 +21,7 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 
-**Name:** „Clue Detective“, in beiden Sprachen gleich. „Clue“ ist eine Marke von Hasbro. Vor PWA oder Play Store prüfen wir das noch einmal. Die unsichtbare App-ID ist neutral, damit eine Umbenennung keine Daten kostet. Keine Hasbro-Grafiken; die README sagt, dass die App nicht von Hasbro stammt.
+**Name:** „Detective Clues“, in beiden Sprachen gleich (bis 0.5.0 „Clue Detective“, umbenannt am 01.01.2027). „Clue“ ist eine Marke von Hasbro. Vor PWA oder Play Store prüfen wir das noch einmal. Die unsichtbare App-ID ist neutral, damit eine Umbenennung keine Daten kostet. Keine Hasbro-Grafiken; die README sagt, dass die App nicht von Hasbro stammt.
 
 ---
 
@@ -29,7 +29,7 @@ Nach jedem Paket bekommst du eine APK, die sich über die alte installieren läs
 
 ### Gerüst
 
-- Ordner `~/Documents/Projects/Android/clue-detective`, `git init -b main`, Module `:core` (Kotlin/JVM) und `:app` (Android), Paket `io.github.alexschmitz222.detective`.
+- Ordner `~/Documents/Projects/Android/detective-clues`, `git init -b main`, Module `:core` (Kotlin/JVM) und `:app` (Android), Paket `io.github.alexschmitz222.detective`.
 - Aus `../path-quest` kopieren und Paketnamen ersetzen: `gradle/`, `gradlew`, `gradle.properties`, `settings.gradle.kts`, `build.gradle.kts`, `.gitignore`, `LICENSE`, `core/build.gradle.kts` (nur bis `tasks.test`), `app/build.gradle.kts` (ohne MapLibre, `ROADS_URL`, `copyChangelog`), `proguard-rules.pro`, `lint.xml`. `LICENSE-DATA` aus `../plate-quest` (CC-BY-NC-4.0).
 - Werkzeuge kopieren und kürzen: `tools/build.sh` (ohne `roads` und Python-Tests), `tools/emu.sh` (ohne `roads`, `gps`, `move`; Port 5590, eigenes Gerät `cd_test` aus `system-images/android-34`), `check_ui.py`, `check_texts.py`, `test_report.py`, `ui_tree.py`.
 - Oberfläche kopieren: aus `Components.kt` `SymbolIcon`, `pageWidth`, `SubPage`, `ListPage`, `PageHeader`, `EmptyState`, `FilledRow`, `rowColors`, `AppCard`; aus `Controls.kt` `PillButton`, `AppSheet`, `ToolButton`; aus `Theme.kt` `Spacing`, `PageWidth`, `SmallIcon`, Formen und Schrift. Farben: die Material-Grundpalette (`lightColorScheme()`, `darkColorScheme()`), sie ist violett und passt zum Logo.

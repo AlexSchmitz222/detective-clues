@@ -125,5 +125,5 @@ private fun share(context: Context, report: CrashReport) {
 }
 
 private fun copy(context: Context, report: CrashReport) {
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Clue Detective crash", report.forSending().text()))
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Detective Clues crash", report.forSending().text()))
 }

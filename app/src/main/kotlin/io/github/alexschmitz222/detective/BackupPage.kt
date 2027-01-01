@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
-private const val BACKUP_NAME = "clue-detective-backup.json"
+private const val BACKUP_NAME = "detective-clues-backup.json"
 
 /** What came of the last export or import. */
 sealed interface BackupNote {

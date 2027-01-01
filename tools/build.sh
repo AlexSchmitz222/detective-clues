@@ -40,10 +40,10 @@ case "${1:-test}" in
     release)
         [ -f keystore.properties ] || { echo "keystore.properties is missing" >&2; exit 1; }
         grep -q "^## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no section for $version" >&2; exit 1; }
-        out="dist/clue-detective-$version.apk"
+        out="dist/detective-clues-$version.apk"
         # Turns the lines in the crash reports of exactly this build back into those of the source:
         # retrace --partition-map FILE report.txt (Android SDK, cmdline-tools).
-        mapping="dist/clue-detective-$version.mapping.prt"
+        mapping="dist/detective-clues-$version.mapping.prt"
         for file in "$out" "$mapping"; do
             [ ! -e "$file" ] || { echo "$file exists already" >&2; exit 1; }
         done

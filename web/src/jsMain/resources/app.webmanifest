@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Clue Detective",
-  "short_name": "Clue Detective",
+  "name": "Detective Clues",
+  "short_name": "Detective Clues",
   "description": "A note sheet for the board game Cluedo.",
   "start_url": "./",
   "scope": "./",

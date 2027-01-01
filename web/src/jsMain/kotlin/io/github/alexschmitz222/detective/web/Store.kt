@@ -67,6 +67,7 @@ class Store(private val shelf: Shelf) {
     }
 
     companion object {
+        /** The first name of the app. */
         const val APP = "clue-detective."
         private const val GAME = APP + "game."
         private const val LIBRARY = APP + "library"

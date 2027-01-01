@@ -5,8 +5,10 @@ data class ChangelogSection(val title: String, val items: List<String>)
 
 data class ChangelogRelease(val version: String, val date: String?, val sections: List<ChangelogSection>)
 
-/** Reads `CHANGELOG.md` (Keep a Changelog) into releases, newest first as written; releases without entries are left out. */
+/** Reads `CHANGELOG.md` (Keep a Changelog) into releases, newest first as written; without what is not released yet, and without releases that have no entries. */
 object Changelog {
+    private const val UNRELEASED = "Unreleased"
+
     // Every bracket is escaped: the browser is stricter about that than Java.
     private val release = Regex("""^## \[([^\]]+)\](?: - (.+))?$""")
     private val link = Regex("""\[([^\]]+)\]\([^)]*\)""")
@@ -27,7 +29,7 @@ object Changelog {
         fun closeRelease() {
             closeSection()
             val v = version
-            if (v != null && sections.isNotEmpty()) releases += ChangelogRelease(v, date, sections.toList())
+            if (v != null && v != UNRELEASED && sections.isNotEmpty()) releases += ChangelogRelease(v, date, sections.toList())
             version = null; date = null; sections = mutableListOf()
         }
 
