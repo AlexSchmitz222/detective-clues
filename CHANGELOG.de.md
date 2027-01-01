@@ -5,12 +5,35 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
+### Neu
+
+- Am Ende der Einführung stehen deine Einstellungen auf einen Blick; ein Tipp auf eine Zeile führt zurück zu ihrer Seite. Neu sind auch
+  die Seite „Dein Spielstil“ mit dem Schalter „Verdachte eintragen“ und Tipps zum Foto, zum Abschließen und Abspielen eines Spiels und
+  zur nächsten Runde.
+
+### Geändert
+
+- Ein abgeschlossenes Spiel wird nie verdeckt, auch nicht beim Hinlegen. So könnt ihr es nach dem Spiel in Ruhe zusammen anschauen. Werden
+  die Notizen verdeckt, während du ein noch laufendes Spiel abspielst, kannst du es gleich dort abschließen.
+- Ein abgeschlossenes Spiel ist nur noch zum Anschauen da: Ein Tipp auf ein Feld zeigt dessen Verlauf und ändert nichts. „Spiel
+  fortsetzen“ im Menü öffnet es wieder.
+- Der Knopf unter einem abgeschlossenen Spiel spielt es ab.
+- „Farben des Hintergrundbilds“ heißt jetzt „Dynamische Farben“, wie in Path Quest und Plate Quest.
+
+### Behoben
+
+- Web-App: Das Hinlegen schließt nicht mehr die Frage, wer gewonnen hat, das Menü, die Hilfe oder die Meldung, dass etwas nicht gespeichert
+  werden konnte. Es schließt nur noch, was Notizen zeigt.
+- Web-App: Was nach einem Update neu ist, steht erst da, wenn du das laufende Spiel verlässt.
+
 ## [0.7.0] - 2027-01-01
 
 ### Neu
 
 - Ein Knopf „Spiel abschließen“ neben „Verdacht eintragen“.
-- „Verdächte eintragen“ lässt sich unter „Am Tisch“ ausschalten, wenn du nur in der Tabelle markierst. Den Verlauf gibt es dann nur noch in
+- „Verdachte eintragen“ lässt sich unter „Am Tisch“ ausschalten, wenn du nur in der Tabelle markierst. Den Verlauf gibt es dann nur noch in
   Spielen mit Einträgen.
 
 ### Geändert
@@ -139,6 +162,6 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ### Neu
 
-- Spiele mit zwei bis sechs Mitspielern, Tabelle aller Karten, Verdächte und falsche Anklagen mit Verlauf.
+- Spiele mit zwei bis sechs Mitspielern, Tabelle aller Karten, Verdachte und falsche Anklagen mit Verlauf.
 - Notizen, wem du welche Karte gezeigt hast.
 - Verdeckte Notizen.
