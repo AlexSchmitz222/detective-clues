@@ -4,7 +4,8 @@
 Android app (Kotlin, Compose) and web app (Kotlin/JS): a note sheet for Cluedo. Speak German with the owner. Everything in the repository is English,
 except `docs/plan.md`, `values-de/` and `CHANGELOG.de.md`.
 
-- `docs/plan.md` is the approved plan, in packages; all of them are built. The web app is not online yet.
+- `docs/plan.md` is the approved plan, in packages; all of them are built. The web app is online at
+  https://alexschmitz222.github.io/detective-clues/ (GitHub Pages, branch `gh-pages`, written only by `tools/publish_web.sh`).
 - Commit, tag, push and publish only when asked.
 
 ## Commands
@@ -22,7 +23,7 @@ other emulators or phones.
   only what differs; colours and sizes are in `style.css`.
   The files of the recognition (`site/ocr`) are loaded with the first photo and have a cache of their own in `sw.js`.
 - `tests/web.mjs` plays a game in a real Firefox and checks every page on four screens (width, size of the controls, contrast). After a
-  change of the modules or of Kotlin: `./gradlew kotlinUpgradeYarnLock`. The web app is only published when asked.
+  change of the modules or of Kotlin: `./gradlew kotlinUpgradeYarnLock`. Put the web app online only when asked.
 - `Game.entries` and `Game.marks` are the truth. What follows from them is worked out anew, never stored.
 - Stored keys (cards, editions, marks, JSON) never change; the tests with files of earlier versions must stay as they are.
 - Every change of a game goes through `GamesModel.save` (web: `App.save`), where `Game.record` notes it in `Game.changes`. Changes only tell the
@@ -43,6 +44,7 @@ other emulators or phones.
 - Seats are changed by dragging (`Seats`); the same as actions for TalkBack and with the arrow keys in the web app.
 - Two angles, one to cover and one to show; `LayDown` keeps them apart. A new game is never covered.
 - Hidden mode leaves the page empty, also for TalkBack: not even how far it was scrolled may show. Check it for every new view.
+  The sheet of an entry may stay open, but tells nothing that only I know.
 - The settings keep the order of the sibling apps (`SettingsPage.kt`, `SettingsPages.kt`).
 - The app goes online only in `Updates.kt`: one question to GitHub, only after the introduction has shown the switch, and never with
   more than the question. No other permission or request and no new dependency without asking.

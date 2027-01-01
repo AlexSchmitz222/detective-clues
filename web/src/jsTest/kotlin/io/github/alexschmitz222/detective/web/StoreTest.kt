@@ -86,6 +86,9 @@ class StoreTest {
         assertEquals(library, store.library())
         shelf.texts["clue-detective.library"] = "{\"version\": 999}"
         assertNull(store.library())
+        // Nor is it overwritten: a newer version of the app can still read it.
+        assertFalse(store.save(library))
+        assertEquals("{\"version\": 999}", shelf.texts["clue-detective.library"])
     }
 
     @Test

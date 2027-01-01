@@ -87,6 +87,7 @@ class EditionState(from: Edition) {
 
 /** Games that are running keep their cards. */
 fun Node.editionPage(app: App, from: Edition) {
+    if (app.libraryUnreadable) return editionsPage(app)
     val state = app.editing ?: EditionState(from).also { app.editing = it }
     val draft = state.draft
     val problems = Editions.problems(draft)

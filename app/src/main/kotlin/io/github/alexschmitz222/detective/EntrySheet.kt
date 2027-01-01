@@ -46,9 +46,10 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
         val entry = next.entry(game).takeIf { next.finishes(draft, seenCards(game, next, hidden).isNotEmpty()) }
         if (entry != null) onSave(entry) else onChange(next)
     }
+    /** While [hidden] the sheet does not show which card it is, so there is nothing to look at before it is saved. */
     fun chooseCard(key: String?) {
         val next = draft.copy(shown = key)
-        val entry = next.entry(game).takeIf { draft.id == null }
+        val entry = next.entry(game).takeIf { draft.id == null || hidden }
         if (entry != null) onSave(entry) else onChange(next)
     }
 
@@ -98,8 +99,8 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
             val seen = seenCards(game, draft, hidden)
             val mine = draft.answer == game.me
             if (seen.isNotEmpty()) Group(stringResource(if (mine) R.string.which_card_shown else R.string.which_card_seen)) {
-                for (key in seen) CardChip(game.card(key), key == draft.shown, roomy) { chooseCard(key) }
-                PickChip(stringResource(R.string.not_known), draft.shown == null) { chooseCard(null) }
+                for (key in seen) CardChip(game.card(key), key == draft.shown && !hidden, roomy) { chooseCard(key) }
+                PickChip(stringResource(R.string.not_known), draft.shown == null && !hidden) { chooseCard(null) }
             }
             // Helps to show the same card again. Not while hidden: it would tell which cards I have.
             val known = if (mine && !hidden) seen.filter { Cell(it, who) in game.seen() } else emptyList()

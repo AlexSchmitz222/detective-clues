@@ -8,10 +8,11 @@ const READER = APP + 'ocr-@READER@';
 const FILES = [/* files */];
 const READER_FILES = [/* reader */];
 
+/** Past the browser's own cache: half of an old version would be worse than none. */
+const anew = (file) => new Request(file, { cache: 'reload' });
+
 self.addEventListener('install', (event) => {
-  // Past the browser's own cache: half of an old version would be worse than none.
-  const files = FILES.map((file) => new Request(file, { cache: 'reload' }));
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(files)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map(anew))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -32,6 +33,6 @@ async function reader(request) {
   if (kept) return kept;
   // All of them at the first use: after a forced reload the page itself loads its part past this worker, and it would be missing
   // without a connection. If there is no room to keep them, photos can still be read.
-  await cache.addAll(READER_FILES).catch(() => {});
+  await cache.addAll(READER_FILES.map(anew)).catch(() => {});
   return (await cache.match(request)) ?? fetch(request);
 }

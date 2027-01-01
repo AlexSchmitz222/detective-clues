@@ -50,6 +50,8 @@ tried with drawn sheets and boards and with free photos from the internet, but n
 
 ## Web app
 
+**https://alexschmitz222.github.io/detective-clues/**
+
 For phones without Android, such as the iPhone, there is a web app with the same rules, texts and signs. It can do what the Android app
 can, except for what a browser does not offer: the colours of the wallpaper, shortcuts at the app icon and, on an iPhone, vibration.
 It has no search for updates and no crash reports, because it is always the version that is online. An iPhone asks once whether the app may
@@ -58,7 +60,8 @@ use the motion sensors, if you want the notes to be covered when you lay it down
 It works without a connection once it was opened and can be put on the home screen. It asks for nothing but its own files. Those for reading
 photos, about 5 MB, are only loaded with the first photo, and kept. Photos are read in the browser and not sent anywhere. Games are
 only in the browser: if you clear its website data, they are gone, so export a backup now and then. On an iPhone, put it on the home
-screen before the first game, because it has a storage of its own there. The web app is not online yet; see below for how to build it.
+screen before the first game, because it has a storage of its own there. The page is served by GitHub, which sees your IP address when
+it is loaded.
 
 ## Signs in the table
 
@@ -76,7 +79,7 @@ A tick never means "seen": what was shown to you is in the history. The app expl
 ## Install
 
 Download the APK from the [latest release](https://github.com/AlexSchmitz222/detective-clues/releases/latest) and open it on a phone with
-Android 10 or newer.
+Android 10 or newer. On any other phone, open the [web app](https://alexschmitz222.github.io/detective-clues/).
 
 ## Build
 
@@ -89,6 +92,7 @@ tools/build.sh lint
 tools/build.sh debug     # app/build/outputs/apk/debug/app-debug.apk
 tools/build.sh release   # dist/detective-clues-<version>.apk, needs keystore.properties
 tools/build.sh web       # web/build/site, tested in Firefox
+tools/publish_web.sh     # the same, and then puts it online (GitHub Pages)
 
 python3 -m http.server --directory web/build/site   # opens the web app at http://localhost:8000
 ```

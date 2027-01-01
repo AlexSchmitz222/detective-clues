@@ -159,7 +159,8 @@ private fun Node.entrySheet(app: App, game: Game, draft: EntryDraft) {
     }
     /** Takes a choice over. The last one that is needed saves a new entry at once: at the table every tap counts. */
     fun choose(next: EntryDraft) { if (!next.finishes(draft, seenCards(game, next, app.settings.hidden).isNotEmpty()) || !save(next)) keep(next) }
-    fun chooseCard(key: String?) { draft.copy(shown = key).let { if (draft.id != null || !save(it)) keep(it) } }
+    /** While hidden the sheet does not show which card it is, so there is nothing to look at before it is saved. */
+    fun chooseCard(key: String?) { draft.copy(shown = key).let { if (draft.id != null && !app.settings.hidden || !save(it)) keep(it) } }
     val close = {
         if (draft.id != null) app.draft = null
         app.closeSheet()
@@ -186,8 +187,8 @@ private fun Node.entrySheet(app: App, game: Game, draft: EntryDraft) {
         val seen = seenCards(game, draft, app.settings.hidden)
         val mine = draft.answer == game.me
         if (seen.isNotEmpty()) group(if (mine) Texts.which_card_shown() else Texts.which_card_seen()) {
-            for (key in seen) cardChip(game.card(key), key == draft.shown) { chooseCard(key) }
-            chip(Texts.not_known(), draft.shown == null, "unknown") { chooseCard(null) }
+            for (key in seen) cardChip(game.card(key), key == draft.shown && !app.settings.hidden) { chooseCard(key) }
+            chip(Texts.not_known(), draft.shown == null && !app.settings.hidden, "unknown") { chooseCard(null) }
         }
         // Helps to show the same card again. Not while hidden: it would tell which cards I have.
         val known = if (mine && !app.settings.hidden) seen.filter { Cell(it, who) in game.seen() } else emptyList()

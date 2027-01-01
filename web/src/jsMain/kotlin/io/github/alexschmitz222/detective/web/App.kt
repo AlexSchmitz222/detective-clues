@@ -60,10 +60,10 @@ class App(private val store: Store, private val root: HTMLElement) {
         private set
     var games: List<Stored> = store.games()
         private set
-    private val read = store.library()
-    var library: Library = read ?: Library()
+    var library = Library()
         private set
-    val libraryUnreadable = read == null
+    var libraryUnreadable = false
+        private set
 
     var sheet: Sheet? = null
         private set
@@ -98,10 +98,18 @@ class App(private val store: Store, private val root: HTMLElement) {
     /** How far each part of a page was scrolled. */
     val scrolled = mutableMapOf<String, Pair<Double, Double>>()
 
+    init { readLibrary() }
+
+    private fun readLibrary() {
+        val read = store.library()
+        library = read ?: Library()
+        libraryUnreadable = read == null
+    }
+
     fun start() {
         window.addEventListener("popstate", { follow() })
-        // Another tab has changed something.
-        window.addEventListener("storage", { games = store.games(); draw() })
+        // Another tab has changed something. What is kept here would overwrite it with the next change.
+        window.addEventListener("storage", { games = store.games(); readLibrary(); draw() })
         Motion.onAngle = { angle -> if (route == Route.Angle && this.angle != angle.roundToInt()) { this.angle = angle.roundToInt(); draw() } }
         Motion.onMove = ::moved
         tour = Tour.toBegin(settings.seenVersion, games.isEmpty())
@@ -113,7 +121,7 @@ class App(private val store: Store, private val root: HTMLElement) {
             route = Route.Play(last)
         } else window.history.replaceState(state(depth()), "", route.address)
         // After a reload an iPhone asks for the permission again, which goes only with a tap.
-        document.addEventListener("click", { if (settings.autoHide) Motion.ask {} }, js("({once: true, capture: true})"))
+        document.addEventListener("click", { if (settings.autoHide) Motion.ask(::cannotTell) }, js("({once: true, capture: true})"))
         applyLook()
         draw()
     }
@@ -172,7 +180,8 @@ class App(private val store: Store, private val root: HTMLElement) {
             window.history.pushState(state(depth() + 1), "", before.address)
             return ask(Texts.discard_question(), Texts.discard_text(), Texts.discard()) { editing = null; back() }
         }
-        sheet = null
+        // That something is not stored must be read, whatever page it is on.
+        if (sheet != Sheet.NotSaved) sheet = null
         outcome = null
         // Whoever leaves a game for the list has finished with it; from its other pages one comes back to where one was.
         if (route == Route.Games || route == Route.New) {
@@ -253,10 +262,13 @@ class App(private val store: Store, private val root: HTMLElement) {
         draw()
     }
 
-    fun save(changed: Library) {
+    /** False if it could not be stored, which the user is told. */
+    fun save(changed: Library): Boolean {
         library = changed
-        if (!store.save(changed)) sheet = Sheet.NotSaved
+        val saved = store.save(changed)
+        if (!saved) sheet = Sheet.NotSaved
         draw()
+        return saved
     }
 
     private var solved: Pair<Game, Deduction.Result>? = null
@@ -284,14 +296,24 @@ class App(private val store: Store, private val root: HTMLElement) {
     fun hide(hide: Boolean, byLaying: Boolean = false) {
         // An open sheet can show notes too. The one for an entry stays: it hides what it knows.
         if (hide && sheet != Sheet.Entry) sheet = null
-        if (hide) playback?.pause()
+        if (hide) {
+            playback?.pause()
+            // A finger that still rests on a field would open its sheet in a moment.
+            Press.end()
+        }
         set { hide(hide, byLaying) }
     }
 
     /** Covers the notes when the phone is laid down, if the browser may tell so. */
     fun autoHide(wanted: Boolean) {
         set { autoHide = wanted }
-        if (wanted) Motion.ask { set { autoHide = false }; tell(Note(Texts.web_motion_denied())) }
+        if (wanted) Motion.ask(::cannotTell)
+    }
+
+    /** Without the sensors nothing would ever be covered, so the switch must not say so. */
+    private fun cannotTell() {
+        set { autoHide = false }
+        tell(Note(Texts.web_motion_denied()))
     }
 
     /** Everything is gone, and the app begins anew. */

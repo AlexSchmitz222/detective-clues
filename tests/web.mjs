@@ -147,8 +147,8 @@ async function bidi(method, params) {
 }
 /** What the browser complained about: errors of the scripts, and what the page may not load. */
 const complaints = [];
-/** What is as it should be: Tesseract talks to itself while it reads, and one of the tests offers the app a picture that is none. */
-const expected = (entry) => entry.type === 'console' && (entry.stackTrace?.callFrames[0]?.url.includes('/app/ocr/') || entry.text.startsWith('no picture '));
+/** What is as it should be: Tesseract talks to itself while it reads, and the tests offer a picture that is none and a storage that is full. */
+const expected = (entry) => entry.type === 'console' && (entry.stackTrace?.callFrames[0]?.url.includes('/app/ocr/') || /^(no picture|could not store) /.test(entry.text));
 /** The size of the screen in the units of the page. A window cannot be as narrow as a phone. */
 const screen = async (width, height) => bidi('browsingContext.setViewport', { context: await driver('GET', '/window'), viewport: { width, height } });
 
@@ -441,6 +441,24 @@ const steps = {
     await says('Deine Notizen sind verdeckt');
     await tap('Notizen zeigen');
   },
+  async 'what covers the notes also covers what lies over them'() {
+    // An entry that is being changed would tell which card I have seen.
+    await tap('Verlauf', '1. Anna fragt');
+    const ticked = () => run("return [...document.querySelectorAll('dialog .group')].at(-1).querySelectorAll('[aria-pressed=true]').length");
+    await until('the card I saw', async () => (await ticked()) === 1);
+    await tilt(50);
+    await tilt(0);
+    await says('Deine Notizen sind verdeckt');
+    assert.equal(await ticked(), 0);
+    await tap('Schließen');
+    await gone('dialog');
+    await tap('Notizen zeigen', 'Tabelle');
+    // A finger that is still on a field opens nothing any more.
+    await run("arguments[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); arguments[1].click()", await find('Dolch, Ben'), await find('Notizen verdecken'));
+    await sleep(700);
+    assert.equal(await run("return document.querySelector('dialog')"), null);
+    await tap('Notizen zeigen');
+  },
   async 'a field tells its history, and the game can be played back from there'() {
     await hold('Dolch, Ben');
     await says('Verlauf dieses Felds');
@@ -518,6 +536,35 @@ const steps = {
     await says('Tante Emma');
     const library = JSON.parse((await stored())['clue-detective.library']);
     assert.equal(library.editions.at(-1).cards[0].symbol, 'emoji:🧁');
+  },
+  async 'what another tab has stored is not overwritten, and what cannot be stored is told'() {
+    const library = () => run("return JSON.parse(localStorage.getItem('clue-detective.library'))");
+    await page('settings/marks', 'Markierung hinzufügen');
+    await run(`const library = JSON.parse(localStorage.getItem('clue-detective.library'));
+      library.editions.push({ ...library.editions[0], key: 'own.2', name: 'Vom anderen Tab' });
+      localStorage.setItem('clue-detective.library', JSON.stringify(library));
+      dispatchEvent(new StorageEvent('storage'));`);
+    await tap('Markierung hinzufügen');
+    await fill('Emoji', '🎯');
+    await fill('Bedeutung', 'später');
+    await tap('Speichern');
+    await gone('dialog');
+    assert.ok((await library()).editions.some((one) => one.name === 'Vom anderen Tab'));
+    assert.ok((await library()).marks.some((one) => one.meaning === 'später'));
+    // No room: the page changes, but the message stays until it was read.
+    await page('settings/editions', 'Vom anderen Tab');
+    await tap('Vom anderen Tab');
+    await fill('Name der Ausgabe', 'Eine viel zu große Ausgabe');
+    await run(`let size = 1 << 22;
+      for (let n = 0; size > 0;) try { localStorage.setItem('full' + n, 'x'.repeat(size)); n++; } catch { size >>= 1; }`);
+    await tap('Speichern');
+    await until('left the page', async () => (await run('return location.hash')) === '#/settings/editions');
+    await says('Nicht gespeichert');
+    await run("for (const name of Object.keys(localStorage)) if (name.startsWith('full')) localStorage.removeItem(name)");
+    await tap('OK');
+    await gone('dialog');
+    await tap('Eine viel zu große Ausgabe löschen', 'Löschen');
+    await gone('dialog');
   },
   async 'a photo tells which edition is played'() {
     await page('', 'Anna, Ben, Clara, David');

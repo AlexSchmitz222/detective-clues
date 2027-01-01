@@ -17,7 +17,7 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 | 4 | Komfort: Verlauf je Feld, Spiel abspielen, Backup, Einführung, Verdecken schon beim Hinlegen | 0.4.0 |
 | | Nachtrag: beim Hochnehmen wieder zeigen, Winkel einstellbar, Einstellungen im Spiel, Suche nach Updates, versteckte Überraschungen | 0.5.0 |
 | 5 | Kamera: Brett und Notizzettel erkennen, ohne Google. Dazu: Winkel zum Wiederzeigen, Plätze ziehen, leere Namen, Einstellungen wie in den anderen Apps, Markenhinweis | 0.6.0 |
-| 6 | PWA als schlanke Webseite auf der gemeinsamen Logik | gebaut, noch nicht veröffentlicht |
+| 6 | PWA als schlanke Webseite auf der gemeinsamen Logik | online seit 01.01.2027 |
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 

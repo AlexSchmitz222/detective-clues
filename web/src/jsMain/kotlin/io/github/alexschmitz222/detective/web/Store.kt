@@ -58,7 +58,8 @@ class Store(private val shelf: Shelf) {
         null
     }
 
-    fun save(library: Library): Boolean = shelf.put(LIBRARY, LibraryJson.write(library))
+    /** False as well if there is one that this version cannot read. */
+    fun save(library: Library): Boolean = library() != null && shelf.put(LIBRARY, LibraryJson.write(library))
 
     fun setting(name: String): String? = shelf[SETTING + name]
 

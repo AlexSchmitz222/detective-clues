@@ -8,7 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 ### Added
 
 - A web app for every phone with a browser, also the iPhone. It can do what the Android app can, also without a connection once it was
-  opened, and both read each other's backups. It is not online yet; see the README for how to build it.
+  opened, and both read each other's backups. It is online at https://alexschmitz222.github.io/detective-clues/.
+
+### Fixed
+
+- While the notes are covered, an entry that is being changed no longer shows which card you have seen.
+- Reading a photo no longer ends in a crash if an edition of your own has a card whose name is only an emoji, a number or in another script.
+- Pictures with a transparent background can be read too.
 
 ## [0.6.0] - 2027-01-01
 

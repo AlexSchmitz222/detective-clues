@@ -156,7 +156,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
 }
 
 /** The finger that is on a field right now. Outside of the pages, which are written anew all the time. */
-private object Press {
+object Press {
     const val MILLIS = 500
     const val SLACK = 10.0
     var timer = 0

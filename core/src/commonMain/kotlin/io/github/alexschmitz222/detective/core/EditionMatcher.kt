@@ -36,7 +36,8 @@ object EditionMatcher {
                 // Many sheets say only "Gatow" or "Prof. Bloom".
                 listOfNotNull(
                     Name(words.joinToString(""), edition, card, true),
-                    words.last().takeIf { card.category == Category.PERSON && words.size > 1 }?.let { Name(it, edition, card, false) },
+                    // A name of an own edition can also have no letters at all that are read here: an emoji, a number, another script.
+                    words.lastOrNull()?.takeIf { card.category == Category.PERSON && words.size > 1 }?.let { Name(it, edition, card, false) },
                 )
             }
         }.filter { it.text.length >= SHORTEST }

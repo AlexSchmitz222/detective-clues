@@ -42,8 +42,12 @@ object Scan {
         }
     }
 
-    /** How bright the eye finds a point of these colours (0xRRGGBB), from 0 to 255. */
-    fun gray(color: Int): Int = ((color shr 16 and 0xff) * 77 + (color shr 8 and 0xff) * 151 + (color and 0xff) * 28) shr 8
+    /** How bright the eye finds a point of this colour (0xAARRGGBB) on white paper, from 0 to 255. What is transparent shows the paper. */
+    fun gray(color: Int): Int {
+        val opacity = color ushr 24
+        val bright = ((color shr 16 and 0xff) * 77 + (color shr 8 and 0xff) * 151 + (color and 0xff) * 28) shr 8
+        return (bright * opacity + 255 * (255 - opacity)) / 255
+    }
 
     const val DIRECTIONS = 4
     const val VIEWS = 2 * DIRECTIONS

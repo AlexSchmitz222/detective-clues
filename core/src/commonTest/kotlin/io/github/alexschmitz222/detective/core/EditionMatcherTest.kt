@@ -19,6 +19,14 @@ class EditionMatcherTest {
         }
     }
 
+    @Test fun `names without letters are no problem, they are only never found`() {
+        val classic = Editions.builtIn.first()
+        val own = classic.copy(key = "own.1", name = "Own", cards = classic.cards.mapIndexed { index, card -> if (index % 7 == 0) card.copy(name = listOf("42", "🧁", "Ключ")[index / 7]) else card })
+        val result = EditionMatcher.match(own.cards.map { it.name }, listOf(own))
+        assertEquals(listOf("own.1"), result.editions.map { it.key })
+        assertEquals(own.cards.filterIndexed { index, _ -> index % 7 != 0 }, result.found(own))
+    }
+
     @Test fun `in capital letters and in one long line`() {
         for (edition in Editions.builtIn) assertEquals(listOf(edition.key), keys(names(edition.key, *sheet).joinToString(" ").uppercase()))
     }

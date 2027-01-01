@@ -23,9 +23,9 @@ class ScanTest {
     }
 
     @Test fun `colours become more or less bright`() {
-        assertEquals(listOf(0, 255, 76, 150, 27), listOf(0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff).map(Scan::gray))
-        // Android puts the opacity in front.
-        assertEquals(255, Scan.gray(-1))
+        assertEquals(listOf(0, 255, 76, 150, 27), listOf(0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff).map { Scan.gray(0xff shl 24 or it) })
+        // What is transparent is as white as the paper, whatever colour the file gives it.
+        assertEquals(listOf(255, 255, 127), listOf(0, 0xffffff, 0x80 shl 24).map(Scan::gray))
     }
 
     @Test fun `turned clockwise and back after four times`() {

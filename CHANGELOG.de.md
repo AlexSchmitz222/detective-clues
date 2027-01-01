@@ -8,7 +8,14 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 ### Neu
 
 - Eine Web-App für jedes Handy mit Browser, auch für das iPhone. Sie kann, was die Android-App kann, nach dem ersten Öffnen auch ohne
-  Internet, und beide lesen die Backups der anderen. Sie steht noch nicht im Netz.
+  Internet, und beide lesen die Backups der anderen. Adresse: https://alexschmitz222.github.io/detective-clues/
+
+### Behoben
+
+- Solange die Notizen verdeckt sind, zeigt ein Eintrag, den du gerade änderst, nicht mehr, welche Karte du gesehen hast.
+- Die Fotoerkennung stürzt nicht mehr ab, wenn in einer eigenen Ausgabe eine Karte nur ein Emoji, eine Zahl oder eine andere Schrift
+  als Namen hat.
+- Bilder mit durchsichtigem Hintergrund werden auch gelesen.
 
 ## [0.6.0] - 2027-01-01
 

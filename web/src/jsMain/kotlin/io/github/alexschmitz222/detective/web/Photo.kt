@@ -102,7 +102,7 @@ class PhotoSearch(private val onChange: () -> Unit) {
         val colors = paper.getImageData(0.0, 0.0, canvas.width.toDouble(), canvas.height.toDouble()).data.asDynamic()
         GrayImage(canvas.width, canvas.height, ByteArray(canvas.width * canvas.height) { index ->
             fun part(at: Int) = colors[index * 4 + at].unsafeCast<Int>()
-            Scan.gray((part(0) shl 16) or (part(1) shl 8) or part(2)).toByte()
+            Scan.gray((part(3) shl 24) or (part(0) shl 16) or (part(1) shl 8) or part(2)).toByte()
         })
     }
 }
@@ -258,8 +258,10 @@ private fun Node.newSheet(app: App, draft: Edition, onChoose: (Edition) -> Unit)
     if (app.libraryUnreadable) return problem(Texts.library_unreadable())
     button("pill primary", Texts.photo_new_use()) {
         // Kept at once, so that nothing is lost, and then corrected by the user.
-        app.save(app.library.putEdition(draft))
+        val saved = app.save(app.library.putEdition(draft))
         onChoose(draft)
-        if (app.sheet == null) app.open(Route.Edit(draft.key))
+        app.open(Route.Edit(draft.key))
+        // The choice has closed the sheet that told it.
+        if (!saved) app.open(Sheet.NotSaved)
     }
 }
