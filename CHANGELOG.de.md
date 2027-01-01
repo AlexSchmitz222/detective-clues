@@ -5,6 +5,14 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-01
+
+### Neu
+
+- „So benutzt du die App“: Ein Finger macht in einem kleinen Spiel die wichtigsten Handgriffe vor, einen pro Seite und in einfachen
+  Worten. Die Anleitung kommt in einer neuen App nach der Einführung und lässt sich jederzeit überspringen. Du findest sie wieder in den
+  Einstellungen, in der Hilfe eines Spiels und auf der ersten Seite, solange es noch kein Spiel gibt.
+
 ## [0.9.1] - 2027-01-01
 
 ### Geändert
