@@ -57,7 +57,7 @@ other emulators or phones.
   the caches of the service worker, the key file.
 - The signing key is `~/.android/cluedetective-release.jks`; with another key an update would delete the games.
 
-Terms: Spiel/game, Mitspieler/player, Verdacht/suspicion, falsche Anklage/wrong accusation, Lösung/solution, Tabelle/table,
-Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
+Terms: Spiel/game, Spiel abschließen/finish game, Mitspieler/player, Verdacht/suspicion, falsche Anklage/wrong accusation, Lösung/solution,
+Tabelle/table, Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
 Tatwerkzeug/weapon, offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
 Update/update, Texterkennung/text recognition, Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.

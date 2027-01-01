@@ -17,7 +17,7 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 - **Marks of your own**, an emoji or two characters with a meaning: hold a field to choose one.
 - **Colours and symbols**: every person has a dot in the colour of the piece on the board, weapons and rooms have a symbol.
 - **Suspicions** in five or six taps: the three cards, who shows one, and which card it was if you saw it. Who asks is suggested,
-  and the entry saves itself with the last choice. Wrong accusations too.
+  and the entry saves itself with the last choice. Wrong accusations too. Whoever only marks the table can switch this off.
 - **Cards you showed**: an eye in the table tells who has already seen which of your cards, and you are reminded when the
   same player asks again.
 - **Combining**, if you switch it on: the app works out what must be true, from who passed, who showed a card, wrong accusations

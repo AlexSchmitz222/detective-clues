@@ -55,6 +55,9 @@ class AppSettings(context: Context) {
     /** Show them again when it is picked up, if laying it down has covered them. */
     var autoShow by setting(stored.getBoolean("auto_show", false)) { putBoolean("auto_show", it) }
 
+    /** Offer to enter suspicions. Without it one marks only the table; what was entered stays in the games. */
+    var suspicions by setting(stored.getBoolean("suspicions", true)) { putBoolean("suspicions", it) }
+
     var theme by setting(ThemeMode.entries.firstOrNull { it.id == stored.getString("theme", null) } ?: ThemeMode.SYSTEM) { putString("theme", it.id) }
 
     /** The colours of the wallpaper instead of the violet ones; only on Android 12 and newer. */
@@ -104,6 +107,7 @@ class AppSettings(context: Context) {
         autoShow = false
         hideAngle = LayDown.ANGLE
         showAngleChoice = null
+        suspicions = true
         theme = ThemeMode.SYSTEM
         wallpaperColours = false
         confetti = true

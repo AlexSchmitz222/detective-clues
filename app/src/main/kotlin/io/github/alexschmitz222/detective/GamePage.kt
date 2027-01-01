@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -62,15 +64,18 @@ private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null)
 
 /**
  * A running game: the table and what happened so far. While [hidden], nothing of either is on the screen, not even how far it
- * was scrolled, but new entries can still be made. A [fresh] game that combines asks first who has one card more.
+ * was scrolled, but new entries can still be made. Without [suspicions] only the table is offered, until there are entries.
+ * A [fresh] game that combines asks first who has one card more.
  */
 @Composable
 fun GamePage(
-    game: Game, library: Library, hidden: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
+    game: Game, library: Library, hidden: Boolean, suspicions: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
     onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onSettings: () -> Unit, onTick: () -> Unit,
     onWon: () -> Unit, onBack: () -> Unit,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var chosenTab by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = suspicions || game.entries.isNotEmpty()
+    val tab = if (tabs) chosenTab else 0
     // Kept when the sheet is closed by accident; forgotten once it is saved.
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<EntryDraft?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -142,7 +147,7 @@ fun GamePage(
         Column {
             Column(Modifier.padding(horizontal = Spacing.medium)) {
                 PageHeader(formatDate(game.created), onBack) {
-                    if (low) ToolButton(R.drawable.ic_plus, stringResource(R.string.add_suspicion), { begin(false) })
+                    if (low && suspicions) ToolButton(R.drawable.ic_plus, stringResource(R.string.add_suspicion), { begin(false) })
                     HideButton(hidden, onHide)
                     GameMenu(
                         game, onSetup, { begin(true) },
@@ -155,9 +160,9 @@ fun GamePage(
                 }
             }
             if (!hidden) {
-                PrimaryTabRow(tab) {
-                    Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.table)) })
-                    Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.history)) })
+                if (tabs) PrimaryTabRow(tab) {
+                    Tab(tab == 0, { chosenTab = 0 }, text = { Text(stringResource(R.string.table)) })
+                    Tab(tab == 1, { chosenTab = 1 }, text = { Text(stringResource(R.string.history)) })
                 }
                 deduction?.conflict?.let { ConflictNote(game, it) { entry -> edit(EntryDraft.of(entry)) } }
             }
@@ -167,9 +172,18 @@ fun GamePage(
                 else HistoryPage(game, historyList, { edit(EntryDraft.of(it)) }, ::delete)
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
-            if (!low) PillButton(
-                stringResource(R.string.add_suspicion), { begin(false) }, Modifier.fillMaxWidth().padding(Spacing.medium), PillKind.Primary, R.drawable.ic_plus,
-            )
+            // Where there is little room for the table, the header and the menu have them.
+            if (!low && (suspicions || !game.finished)) Row(
+                Modifier.fillMaxWidth().padding(Spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val finish = stringResource(R.string.finish_game)
+                if (suspicions) PillButton(stringResource(R.string.add_suspicion), { begin(false) }, Modifier.weight(1f), PillKind.Primary, R.drawable.ic_plus)
+                if (!game.finished) {
+                    if (suspicions) ToolButton(R.drawable.ic_flag_checkered, finish, { finishing = true })
+                    else PillButton(finish, { finishing = true }, Modifier.weight(1f), icon = R.drawable.ic_flag_checkered)
+                }
+            }
         }
     }
     draft?.takeIf { editing }?.let { shown ->
@@ -191,6 +205,8 @@ fun GamePage(
         finishing = false
         onChange(game.copy(finished = true, winner = winner))
         if (winner == game.me) onWon()
+        // To the list of games, where the next one begins.
+        onBack()
     }
 }
 

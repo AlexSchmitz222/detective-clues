@@ -706,9 +706,65 @@ const steps = {
   async 'a won game is celebrated'() {
     const game = await mine();
     await page(`game/${game.id}`, 'Table');
-    await tap('More', 'Finish game', 'Anna (me)');
+    await tap('Finish game');
+    await says('Who has won?');
+    await tap('Anna (me)');
+    // Back to all games, without another tap.
+    await until('the list of games', () => run("return location.hash === '#/'"));
+    await says('won by you');
     await gone('dialog');
     assert.equal((await games()).find((one) => one.id === game.id).finished, true);
+  },
+  async 'the next game keeps the players, but begins without cards'() {
+    await tap('New game');
+    await says('0 chosen');
+    assert.deepEqual(await names(), ['Anna', 'Ben', 'Clara', 'David']);
+    // Also where it is folded: only the round and the edition are chosen.
+    assert.deepEqual(await run("return [...document.querySelectorAll('.chip[aria-pressed=true]')].map((e) => e.textContent.trim())"),
+      ['Anna, Ben, Clara, David', 'Classic (German), with Frau Weiß']);
+    await tap('Back');
+    await says('won by you');
+  },
+  async 'a finished game can be continued, and offers to finish it only then'() {
+    const game = await mine();
+    await page(`game/${game.id}`, 'Table');
+    assert.equal(await run("return document.querySelectorAll('.foot button').length"), 1);
+    await tap('More', 'Continue game');
+    await gone('dialog');
+    await find('Finish game');
+    await page('', 'New game');
+  },
+  async 'who does not enter suspicions gets only the table'() {
+    const tabs = () => run("return document.querySelectorAll('[role=tab]').length");
+    const offered = async () => (await text()).includes('Add suspicion');
+    await page('settings/table', 'Enter suspicions');
+    await tap('Enter suspicions');
+    // What was entered before stays in sight.
+    await page(`game/${(await mine()).id}`, 'History');
+    assert.equal(await offered(), false);
+    await page('', 'New game');
+    await tap('New game', 'Fräulein Gloria', 'Start game');
+    await says('Finish game');
+    assert.deepEqual([await tabs(), await offered()], [0, false]);
+    await look('table-only');
+    await screen(640, 360);
+    await look('table-only-wide');
+    await screen(360, 640);
+    await run("document.documentElement.style.fontSize = '200%'");
+    await look('table-only-large');
+    await run("document.documentElement.removeAttribute('style')");
+    await screen(360, 720);
+    await tap('More', 'Wrong accusation');
+    await says('Who accused?');
+    await tap('Close');
+    await tap('Finish game', 'Nobody or not known');
+    await says(', finished');
+    // The latest comes first.
+    await tap('Delete game with Anna, Ben, Clara, David', 'Delete');
+    await gone('dialog');
+    await page('settings/table', 'Enter suspicions');
+    await tap('Enter suspicions');
+    await page(`game/${(await mine()).id}`, 'Add suspicion');
     await page('', 'New game');
   },
   async 'a damaged game is shown and left as it is'() {

@@ -15,7 +15,7 @@
     <string name="save_failed_text">Die letzte Änderung konnte nicht geschrieben werden. Schaffe Speicherplatz auf dem Handy und ändere noch einmal etwas, sonst geht sie beim Schließen der App verloren.</string>
     <string name="no_games">Noch keine Spiele. Lege eins an, sobald die Karten verteilt sind.</string>
     <string name="new_game">Neues Spiel</string>
-    <string name="finished_on">%1$s, beendet</string>
+    <string name="finished_on">%1$s, abgeschlossen</string>
     <string name="delete_game">Dieses Spiel löschen?</string>
     <string name="delete_game_text">Alle Notizen zu diesem Spiel werden endgültig gelöscht.</string>
     <string name="delete_game_of">Spiel mit %1$s löschen</string>
@@ -64,7 +64,7 @@
     <string name="hide_notes">Notizen verdecken</string>
     <string name="hidden_note">Deine Notizen sind verdeckt. Tippe auf das Auge, um sie zu zeigen.</string>
     <string name="wrong_accusation">Falsche Anklage</string>
-    <string name="finish_game">Spiel beenden</string>
+    <string name="finish_game">Spiel abschließen</string>
     <string name="continue_game">Spiel fortsetzen</string>
     <string name="field">%1$s, %2$s: %3$s</string>
     <string name="field_empty">noch offen</string>
@@ -164,6 +164,8 @@
     <string name="licence_icons">Material Design Icons von Pictogrammers (pictogrammers.com), Apache License 2.0.</string>
     <string name="licence_libraries_title">Bibliotheken</string>
     <string name="licence_libraries">AndroidX und Jetpack Compose vom Android Open Source Project, Kotlin und seine Coroutines von JetBrains, alle Apache License 2.0.</string>
+    <string name="suspicions">Verdächte eintragen</string>
+    <string name="suspicions_hint">Ausgeschaltet entfällt der Knopf dafür, und du markierst nur in der Tabelle. Was eingetragen ist, bleibt.</string>
     <string name="own_marks">Eigene Markierungen</string>
     <string name="own_mark">Eigene Markierung</string>
     <string name="own_marks_hint">Eigene Notizen für die Tabelle. Halte ein Feld gedrückt, um eine auszuwählen. Beim Mitkombinieren zählen sie nicht.</string>

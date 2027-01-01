@@ -165,6 +165,8 @@
     <string name="licence_icons">Material Design Icons by Pictogrammers (pictogrammers.com), Apache License 2.0.</string>
     <string name="licence_libraries_title">Libraries</string>
     <string name="licence_libraries">AndroidX and Jetpack Compose by the Android Open Source Project, Kotlin and its coroutines by JetBrains, all Apache License 2.0.</string>
+    <string name="suspicions">Enter suspicions</string>
+    <string name="suspicions_hint">Switched off, the button for it is gone and you only mark the table. What was entered stays.</string>
     <string name="own_marks">Own marks</string>
     <string name="own_mark">Own mark</string>
     <string name="own_marks_hint">Notes of your own for the table. Hold a field to choose one. They do not count when clues are combined.</string>

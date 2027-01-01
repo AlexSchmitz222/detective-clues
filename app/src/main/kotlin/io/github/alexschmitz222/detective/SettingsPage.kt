@@ -70,6 +70,7 @@ fun AtTheTablePage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             AutoHideToggles(settings)
             if (settings.autoHide) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
+            SettingToggle(R.drawable.ic_plus, R.string.suspicions, settings.suspicions, { settings.suspicions = it }, R.string.suspicions_hint)
             LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
             LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
         }

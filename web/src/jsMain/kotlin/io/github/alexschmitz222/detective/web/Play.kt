@@ -36,25 +36,37 @@ private const val UNKNOWN_SIGN = "•"
 /** How many of the others have one card more; 0 if there is nothing to ask. */
 fun moreCards(game: Game): Int = Deal.othersWithMore(game.cards.size, game.openCards.size, game.players.size, game.myCards.size)
 
-/** A running game: the table and what happened so far. While hidden, nothing of either is on the page, but entries can still be made. */
+/**
+ * A running game: the table and what happened so far. While hidden, nothing of either is on the page, but entries can still be made.
+ * Who does not enter suspicions gets only the table, until there are entries.
+ */
 fun Node.gamePage(app: App, game: Game) {
+    val suspicions = app.settings.suspicions
+    val tabs = suspicions || game.entries.isNotEmpty()
     header(formatDate(game.created), app::back) {
-        el("div", "low-only") { tool(Icons.plus, Texts.add_suspicion()) { app.beginEntry(game, false) } }
+        if (suspicions) el("div", "low-only") { tool(Icons.plus, Texts.add_suspicion()) { app.beginEntry(game, false) } }
         hideTool(app)
         tool(Icons.dots_vertical, Texts.more()) { app.open(Sheet.Menu) }
     }
     if (app.settings.hidden) el("div", "scroll", key = "hidden") { empty(Icons.eye_off_outline, Texts.hidden_note()) }
     else {
-        el("div", "tabs") {
+        if (tabs) el("div", "tabs") {
             this["role"] = "tablist"
             for ((index, name) in listOf(Texts.table(), Texts.history()).withIndex()) button(
                 "tab", name, build = { this["role"] = "tab"; this["aria-selected"] = (app.tab == index).toString() },
             ) { app.tab = index; app.draw() }
         }
         app.deduction(game)?.conflict?.let { conflictNote(app, game, it) }
-        if (app.tab == 0) table(app, app.noteSheet(game), "table") else history(app, game)
+        if (app.tab == 0 || !tabs) table(app, app.noteSheet(game), "table") else history(app, game)
     }
-    el("footer", "foot high-only") { button("pill primary", Texts.add_suspicion(), Icons.plus) { app.beginEntry(game, false) } }
+    // Where there is little room for the table, the header and the menu have them.
+    if (suspicions || !game.finished) el("footer", "foot beside high-only") {
+        if (suspicions) button("pill primary", Texts.add_suspicion(), Icons.plus) { app.beginEntry(game, false) }
+        if (!game.finished) {
+            if (suspicions) tool(Icons.flag_checkered, Texts.finish_game()) { app.open(Sheet.Finish) }
+            else button("pill", Texts.finish_game(), Icons.flag_checkered) { app.open(Sheet.Finish) }
+        }
+    }
 }
 
 /** Covers the notes, or shows them again. */

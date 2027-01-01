@@ -33,6 +33,9 @@ class Settings(private val store: Store) {
         get() = LayDown.showFrom(hideAngle, showChoice?.toIntOrNull())
         set(value) { showChoice = value.toString() }
 
+    /** Offer to enter suspicions. Without it one marks only the table; what was entered stays in the games. */
+    var suspicions by flag("suspicions", true)
+
     private var themeId by text("theme")
     var theme: Theme
         get() = Theme.entries.firstOrNull { it.id == themeId } ?: Theme.SYSTEM
@@ -64,7 +67,7 @@ class Settings(private val store: Store) {
 
     /** Everything as in a new app. What is covered stays covered. */
     fun reset() {
-        for (name in listOf("auto_hide", "auto_show", "hide_angle", "show_angle", "theme", "language", "haptics", "confetti", "sound", "install_dismissed")) {
+        for (name in listOf("auto_hide", "auto_show", "hide_angle", "show_angle", "suspicions", "theme", "language", "haptics", "confetti", "sound", "install_dismissed")) {
             known[name] = null
             store.set(name, null)
         }

@@ -59,6 +59,7 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .list { gap: var(--small); }
 .scroll-list { display: flex; flex-direction: column; gap: var(--small); }
 .foot { padding: var(--small) var(--medium) var(--medium); }
+.beside { display: flex; align-items: center; gap: var(--small); }
 .head, .scroll, .foot { width: 100%; max-width: 720px; margin-inline: auto; }
 .low-only { display: none; }
 
@@ -77,7 +78,7 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .pill:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
 .file { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .tool { display: grid; place-items: center; flex: none; width: var(--touch); height: var(--touch); border-radius: 50%; }
-.head .tool { background: var(--second-box); color: var(--on-second-box); }
+.head .tool, .foot .tool { background: var(--second-box); color: var(--on-second-box); }
 .tool[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-radius: 12px; }
 .text-button { min-height: var(--touch); padding: 0 var(--small); font-weight: 500; color: var(--note-action); }
 

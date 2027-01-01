@@ -127,8 +127,8 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                 back()
             }
             Page.GAME -> if (game != null) GamePage(
-                game, model.library, model.settings.hidden, fresh, { model.settings.hide(it) }, model::save, { open(Page.SETUP) }, { open(Page.MARKS) },
-                { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, { model.celebrating = true }, back,
+                game, model.library, model.settings.hidden, model.settings.suspicions, fresh, { model.settings.hide(it) }, model::save,
+                { open(Page.SETUP) }, { open(Page.MARKS) }, { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, { model.celebrating = true }, back,
             )
             Page.REPLAY -> if (game != null) ReplayPage(game, model.library, model.settings.hidden, step, { model.settings.hide(it) }, back)
             Page.SETTINGS -> SettingsPage(model.settings, back, ::open)

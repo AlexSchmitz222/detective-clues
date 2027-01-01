@@ -5,6 +5,18 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+### Neu
+
+- Ein Knopf „Spiel abschließen“ neben „Verdacht eintragen“.
+- „Verdächte eintragen“ lässt sich unter „Am Tisch“ ausschalten, wenn du nur in der Tabelle markierst. Den Verlauf gibt es dann nur noch in
+  Spielen mit Einträgen.
+
+### Geändert
+
+- Sobald du eingetragen hast, wer gewonnen hat, geht es zurück zur Liste der Spiele, wo das nächste beginnt.
+
 ## [0.6.1] - 2027-01-01
 
 ### Neu

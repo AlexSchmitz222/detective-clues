@@ -61,7 +61,13 @@ private fun App.combine(game: Game, handSizes: Map<Int, Int>) {
 }
 
 private fun Node.finish(app: App, game: Game) {
-    fun won(by: Int?) { app.closeSheet(); app.save(game.copy(finished = true, winner = by)); if (by == game.me) app.celebrate() }
+    fun won(by: Int?) {
+        app.closeSheet()
+        app.save(game.copy(finished = true, winner = by))
+        if (by == game.me) app.celebrate()
+        // To the list of games, where the next one begins.
+        app.back()
+    }
     sheet(Texts.who_won(), app::closeSheet, "finish") {
         for (player in game.players) button("pill", playerName(game, player.id)) { won(player.id) }
         button("pill", Texts.nobody_won()) { won(null) }
