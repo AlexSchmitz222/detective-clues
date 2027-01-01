@@ -5,6 +5,13 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.9.1] - 2027-01-01
+
+### Geändert
+
+- Nach einem Update zeigt die App neue Einstellungen einmalig gleich nach den Neuigkeiten, und zwar zum direkten Einstellen. Diesmal ist es
+  die Hilfestufe für neue Spiele. Laufende Spiele bleiben, wie sie sind.
+
 ## [0.9.0] - 2027-01-01
 
 ### Neu

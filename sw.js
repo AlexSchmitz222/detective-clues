@@ -2,7 +2,7 @@
 // Keeps all files of the app, so that it opens without a connection. A new version is fetched as a whole in the background
 // and used the next time the app is opened. The build puts in the version and the files (web/build.gradle.kts).
 const APP = 'clue-detective-';
-const CACHE = APP + '5339753fafd619da';
+const CACHE = APP + '9b57bb6fc2a370b6';
 // The text recognition for photos. It is large, so it is only kept once it was used, and a new version of the app keeps it.
 const READER = APP + 'ocr-a08e7db15bb0fad0';
 const FILES = ['./', 'CHANGELOG.de.md', 'CHANGELOG.md', 'app.js', 'app.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'logo.svg', 'style.css'];
