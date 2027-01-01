@@ -39,17 +39,21 @@ fun editionName(key: String): Int = when (key) {
 fun formatDate(millis: Long): String =
     DateUtils.formatDateTime(LocalContext.current, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
 
-/** The first page: all games, and the way to a new one. [onCode]: somebody knows the hidden surprise. */
+/** The first page: all games, and the way to a new one. [onWins]: null as long as nobody has won. [onCode]: somebody knows the hidden surprise. */
 @Composable
 fun GamesPage(
     games: List<Stored>, updates: Updates, onNew: () -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit, onSettings: () -> Unit,
+    onWins: (() -> Unit)?,
     onCode: () -> Unit,
 ) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().swipeCode(onCode).pageWidth()) {
         ListPage(
             stringResource(R.string.app_name), null, Modifier.weight(1f),
-            actions = { ToolButton(R.drawable.ic_cog_outline, stringResource(R.string.settings), onSettings) },
+            actions = {
+                if (onWins != null) ToolButton(R.drawable.ic_trophy_outline, stringResource(R.string.wins), onWins)
+                ToolButton(R.drawable.ic_cog_outline, stringResource(R.string.settings), onSettings)
+            },
         ) {
             if (games.isEmpty()) item { EmptyState(R.drawable.ic_cards_outline, stringResource(R.string.no_games)) }
             items(games, { it.id }) { stored ->

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import io.github.alexschmitz222.detective.core.Changelog
 import io.github.alexschmitz222.detective.core.ChangelogRelease
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.Versions
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -65,7 +66,7 @@ fun SettingsPage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> Un
 
 /** What matters during a game: covering the notes, and what the table is made of. */
 @Composable
-fun AtTheTablePage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> Unit) =
+fun AtTheTablePage(settings: AppSettings, usual: Help, onBack: () -> Unit, onOpen: (Page) -> Unit) =
     SubPage(stringResource(R.string.at_the_table), onBack, Modifier.pageWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             AutoHideToggles(settings)
@@ -74,6 +75,7 @@ fun AtTheTablePage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> 
             LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
             LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
         }
+        Group(R.string.help_level_new) { HelpChoice(usual) { settings.help = it } }
     }
 
 @Composable

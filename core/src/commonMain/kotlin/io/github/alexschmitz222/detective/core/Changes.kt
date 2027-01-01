@@ -18,11 +18,11 @@ data class SeenChange(override val at: Long, val cell: Cell, val seen: Boolean) 
 data class EntryChange(override val at: Long, val index: Int, val before: Entry?, val after: Entry?) : Change
 
 /** Everything else that decides about the table. */
-data class Basis(val myCards: Set<String>, val openCards: Set<String>, val handSizes: Map<Int, Int>, val combine: Boolean)
+data class Basis(val myCards: Set<String>, val openCards: Set<String>, val handSizes: Map<Int, Int>, val help: Help)
 
 data class BasisChange(override val at: Long, val before: Basis, val after: Basis) : Change
 
-private val Game.basis get() = Basis(myCards, openCards, handSizes, combine)
+private val Game.basis get() = Basis(myCards, openCards, handSizes, help)
 
 /** [next] with everything noted that is different from this game, as done at the time [at]. */
 fun Game.record(next: Game, at: Long): Game {
@@ -64,7 +64,7 @@ private fun append(changes: List<Change>, new: Change): List<Change> {
 private fun Game.without(change: Change): Game = when (change) {
     is MarkChange -> mark(change.cell, change.before)
     is SeenChange -> copy(shownCards = if (change.seen) shownCards - change.cell else shownCards + change.cell)
-    is BasisChange -> change.before.let { copy(myCards = it.myCards, openCards = it.openCards, handSizes = it.handSizes, combine = it.combine) }
+    is BasisChange -> change.before.let { copy(myCards = it.myCards, openCards = it.openCards, handSizes = it.handSizes, help = it.help) }
     is EntryChange -> {
         val list = entries.toMutableList()
         val before = change.before
@@ -94,7 +94,7 @@ class Replay(val moments: List<Moment>) {
         fun moments(game: Game): Sequence<Moment> = sequence {
             var last: NoteSheet? = null
             for (state in states(game)) {
-                val sheet = NoteSheet(state.game, if (state.game.combine) Deduction.solve(state.game).cells else emptyMap())
+                val sheet = NoteSheet(state.game, if (state.game.help == Help.COMBINE) Deduction.solve(state.game).cells else emptyMap())
                 yield(Moment(state.at, state.done, sheet, last?.let { before -> sheet.cells.filter { sheet[it] != before[it] }.toSet() }.orEmpty()))
                 last = sheet
             }

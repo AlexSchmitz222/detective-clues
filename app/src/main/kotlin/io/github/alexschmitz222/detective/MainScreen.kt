@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective
 
+import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -23,10 +26,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.Names
+import io.github.alexschmitz222.detective.core.Standings
 import io.github.alexschmitz222.detective.core.Versions
 import io.github.alexschmitz222.detective.core.covered
 
-enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES, AT_THE_TABLE, ABOUT }
+enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES, AT_THE_TABLE, ABOUT, WINS }
 
 /** They show notes, so they are covered when the phone is laid down. */
 private val GamePages = setOf(Page.GAME, Page.SETUP, Page.REPLAY)
@@ -101,6 +105,8 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
     val tick = rememberTick(model.settings)
     val hidden = game?.covered(model.settings.hidden) == true
     if (page in GamePages && game?.finished == false) AutoHide(model.settings, tick)
+    KeepOutOfRecents(page in GamePages && game?.finished == false)
+    val standings = remember(games) { Standings.of(games.mapNotNull { (it as? Readable)?.game }) }
     fun finish(ended: Game, winner: Int?) {
         model.save(ended.copy(finished = true, winner = winner))
         // Its secrets are over, also if it is continued.
@@ -114,9 +120,10 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
         when (shown.last()) {
             Page.GAMES -> GamesPage(
                 games, model.updates, { open(Page.NEW) }, { id = it; open(Page.GAME) }, model::delete, { open(Page.SETTINGS) },
+                { open(Page.WINS) }.takeIf { standings.isNotEmpty() },
             ) { tick(); model.dark = true }
             Page.NEW -> SetupPage(
-                Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, back, model.photo,
+                Names.rounds(games.mapNotNull { (it as? Readable)?.game }), null, model.library, false, model.usualHelp, back, model.photo,
                 if (model.libraryUnreadable) null else { new ->
                     // Kept at once, so that nothing is lost, and then corrected by the user.
                     model.save(model.library.putEdition(new))
@@ -125,18 +132,23 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                 },
             ) {
                 model.save(it)
+                model.settings.help = it.help
                 // What was covered belongs to an earlier game, and the cards of this one were just chosen in the open.
                 model.settings.hide(false)
                 show(listOf(Page.GAMES, Page.GAME))
                 id = it.id
                 fresh = true
             }
-            Page.SETUP -> SetupPage(emptyList(), game, model.library, hidden, back) {
+            Page.SETUP -> SetupPage(emptyList(), game, model.library, hidden, game?.help ?: model.usualHelp, back) {
                 model.save(it)
                 back()
             }
             Page.GAME -> if (game != null) GamePage(
-                game, model.library, hidden, model.settings.suspicions, fresh, { model.settings.hide(it) }, model::save,
+                game, model.library, hidden, model.settings.suspicions, fresh, { model.settings.hide(it) }, {
+                    // The next game begins as this one is played. After it, the level is only for looking at it once more.
+                    if (it.help != game.help && !it.finished) model.settings.help = it.help
+                    model.save(it)
+                },
                 { open(Page.SETUP) }, { open(Page.MARKS) }, { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, {
                     finish(game, it)
                     // To the list of games, where the next one begins.
@@ -145,9 +157,10 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
             )
             Page.REPLAY -> if (game != null) ReplayPage(game, model.library, hidden, step, { model.settings.hide(it) }, { finish(game, it) }, back)
             Page.SETTINGS -> SettingsPage(model.settings, back, ::open)
-            Page.AT_THE_TABLE -> AtTheTablePage(model.settings, back, ::open)
+            Page.AT_THE_TABLE -> AtTheTablePage(model.settings, model.usualHelp, back, ::open)
             Page.ABOUT -> AboutPage(back, ::open) { model.celebrating = true }
             Page.LOOK -> LookPage(model.settings, back)
+            Page.WINS -> WinsPage(standings, back)
             Page.ANGLE -> AnglePage(model.settings, tick, back)
             Page.UPDATES -> UpdatesPage(model, back)
             Page.EFFECTS -> EffectsPage(model.settings, back)
@@ -164,4 +177,14 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
             Page.CHANGES -> ChangesPage(back)
         }
     } }
+}
+
+/**
+ * The overview of recent apps shows a picture of the page, which would tell the notes of a running game. Before Android 13 the picture can
+ * only be forbidden together with screenshots, so there it stays.
+ */
+@Composable
+private fun KeepOutOfRecents(secret: Boolean) {
+    val activity = LocalActivity.current
+    LaunchedEffect(activity, secret) { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity?.setRecentsScreenshotEnabled(!secret) }
 }

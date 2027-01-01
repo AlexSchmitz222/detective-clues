@@ -123,6 +123,7 @@ private class Problem(private val game: Game, facts: Facts) {
         for ((cell, mark) in facts.marks) index[cell.card]?.let { keep(it, bit(cell.owner).let { bit -> if (mark == Marks.YES) bit else bit.inv() }) }
         for (entry in facts.entries) when (entry) {
             is Suspicion -> add(entry)
+            is OneOf -> shows += Shows(bit(entry.player), entry.cards.mapNotNull(index::get).toIntArray())
             // With an open card among the three it was wrong in any case.
             is Accusation -> entry.cards.mapNotNull(index::get).takeIf { it.size == entry.cards.size }?.let { accusations += it.toIntArray() }
         }

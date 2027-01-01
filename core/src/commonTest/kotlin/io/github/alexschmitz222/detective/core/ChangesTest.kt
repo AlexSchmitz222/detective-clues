@@ -36,7 +36,7 @@ class ChangesTest {
     @Test fun `what did not change is not noted`() = assertEquals(emptyList(), start.record(start.copy(finished = true, winner = 2), 5).changes)
 
     @Test fun `a field tells what became of it and why`() {
-        var game = start.copy(combine = true)
+        var game = start.copy(help = Help.COMBINE)
         game = game.record(game.mark(field, Marks.MAYBE), 100_000)
         game = game.record(game.put(asked), 200_000)
         game = game.record(game.put(Suspicion(2, 1, listOf("person.gatow", "weapon.pipe", "room.study"), 2, "room.study")), 300_000)
@@ -69,13 +69,14 @@ class ChangesTest {
             repeat(25) {
                 time += 20_000
                 val cell = Cell(game.cards.random(random).key, random.nextInt(0, 5))
-                val next = when (random.nextInt(8)) {
+                val next = when (random.nextInt(9)) {
                     0, 1 -> game.put(Suspicion(game.nextEntryId(), 1 + random.nextInt(4), Category.entries.map { c -> game.cards.filter { it.category == c }.random(random).key }, null, null))
                     2 -> if (game.entries.isEmpty()) game else game.copy(entries = game.entries - game.entries.random(random))
                     3 -> game.entries.randomOrNull(random)?.let { game.put(Accusation(it.id, 3, it.cards)) } ?: game
-                    4 -> game.copy(combine = !game.combine)
+                    4 -> game.copy(help = Help.entries.random(random))
                     5 -> game.withCards(game.cards.shuffled(random).take(5).map { it.key }.toSet(), emptySet())
                     6 -> game.toggleSeen(cell)
+                    7 -> game.put(OneOf(game.nextEntryId(), 1 + random.nextInt(4), Category.entries.map { c -> game.cards.filter { it.category == c }.random(random).key }))
                     else -> game.mark(cell, Marks.builtIn.random(random))
                 }
                 val recorded = game.record(next, time)

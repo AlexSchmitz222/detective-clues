@@ -7,15 +7,18 @@ import io.github.alexschmitz222.detective.core.Deal
 import io.github.alexschmitz222.detective.core.Deduction
 import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.Marks
 import io.github.alexschmitz222.detective.core.Missing
 import io.github.alexschmitz222.detective.core.NOBODY
+import io.github.alexschmitz222.detective.core.OneOfDraft
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.SOLUTION
 import io.github.alexschmitz222.detective.core.answering
 import io.github.alexschmitz222.detective.core.card
 import io.github.alexschmitz222.detective.core.handSize
 import io.github.alexschmitz222.detective.core.mark
+import io.github.alexschmitz222.detective.core.nextEntryId
 import io.github.alexschmitz222.detective.core.player
 import io.github.alexschmitz222.detective.core.put
 import io.github.alexschmitz222.detective.core.seen
@@ -27,11 +30,13 @@ fun Node.gameSheet(app: App, game: Game, sheet: Sheet) {
     when (sheet) {
         Sheet.Entry -> app.draft?.let { entrySheet(app, game, it) }
         Sheet.Menu -> menu(app, game)
-        Sheet.Help -> help(app)
+        Sheet.Signs -> help(app)
         Sheet.Finish -> finish(app, game)
         is Sheet.Why -> why(app, game, sheet.cell)
         is Sheet.Marking -> marking(app, game, sheet.cell)
         is Sheet.MoreCards -> moreCardsSheet(app, game, sheet.chosen)
+        is Sheet.HelpLevel -> helpLevelSheet(app, game, sheet.chosen)
+        is Sheet.OneOf -> oneOfSheet(app, game, sheet.draft)
         is Sheet.Ask, is Sheet.EditMark, is Sheet.Symbol, Sheet.Photo, Sheet.NotSaved -> Unit
     }
 }
@@ -39,25 +44,18 @@ fun Node.gameSheet(app: App, game: Game, sheet: Sheet) {
 private fun Node.menu(app: App, game: Game) = sheet(Texts.more(), app::closeSheet, "menu") {
     button("row action", Texts.names_and_cards(), Icons.account_multiple_outline) { app.open(Route.Setup(game.id)) }
     if (!game.finished) button("row action", Texts.wrong_accusation(), Icons.gavel) { app.beginEntry(game, true) }
-    button("row action", Texts.combine(), Icons.lightbulb_on_outline, build = {
-        this["aria-pressed"] = game.combine.toString()
-        if (game.combine) icon(Icons.check_bold)
-    }) {
-        app.closeSheet()
-        if (game.combine) app.save(game.copy(combine = false)) else if (moreCards(game) > 0) app.open(Sheet.MoreCards()) else app.combine(game, emptyMap())
-    }
+    button("row action", Texts.help_level(), Icons.lightbulb_on_outline) { app.open(Sheet.HelpLevel(game.help)) }
     button("row action", if (game.finished) Texts.continue_game() else Texts.finish_game(), if (game.finished) Icons.play else Icons.flag_checkered) {
         if (game.finished) { app.closeSheet(); app.save(game.copy(finished = false, winner = null)) } else app.open(Sheet.Finish)
     }
     button("row action", Texts.replay(), Icons.movie_play_outline) { app.open(Route.Replay(game.id)) }
     button("row action", Texts.settings(), Icons.cog_outline) { app.open(Route.Settings) }
-    button("row action", Texts.help(), Icons.help_circle_outline) { app.open(Sheet.Help) }
+    button("row action", Texts.help(), Icons.help_circle_outline) { app.open(Sheet.Signs) }
 }
 
-private fun App.combine(game: Game, handSizes: Map<Int, Int>) {
+private fun App.saveSizes(game: Game, handSizes: Map<Int, Int>) {
     closeSheet()
-    save(game.copy(combine = true, handSizes = handSizes))
-    tell(Note(Texts.combine_on()))
+    save(game.copy(handSizes = handSizes))
 }
 
 private fun Node.finish(app: App, game: Game) {
@@ -79,13 +77,13 @@ private fun Node.finish(app: App, game: Game) {
 /** Asks which of the others were dealt one card more. The last choice answers; it can also stay open. */
 private fun Node.moreCardsSheet(app: App, game: Game, chosen: Set<Int>) {
     val count = moreCards(game)
-    sheet(Texts.who_has_more(), app::closeSheet, "more-cards", footer = { button("pill", Texts.not_known()) { app.combine(game, emptyMap()) } }) {
+    sheet(Texts.who_has_more(), app::closeSheet, "more-cards", footer = { button("pill", Texts.not_known()) { app.saveSizes(game, emptyMap()) } }) {
         el("p", text = Texts.who_has_more_text(count))
         el("div", "chips") {
             for (id in game.answering(game.me)) chip(game.player(id).name, id in chosen, "p$id") {
                 val now = if (id in chosen) chosen - id else chosen + id
                 if (now.size < count) app.open(Sheet.MoreCards(now))
-                else app.combine(game, Deal.sizes(game.cards.size, game.openCards.size, game.players.map { it.id }, game.me, game.myCards.size, now))
+                else app.saveSizes(game, Deal.sizes(game.cards.size, game.openCards.size, game.players.map { it.id }, game.me, game.myCards.size, now))
             }
         }
     }
@@ -135,13 +133,43 @@ private fun Node.help(app: App) = sheet(Texts.help(), app::closeSheet, "help") {
     explained(Icons.check_bold, Texts.help_yes(), Texts.help_yes_text())
     explained(Icons.close_thick, Texts.help_no(), Texts.help_no_text())
     explained(Icons.help, Texts.help_maybe(), Texts.help_maybe_text())
+    explained(Icons.cards_outline, Texts.help_number(), Texts.help_number_text())
     explained(Icons.eye_outline, Texts.help_seen(), Texts.help_seen_text())
     explained(Icons.check_circle_outline, Texts.help_derived(), Texts.help_derived_text())
     explained(Icons.tag_outline, Texts.help_own(), Texts.help_own_text())
     el("h3", text = Texts.help_fields())
     explained(Icons.pencil_outline, Texts.help_framed(), Texts.help_framed_text())
     explained(Icons.cards_outline, Texts.help_plain(), Texts.help_plain_text())
-    explained(Icons.lightbulb_on_outline, Texts.combine(), Texts.help_combine_text())
+    el("h3", text = Texts.help_level())
+    for (help in Help.entries) explained(Icons.lightbulb_on_outline, helpName(help), helpText(help))
+}
+
+/**
+ * For those who do not enter whole suspicions: three cards were asked for, and this player has one of them, or none. All of it was
+ * said at the table, so it can stay open while the notes are covered.
+ */
+private fun Node.oneOfSheet(app: App, game: Game, draft: OneOfDraft) {
+    fun answer(has: Boolean) {
+        val id = game.nextEntryId()
+        app.passedOn = draft.copy(id = null).takeIf { !has }
+        app.closeSheet()
+        app.save(draft.noted(game, has))
+        // A new entry closes its sheet by itself, so a slip must be easy to correct.
+        if (has && draft.id == null) app.tell(Note(Texts.entry_saved(), Texts.change()) { app.game(game.id)?.entries?.firstOrNull { it.id == id }?.let(app::changeEntry) })
+    }
+    fun Node.answer(text: String, look: String, has: Boolean) = button(look, text, build = { this["disabled"] = !draft.complete }) { answer(has) }
+    sheet(Texts.one_of_title(game.player(draft.player).name), app::closeSheet, "one-of", footer = {
+        answer(Texts.one_of_yes(), "pill primary", true)
+        answer(Texts.one_of_no(), "pill", false)
+    }) {
+        el("p", text = Texts.one_of_text())
+        for (category in Category.entries) cardGroup(game, category, draft.cards[category.ordinal]) { app.open(Sheet.OneOf(draft.naming(category, it))) }
+    }
+}
+
+/** The cards of one kind, of which one is [chosen]. */
+private fun Node.cardGroup(game: Game, category: Category, chosen: String?, onChoose: (String) -> Unit) = group(categoryName(category)) {
+    for (card in game.cards.filter { it.category == category }) cardChip(card, card.key == chosen) { onChoose(card.key) }
 }
 
 /** Marks my own name, so that it is clear which one to tap when I show a card. */
@@ -183,9 +211,7 @@ private fun Node.entrySheet(app: App, game: Game, draft: EntryDraft) {
         group(if (draft.accusation) Texts.who_accuses() else Texts.who_asks()) {
             for (player in game.players) chip(playerName(game, player.id), player.id == draft.who, "p${player.id}") { choose(draft.by(player.id)) }
         }
-        for (category in Category.entries) group(categoryName(category)) {
-            for (card in game.cards.filter { it.category == category }) cardChip(card, card.key == draft.cards[category.ordinal]) { choose(draft.naming(category, card.key)) }
-        }
+        for (category in Category.entries) cardGroup(game, category, draft.cards[category.ordinal]) { choose(draft.naming(category, it)) }
         val who = draft.who
         if (draft.accusation || who == null) return@sheet
         group(Texts.who_shows()) {

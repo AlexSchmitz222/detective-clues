@@ -2,6 +2,7 @@
 package io.github.alexschmitz222.detective.web
 
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Standings
 import io.github.alexschmitz222.detective.core.player
 
 /** Everything on the screen: the open page, what lies over it, and what was just done. */
@@ -29,6 +30,7 @@ private fun Node.content(app: App, game: Game?) {
     when (val at = app.route) {
         Route.Games, Route.Introduction -> gamesPage(app)
         Route.New -> setupPage(app, null)
+        Route.Wins -> winsPage(app)
         Route.Settings -> settingsPage(app)
         Route.Look -> lookPage(app)
         Route.AtTheTable -> atTheTablePage(app)
@@ -50,6 +52,7 @@ private fun Node.content(app: App, game: Game?) {
 /** What the tab of the browser says. */
 fun App.title(): String = when (route) {
     Route.New -> Texts.new_game()
+    Route.Wins -> Texts.wins()
     Route.Settings -> Texts.settings()
     Route.Look -> Texts.look_and_language()
     Route.AtTheTable -> Texts.at_the_table()
@@ -90,7 +93,10 @@ private fun App.sheetNode(sheet: Sheet, game: Game?): Node? {
 
 /** The first page: all games, and the way to a new one. */
 private fun Node.gamesPage(app: App) {
-    header(APP_NAME, null) { tool(Icons.cog_outline, Texts.settings()) { app.open(Route.Settings) } }
+    header(APP_NAME, null) {
+        if (app.standings().isNotEmpty()) tool(Icons.trophy_outline, Texts.wins()) { app.open(Route.Wins) }
+        tool(Icons.cog_outline, Texts.settings()) { app.open(Route.Settings) }
+    }
     el("div", "scroll list") {
         installRow(app)
         if (app.games.isEmpty()) empty(Icons.cards_outline, Texts.no_games())
@@ -117,6 +123,24 @@ private fun Node.gamesPage(app: App) {
         }
     }
     el("footer", "foot") { button("pill primary", Texts.new_game(), Icons.plus) { app.open(Route.New) } }
+}
+
+private fun App.standings() = Standings.of(games.mapNotNull { (it as? Readable)?.game })
+
+/** Who has won how often, the best first. */
+private fun Node.winsPage(app: App) = subPage(app, Texts.wins()) {
+    val standings = app.standings()
+    if (standings.isEmpty()) empty(Icons.trophy_outline, Texts.wins_empty())
+    el("div", "scroll-list") {
+        for (one in standings) el("div", "row row-main", key = one.name) {
+            el("span", "place", "${one.place}.") { this["role"] = "img"; this["aria-label"] = Texts.wins_place(one.place) }
+            el("span", "row-text") {
+                el("span", "row-title", one.name)
+                el("span", "small", Texts.wins_count(one.won, one.played))
+            }
+            if (one.place == 1) icon(Icons.trophy_outline, "icon winner")
+        }
+    }
 }
 
 private fun App.askToDelete(id: String) = ask(Texts.delete_game(), Texts.delete_game_text(), Texts.delete()) { delete(id) }

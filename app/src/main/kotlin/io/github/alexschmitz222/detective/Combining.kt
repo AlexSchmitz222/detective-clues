@@ -28,6 +28,7 @@ import io.github.alexschmitz222.detective.core.Deal
 import io.github.alexschmitz222.detective.core.Deduction
 import io.github.alexschmitz222.detective.core.Entry
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.SOLUTION
 import io.github.alexschmitz222.detective.core.answering
 import io.github.alexschmitz222.detective.core.card
@@ -36,13 +37,13 @@ import io.github.alexschmitz222.detective.core.player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** What follows from the notes, if [game] is to be combined. Worked out in the background; until then the last result stays. */
+/** What follows from the notes, if the app is to fill it in. Worked out in the background; until then the last result stays. */
 @Composable
 fun deductionOf(game: Game): Deduction.Result? {
     val result by produceState<Deduction.Result?>(null, game) {
-        value = if (game.combine) withContext(Dispatchers.Default) { Deduction.solve(game) } else null
+        value = if (game.help == Help.COMBINE) withContext(Dispatchers.Default) { Deduction.solve(game) } else null
     }
-    return result.takeIf { game.combine }
+    return result.takeIf { game.help == Help.COMBINE }
 }
 
 /** Why the app has filled in [cell]: the notes it needs for that, and no others. A tap opens an entry, if [onOpen] is given. */

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.LayDown
 import java.util.Locale
 import kotlin.properties.ReadWriteProperty
@@ -19,6 +20,7 @@ enum class ThemeMode(val id: String) { SYSTEM("system"), LIGHT("light"), DARK("d
 private const val LANGUAGE = "language"
 private const val UPDATE_CHECK = "update_check"
 private const val SHOW_ANGLE = "show_angle"
+private const val HELP = "help"
 
 private fun Context.settingsFile(): SharedPreferences = getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -57,6 +59,9 @@ class AppSettings(context: Context) {
 
     /** Offer to enter suspicions. Without it one marks only the table; what was entered stays in the games. */
     var suspicions by setting(stored.getBoolean("suspicions", true)) { putBoolean("suspicions", it) }
+
+    /** The level of help for new games: the last one that was chosen; null before that. */
+    var help by setting(Help.of(stored.getString(HELP, null))) { if (it == null) remove(HELP) else putString(HELP, it.id) }
 
     var theme by setting(ThemeMode.entries.firstOrNull { it.id == stored.getString("theme", null) } ?: ThemeMode.SYSTEM) { putString("theme", it.id) }
 
@@ -108,6 +113,7 @@ class AppSettings(context: Context) {
         hideAngle = LayDown.ANGLE
         showAngleChoice = null
         suspicions = true
+        help = null
         theme = ThemeMode.SYSTEM
         wallpaperColours = false
         confetti = true

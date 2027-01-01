@@ -138,6 +138,7 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
         }
         Step.PLAY -> {
             Body(R.string.intro_play_text)
+            HelpChoice(model.usualHelp) { model.settings.help = it }
             SuspicionsToggle(model.settings)
         }
         Step.LOOK -> {
@@ -157,7 +158,7 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
             Tip(R.drawable.ic_camera_outline, R.string.tip_photo)
             Tip(R.drawable.ic_pencil_outline, R.string.tip_table)
             Tip(R.drawable.ic_help_circle_outline, R.string.tip_signs)
-            Tip(R.drawable.ic_lightbulb_on_outline, R.string.tip_combine)
+            Tip(R.drawable.ic_account_outline, R.string.tip_one_of)
             Tip(R.drawable.ic_flag_checkered, R.string.tip_finish)
             Tip(R.drawable.ic_account_multiple_outline, R.string.tip_again)
             Tip(R.drawable.ic_play, R.string.tip_shortcut)
@@ -165,14 +166,15 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
         }
         Step.DONE -> {
             Body(R.string.intro_done_text)
-            Summary(model.settings, onStep)
+            Summary(model, onStep)
         }
     }
 }
 
 /** What was chosen, in plain sentences. Each leads back to its page, to change it. */
 @Composable
-private fun Summary(settings: AppSettings, onStep: (Step) -> Unit) = Group(R.string.intro_summary) {
+private fun Summary(model: GamesModel, onStep: (Step) -> Unit) = Group(R.string.intro_summary) {
+    val settings = model.settings
     Chosen(
         R.drawable.ic_translate, Step.WELCOME, onStep,
         when (settings.language) {
@@ -189,6 +191,7 @@ private fun Summary(settings: AppSettings, onStep: (Step) -> Unit) = Group(R.str
             else -> R.string.sum_hide
         },
     )
+    Chosen(R.drawable.ic_lightbulb_on_outline, Step.PLAY, onStep, stringResource(R.string.sum_help, stringResource(helpName(model.usualHelp))))
     Chosen(Step.PLAY.icon, Step.PLAY, onStep, if (settings.suspicions) R.string.sum_suspicions_on else R.string.sum_suspicions_off)
     Chosen(
         Step.LOOK.icon, Step.LOOK, onStep,
@@ -203,11 +206,15 @@ private fun Summary(settings: AppSettings, onStep: (Step) -> Unit) = Group(R.str
 }
 
 @Composable
-private fun Chosen(@DrawableRes icon: Int, step: Step, onStep: (Step) -> Unit, @StringRes text: Int, @StringRes more: Int? = null) {
+private fun Chosen(@DrawableRes icon: Int, step: Step, onStep: (Step) -> Unit, @StringRes text: Int, @StringRes more: Int? = null) =
+    Chosen(icon, step, onStep, listOfNotNull(text, more).map { stringResource(it) }.joinToString("\n"))
+
+@Composable
+private fun Chosen(@DrawableRes icon: Int, step: Step, onStep: (Step) -> Unit, text: String) {
     val primary = MaterialTheme.colorScheme.primary
     // The chosen words are bold too, not only of another colour.
     val sentence = buildAnnotatedString {
-        for ((words, strong) in Emphasis.pieces(listOfNotNull(text, more).map { stringResource(it) }.joinToString("\n"))) {
+        for ((words, strong) in Emphasis.pieces(text)) {
             if (strong) withStyle(SpanStyle(primary, fontWeight = FontWeight.Bold)) { append(words) } else append(words)
         }
     }

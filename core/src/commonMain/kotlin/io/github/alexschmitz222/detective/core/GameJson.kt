@@ -9,13 +9,16 @@ class NewerVersionException(val version: Int) : Exception("written by a newer ve
  * raise [VERSION] only if an old app would misread the file.
  */
 object GameJson {
-    const val VERSION = 1
+    const val VERSION = 2
+
+    /** The format of all files without an [OneOf], which apps before 0.9.0 do not know. They can go on reading these. */
+    private const val FIRST_VERSION = 1
 
     fun write(game: Game): String = Json.write(content(game), indent = 1)
 
     internal fun content(game: Game): Map<String, Any?> =
         linkedMapOf(
-            "version" to VERSION,
+            "version" to if (game.entries.any { it is OneOf } || game.changes.any { it is EntryChange && (it.before is OneOf || it.after is OneOf) }) VERSION else FIRST_VERSION,
             "id" to game.id,
             "created" to game.created,
             "edition" to game.edition,
@@ -28,7 +31,8 @@ object GameJson {
             "entries" to game.entries.map(::entry),
             "marks" to game.marks.map { (cell, mark) -> linkedMapOf("card" to cell.card, "owner" to cell.owner, "mark" to mark) },
             "shown_cards" to game.shownCards.map { linkedMapOf("card" to it.card, "owner" to it.owner) },
-            "combine" to game.combine,
+            "help" to game.help.id,
+            "combine" to (game.help == Help.COMBINE),
             "finished" to game.finished,
             "winner" to game.winner,
             "changes" to game.changes.map(::change),
@@ -53,6 +57,7 @@ object GameJson {
             "shower" to entry.shower, "shown" to entry.shown,
         )
         is Accusation -> linkedMapOf("type" to "accusation", "id" to entry.id, "player" to entry.player, "cards" to entry.cards)
+        is OneOf -> linkedMapOf("type" to "one_of", "id" to entry.id, "player" to entry.player, "cards" to entry.cards)
     }
 
     private fun change(change: Change): Map<String, Any?> = when (change) {
@@ -67,7 +72,8 @@ object GameJson {
     }
 
     private fun basis(basis: Basis): Map<String, Any?> = linkedMapOf(
-        "my_cards" to basis.myCards.toList(), "open_cards" to basis.openCards.toList(), "hand_sizes" to handSizes(basis.handSizes), "combine" to basis.combine,
+        "my_cards" to basis.myCards.toList(), "open_cards" to basis.openCards.toList(), "hand_sizes" to handSizes(basis.handSizes),
+        "help" to basis.help.id, "combine" to (basis.help == Help.COMBINE),
     )
 
     private fun handSizes(sizes: Map<Int, Int>) = sizes.map { (player, size) -> linkedMapOf("player" to player, "size" to size) }
@@ -96,12 +102,15 @@ object GameJson {
             entries = root.list("entries") { check.entry(Fields(it, "entry")) }.also { check.unique("entry", it.map(Entry::id)) },
             marks = root.list("marks") { value -> Fields(value, "mark").let { check.cell(it) to it.string("mark") } }.toMap(),
             shownCards = root.list("shown_cards") { check.cell(Fields(it, "shown card")) }.toSet(),
-            combine = root.boolean("combine"),
+            help = help(root),
             finished = root.boolean("finished"),
             winner = root.intOrNull("winner")?.let(check::player),
             changes = root.list("changes") { check.change(Fields(it, "change")) },
         )
     }
+
+    /** Until 0.8.0 there was only "combine", and apps of that time still read it. */
+    private fun help(fields: Fields): Help = Help.of(fields.stringOrNull("help")) ?: if (fields.boolean("combine")) Help.COMBINE else Help.FILL
 
     internal fun readCard(fields: Fields, edition: String): Card {
         val key = fields.string("key")
@@ -143,7 +152,7 @@ object GameJson {
             fields.list("hand_sizes") { value -> Fields(value, "hand size").let { player(it.int("player")) to it.int("size") } }.toMap()
 
         private fun basis(fields: Fields) =
-            Basis(fields.list("my_cards", ::card).toSet(), fields.list("open_cards", ::card).toSet(), handSizes(fields), fields.boolean("combine"))
+            Basis(fields.list("my_cards", ::card).toSet(), fields.list("open_cards", ::card).toSet(), handSizes(fields), help(fields))
 
         fun change(fields: Fields): Change {
             val at = fields.long("at")
@@ -163,6 +172,7 @@ object GameJson {
             if (cards.map { categories[it] } != Category.entries.toList()) unsound("entry $id does not name a person, a weapon and a room")
             return when (val type = fields.string("type")) {
                 "accusation" -> Accusation(id, player(fields.int("player")), cards)
+                "one_of" -> OneOf(id, player(fields.int("player")), cards)
                 "suspicion" -> {
                     val asker = player(fields.int("asker"))
                     val shower = fields.intOrNull("shower")?.let(::player)

@@ -10,8 +10,11 @@ import io.github.alexschmitz222.detective.core.Entry
 import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Field
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.Marks
 import io.github.alexschmitz222.detective.core.NoteSheet
+import io.github.alexschmitz222.detective.core.OneOf
+import io.github.alexschmitz222.detective.core.OneOfDraft
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.OwnMark
 import io.github.alexschmitz222.detective.core.SOLUTION
@@ -20,6 +23,7 @@ import io.github.alexschmitz222.detective.core.answering
 import io.github.alexschmitz222.detective.core.card
 import io.github.alexschmitz222.detective.core.mark
 import io.github.alexschmitz222.detective.core.nextAsker
+import io.github.alexschmitz222.detective.core.numbers
 import io.github.alexschmitz222.detective.core.passed
 import io.github.alexschmitz222.detective.core.player
 import io.github.alexschmitz222.detective.core.restore
@@ -50,13 +54,21 @@ fun Node.gamePage(app: App, game: Game) {
     }
     if (app.covered) el("div", "scroll", key = "hidden") { empty(Icons.eye_off_outline, Texts.hidden_note()) }
     else {
-        if (tabs) el("div", "tabs") {
-            this["role"] = "tablist"
-            for ((index, name) in listOf(Texts.table(), Texts.history()).withIndex()) button(
-                "tab", name, build = { this["role"] = "tab"; this["aria-selected"] = (app.tab == index).toString() },
-            ) { app.tab = index; app.draw() }
+        el("div", "above") {
+            if (tabs) el("div", "tabs") {
+                this["role"] = "tablist"
+                for ((index, name) in listOf(Texts.table(), Texts.history()).withIndex()) button(
+                    "tab", name, build = { this["role"] = "tab"; this["aria-selected"] = (app.tab == index).toString() },
+                ) { app.tab = index; app.draw() }
+            }
+            when {
+                game.help == Help.COMBINE -> {
+                    app.deduction(game)?.conflict?.let { conflictNote(app, game, it) }
+                    if (!game.finished) solutionNote(app, game)
+                }
+                game.help == Help.HINTS && !game.finished -> hintNote(app, game)
+            }
         }
-        app.deduction(game)?.conflict?.let { conflictNote(app, game, it) }
         if (app.tab == 0 || !tabs) table(app, app.noteSheet(game), "table") else history(app, game)
     }
     // Where there is little room for the table, the header and the menu have them.
@@ -85,6 +97,7 @@ fun App.beginEntry(game: Game, accusation: Boolean) {
 }
 
 fun App.changeEntry(entry: Entry) {
+    if (entry is OneOf) return open(Sheet.OneOf(OneOfDraft(entry.player, entry.cards, entry.id)))
     draft = EntryDraft.of(entry)
     open(Sheet.Entry)
 }
@@ -108,14 +121,22 @@ fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell>? = n
             el("thead") {
                 el("tr") {
                     el("td")
-                    for (owner in owners) el("th", if (owner.me) "me" else null) { this["scope"] = "col"; el("span", text = owner.name) }
+                    for (owner in owners) el("th", if (owner.me) "me" else null) { this["scope"] = "col"; ownerHead(app, owner, changed == null && !game.finished) }
                 }
             }
             for (category in Category.entries) el("tbody") {
-                el("tr") { el("th", "kind") { this["scope"] = "rowgroup"; this["colspan"] = (owners.size + 1).toString(); el("span", text = categoryName(category)) } }
+                el("tr") { el("th", "kind") {
+                    this["scope"] = "rowgroup"
+                    this["colspan"] = (owners.size + 1).toString()
+                    el("span") {
+                        el("span", text = categoryName(category))
+                        if (game.help.deduces) el("span", "small", if (sheet.found(category)) Texts.solution_found() else Texts.still_possible(sheet.candidates(category).size))
+                    }
+                } }
                 for (card in game.cards.filter { it.category == category }) el("tr") {
                     el("th", "card") {
                         this["scope"] = "row"
+                        if (changed == null) this["id"] = rowId(card.key)
                         el("span", "card-name") { cardSign(card); el("span", text = card.name) }
                     }
                     for (owner in owners) el("td") {
@@ -130,6 +151,17 @@ fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell>? = n
     }
 }
 
+/** The name above a column. In a [running] game a tap on another player notes something about that one, and it has a frame like a field. */
+private fun Node.ownerHead(app: App, owner: Owner, running: Boolean) {
+    if (!running || owner.me || owner.id == SOLUTION) return el("span", "name", owner.name)
+    button("framed name-button", null, build = { this["title"] = Texts.one_of_note(); el("span", "name", owner.name) }) {
+        app.open(Sheet.OneOf((app.passedOn ?: OneOfDraft(owner.id)).copy(player = owner.id)))
+    }
+}
+
+/** Adds to the [state] of a field the entries that say it is one of three. */
+fun among(state: String, field: Field): String = if (field.among.isEmpty()) state else Texts.field_among(state, field.among.joinToString())
+
 /** One field in the look that says where its sign comes from. [name]: the card and the owner. [changed]: see [table]. */
 private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Field, mine: Boolean, inEntry: Boolean, changed: Set<Cell>?) {
     val solution = cell.owner == SOLUTION
@@ -141,7 +173,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
         own != null && mark == null -> own.meaning
         else -> fieldState(mark, solution).let { if (field.origin == Origin.DERIVED) Texts.field_derived(it) else it }
             .let { if (own != null) Texts.field_noted(it, own.meaning) else it }
-    }
+    }.let { among(it, field) }
     val onTap: (() -> Unit)? = when {
         changed != null -> null
         mine && inEntry || !mine && field.origin == Origin.CERTAIN -> null
@@ -167,7 +199,9 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
             own != null && mark == null -> el("span", "sign", own.sign)
             mark != null -> icon(if (field.origin == Origin.DERIVED) derivedIcon(mark == Marks.YES) else markIcon(mark))
         }
-        if (own != null && mark != null) el("span", "corner", own.sign)
+        // The small numbers of the entries it can be meant by stand only where there is no sign of the app or a tick.
+        val corner = if (own != null && mark != null) own.sign else field.numbers
+        if (corner.isNotEmpty()) el("span", "corner", corner)
         if (changed == null) hold({ app.open(Sheet.Marking(cell)) }, onTap)
     }
 }
@@ -223,7 +257,7 @@ fun markIcon(mark: String): String = when (mark) {
 fun derivedIcon(has: Boolean): String = if (has) Icons.check_circle_outline else Icons.close_circle_outline
 
 /** Says from where on the notes contradict each other. A tap opens the entry. */
-private fun Node.conflictNote(app: App, game: Game, conflict: Deduction.Conflict) {
+fun Node.conflictNote(app: App, game: Game, conflict: Deduction.Conflict) {
     val index = game.entries.indexOfFirst { it.id == conflict.entry }
     val mark = conflict.mark
     val text = when {
@@ -261,6 +295,7 @@ fun Node.entryRow(game: Game, entry: Entry, number: Int, onOpen: (() -> Unit)?, 
     above = when (entry) {
         is Suspicion -> Texts.entry_asks(number, game.player(entry.asker).name)
         is Accusation -> Texts.entry_accuses(number, game.player(entry.player).name)
+        is OneOf -> Texts.entry_one_of(number, game.player(entry.player).name)
     },
     below = if (entry is Suspicion) answers(game, entry) else emptyList(), key = "entry-${entry.id}", onTap = onOpen, end = end,
 )

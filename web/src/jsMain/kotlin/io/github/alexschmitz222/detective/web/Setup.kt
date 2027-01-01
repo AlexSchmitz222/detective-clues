@@ -7,6 +7,7 @@ import io.github.alexschmitz222.detective.core.Deal
 import io.github.alexschmitz222.detective.core.Edition
 import io.github.alexschmitz222.detective.core.Editions
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.NameProblem
 import io.github.alexschmitz222.detective.core.Names
 import io.github.alexschmitz222.detective.core.Player
@@ -24,13 +25,13 @@ private const val MAX_PLAYERS = 6
 private const val MAX_ROUNDS = 5
 
 /** What was chosen on the page before a game until it begins, or until a running one is changed. */
-class SetupState(from: Game?, running: Boolean) {
+class SetupState(from: Game?, running: Boolean, usual: Help) {
     var edition = from?.edition ?: ""
     var players = from?.players ?: Names.nobody()
     var me = from?.me ?: 1
     var mine = if (running) from?.myCards.orEmpty() else emptySet()
     var open = if (running) from?.openCards.orEmpty() else emptySet()
-    var combine = from?.combine ?: false
+    var help = usual
 
     /** Only after a try to go on one is told what is missing. */
     var tried = false
@@ -57,7 +58,7 @@ private fun nameId(player: Int) = "name-$player"
 /** A new game, or the names and cards of the running [game]. A new one begins like the latest round. */
 fun Node.setupPage(app: App, game: Game?) {
     val rounds = Names.rounds(app.games.mapNotNull { (it as? Readable)?.game })
-    val state = app.setup ?: SetupState(game ?: rounds.firstOrNull(), game != null).also { app.setup = it }
+    val state = app.setup ?: SetupState(game ?: rounds.firstOrNull(), game != null, app.usualHelp).also { app.setup = it }
     fun change(what: SetupState.() -> Unit) { state.what(); app.draw() }
     fun known(key: String) = app.library.edition(key) ?: Editions.builtIn.first()
     val cards = game?.cards ?: known(state.edition).cards
@@ -77,10 +78,11 @@ fun Node.setupPage(app: App, game: Game?) {
         // What was covered belongs to an earlier game, and the cards of this one were just chosen in the open.
         app.settings.hide(false)
         val at = now()
-        val new = Game("g$at", at, known(state.edition).key, cards, named, state.me, state.mine, state.open, combine = state.combine)
+        val new = Game("g$at", at, known(state.edition).key, cards, named, state.me, state.mine, state.open, help = state.help)
+        app.settings.help = new.help
         app.save(new)
         app.replace(Route.Play(new.id))
-        if (new.combine && moreCards(new) > 0 && app.sheet == null) app.open(Sheet.MoreCards())
+        if (new.help.deduces && moreCards(new) > 0 && app.sheet == null) app.open(Sheet.MoreCards())
     }
 
     header(if (game == null) Texts.new_game() else Texts.names_and_cards(), app::back)
@@ -90,7 +92,7 @@ fun Node.setupPage(app: App, game: Game?) {
             if (rounds.isNotEmpty()) group(Texts.play_again()) {
                 chip(Texts.new_players(), state.players.all { it.name.isBlank() }, "new") { change { players = Names.nobody(); me = players.first().id } }
                 for (round in rounds.take(MAX_ROUNDS)) chip(round.players.joinToString { it.name }, round.players == state.players && round.me == state.me, round.id) {
-                    change { choose(known(round.edition)); players = round.players; me = round.me; combine = round.combine }
+                    change { choose(known(round.edition)); players = round.players; me = round.me; help = round.help }
                 }
             }
             el("details", "fold") {
@@ -144,7 +146,7 @@ fun Node.setupPage(app: App, game: Game?) {
                 if (state.tried && state.mine.isEmpty()) problem(Texts.no_cards_chosen())
             }
         }
-        if (game == null) switch(Icons.lightbulb_on_outline, Texts.combine(), Texts.combine_hint(), state.combine) { change { combine = it } }
+        if (game == null) section(Texts.help_level()) { helpChoice(state.help) { change { help = it } } }
         if (state.tried && problems.any { it != null }) problem(Texts.names_missing())
     }
     el("footer", "foot") { button("pill primary", if (game == null) Texts.start_game() else Texts.save(), onTap = ::done) }

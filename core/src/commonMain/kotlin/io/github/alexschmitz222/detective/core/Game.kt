@@ -31,6 +31,9 @@ data class Suspicion(
     override val id: Int, val asker: Int, override val cards: List<String>, val shower: Int?, val shown: String?,
 ) : Entry
 
+/** [player] has at least one of these cards, such as somebody who showed one to another player. */
+data class OneOf(override val id: Int, val player: Int, override val cards: List<String>) : Entry
+
 /** [player] accused and was wrong: not all three cards are the solution. */
 data class Accusation(override val id: Int, val player: Int, override val cards: List<String>) : Entry
 
@@ -53,13 +56,20 @@ data class Game(
     val marks: Map<Cell, String> = emptyMap(),
     /** Cards of mine that another player saw without a suspicion in [entries] that says so; see [seen]. */
     val shownCards: Set<Cell> = emptySet(),
-    val combine: Boolean = false,
+    val help: Help = Help.FILL,
     val finished: Boolean = false,
     /** Who solved the case in a [finished] game; null: nobody, or it was not said. */
     val winner: Int? = null,
     /** What the user did, the oldest first; see [record]. Games from before 0.4.0 begin without. */
     val changes: List<Change> = emptyList(),
 )
+
+/** Who has one of the three cards, without anybody saying which; null if the [entry] does not say that. */
+fun Game.holder(entry: Entry): Int? = when (entry) {
+    is OneOf -> entry.player
+    is Suspicion -> entry.shower.takeIf { entry.shown == null && it != me }
+    is Accusation -> null
+}
 
 /** Whether the notes are covered, if the user or the phone has [hidden] them. Nothing in a finished game is a secret any more. */
 fun Game.covered(hidden: Boolean): Boolean = hidden && !finished
@@ -132,11 +142,11 @@ private fun Game.besideTicks(known: Set<Cell>): Map<Cell, String> = buildMap {
     }
 }
 
-/** Every field that needs no mark of mine: [fixed], [noted], and the crosses beside my own ticks. */
-fun Game.certain(): Map<Cell, String> = (noted() + fixed()).let { known -> besideTicks(known.keys) + known }
+/** Every field that needs no mark of mine: [fixed], [noted], and the crosses beside my own ticks. As on paper only the first. */
+fun Game.certain(): Map<Cell, String> = if (help == Help.PAPER) fixed() else (noted() + fixed()).let { known -> besideTicks(known.keys) + known }
 
-/** Which of my cards I showed to whom because of a suspicion. */
-fun Game.seenInEntries(): Set<Cell> =
+/** Which of my cards I showed to whom because of a suspicion. As on paper, one has to keep that in mind. */
+fun Game.seenInEntries(): Set<Cell> = if (help == Help.PAPER) emptySet() else
     entries.filterIsInstance<Suspicion>().filter { it.shower == me }.mapNotNull { s -> s.shown?.let { Cell(it, s.asker) } }.toSet()
 
 /** Which of my cards another player knows. To show the same one again tells nothing new. */
@@ -161,9 +171,14 @@ fun Game.restore(entry: Entry, index: Int): Game {
     val back = if (free) entry else when (entry) {
         is Suspicion -> entry.copy(id = nextEntryId())
         is Accusation -> entry.copy(id = nextEntryId())
+        is OneOf -> entry.copy(id = nextEntryId())
     }
     return copy(entries = entries.toMutableList().apply { add(index.coerceIn(0, size), back) })
 }
+
+/** Crosses these [cards] out for a [player] who has none of them. */
+fun Game.without(player: Int, cards: List<String>): Game =
+    fixed().let { known -> copy(marks = marks + cards.map { Cell(it, player) }.filter { it !in known }.associateWith { Marks.NO }) }
 
 fun Game.mark(cell: Cell, mark: String?): Game = copy(marks = if (mark == null) marks - cell else marks + (cell to mark))
 

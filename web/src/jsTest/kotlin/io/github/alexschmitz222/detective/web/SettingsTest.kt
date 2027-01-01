@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective.web
 
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.LayDown
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,12 +25,12 @@ class SettingsTest {
     fun theNamesAndValuesNeverChange() {
         Settings(store).run {
             hide(true, byLaying = true)
-            autoHide = true; autoShow = true; hideAngle = 20; showAngle = 50; suspicions = false; theme = Theme.DARK; language = Language.GERMAN
+            autoHide = true; autoShow = true; hideAngle = 20; showAngle = 50; suspicions = false; help = Help.HINTS; theme = Theme.DARK; language = Language.GERMAN
             haptics = false; confetti = false; sound = false; seenVersion = "0.6.0"; lastGame = "g1"; installDismissed = true
         }
         val values = mapOf(
             "hidden" to "true", "hidden_by_laying" to "true", "auto_hide" to "true", "auto_show" to "true", "hide_angle" to "20", "show_angle" to "50",
-            "suspicions" to "false", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true",
+            "suspicions" to "false", "help" to "hints", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true",
         )
         assertEquals(values.mapKeys { "clue-detective.setting.${it.key}" }, texts)
     }
@@ -61,12 +62,13 @@ class SettingsTest {
     @Test
     fun aResetForgetsTheChoicesButNotWhatIsCovered() {
         val settings = Settings(store)
-        settings.run { hide(true); theme = Theme.DARK; autoHide = true; sound = false; seenVersion = "0.6.0" }
+        settings.run { hide(true); theme = Theme.DARK; autoHide = true; help = Help.COMBINE; sound = false; seenVersion = "0.6.0" }
         settings.reset()
         for (one in listOf(settings, Settings(store))) {
             assertTrue(one.hidden && one.sound)
             assertFalse(one.autoHide)
             assertEquals(Theme.SYSTEM, one.theme)
+            assertNull(one.help)
             assertEquals("0.6.0", one.seenVersion)
         }
     }

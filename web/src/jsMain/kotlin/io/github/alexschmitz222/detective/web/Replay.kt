@@ -10,6 +10,7 @@ import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.MarkChange
 import io.github.alexschmitz222.detective.core.Marks
 import io.github.alexschmitz222.detective.core.Moment
+import io.github.alexschmitz222.detective.core.OneOf
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.Replay
 import io.github.alexschmitz222.detective.core.SOLUTION
@@ -167,7 +168,7 @@ private fun fieldText(app: App, field: Field, cell: Cell): String {
     val state = when {
         field.seen -> if (solution) Texts.solution_seen() else Texts.player_seen()
         field.mark == null && note != null -> return app.library.mark(note)?.meaning ?: Texts.own_mark()
-        else -> fieldState(field.mark, solution)
+        else -> among(fieldState(field.mark, solution), field)
     }
     return if (field.origin == Origin.DERIVED) Texts.field_derived(state) else state
 }
@@ -200,10 +201,9 @@ private fun markText(game: Game, change: MarkChange): String {
 }
 
 private fun basisText(change: BasisChange): String = when {
-    change.before.copy(combine = change.after.combine, handSizes = change.after.handSizes) != change.after -> Texts.step_cards()
-    change.before.combine == change.after.combine -> Texts.step_hand_sizes()
-    change.after.combine -> Texts.step_combine_on()
-    else -> Texts.step_combine_off()
+    change.before.copy(help = change.after.help, handSizes = change.after.handSizes) != change.after -> Texts.step_cards()
+    change.before.help == change.after.help -> Texts.step_hand_sizes()
+    else -> Texts.step_help(helpName(change.after.help))
 }
 
 private fun entryText(game: Game, change: EntryChange, full: Boolean): String {
@@ -217,6 +217,7 @@ private fun entryText(game: Game, change: EntryChange, full: Boolean): String {
             when (entry) {
                 is Suspicion -> Texts.entry_asks(number, game.player(entry.asker).name)
                 is Accusation -> Texts.entry_accuses(number, game.player(entry.player).name)
+                is OneOf -> Texts.entry_one_of(number, game.player(entry.player).name)
             },
             entry.cards.joinToString { game.card(it).name },
         )

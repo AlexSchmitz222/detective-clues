@@ -41,13 +41,13 @@ class EntryDraftTest {
         assertEquals(true, early.naming(Category.ROOM, THREE[2]).finishes(early, asksCard = false))
         assertEquals(false, early.finishes(EntryDraft(), asksCard = false))
         // An old one is only changed when the user says so.
-        val old = EntryDraft.of(Suspicion(7, 1, THREE, 3, null))
+        val old = EntryDraft.of(Suspicion(7, 1, THREE, 3, null))!!
         assertEquals(false, old.answered(2).finishes(old, asksCard = false))
     }
 
     @Test fun `editing keeps the entry`() {
         for (entry in listOf(Suspicion(7, 1, THREE, 3, THREE[0]), Suspicion(7, 2, THREE, null, null), Accusation(7, 3, THREE)))
-            assertEquals(entry, EntryDraft.of(entry).entry(game))
+            assertEquals(entry, EntryDraft.of(entry)!!.entry(game))
     }
 
     @Test fun `names must be there and differ`() {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective.web
 
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.LayDown
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -36,6 +37,13 @@ class Settings(private val store: Store) {
     /** Offer to enter suspicions. Without it one marks only the table; what was entered stays in the games. */
     var suspicions by flag("suspicions", true)
 
+    private var helpId by text("help")
+
+    /** The level of help for new games: the last one that was chosen; null before that. */
+    var help: Help?
+        get() = Help.of(helpId)
+        set(value) { helpId = value?.id }
+
     private var themeId by text("theme")
     var theme: Theme
         get() = Theme.entries.firstOrNull { it.id == themeId } ?: Theme.SYSTEM
@@ -67,7 +75,7 @@ class Settings(private val store: Store) {
 
     /** Everything as in a new app. What is covered stays covered. */
     fun reset() {
-        for (name in listOf("auto_hide", "auto_show", "hide_angle", "show_angle", "suspicions", "theme", "language", "haptics", "confetti", "sound", "install_dismissed")) {
+        for (name in listOf("auto_hide", "auto_show", "hide_angle", "show_angle", "suspicions", "help", "theme", "language", "haptics", "confetti", "sound", "install_dismissed")) {
             known[name] = null
             store.set(name, null)
         }

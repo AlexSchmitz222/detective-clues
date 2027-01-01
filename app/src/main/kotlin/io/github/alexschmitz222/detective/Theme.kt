@@ -131,6 +131,9 @@ object Night {
 /** The least height of what can be tapped. */
 val TouchTarget = 48.dp
 
+/** The most that the text of a note above the table may take from it. */
+val NoteHeight = 96.dp
+
 /** What is said about a step of a game that is played again; the same height for all, so that the table stays in its place. */
 val ReplayText = 136.dp
 

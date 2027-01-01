@@ -79,6 +79,7 @@ private fun Node.content(app: App, step: Step, since: String?, onStep: (Step) ->
         }
         Step.PLAY -> {
             el("p", text = Texts.intro_play_text())
+            usualHelpChoice(app)
             suspicionsSwitch(app)
         }
         Step.LOOK -> themeChoice(app)
@@ -89,18 +90,19 @@ private fun Node.content(app: App, step: Step, since: String?, onStep: (Step) ->
         }
         Step.TIPS -> for ((icon, text) in listOf(
             Icons.camera_outline to Texts.tip_photo(), Icons.pencil_outline to Texts.tip_table(), Icons.help_circle_outline to Texts.tip_signs(),
-            Icons.lightbulb_on_outline to Texts.tip_combine(), Icons.flag_checkered to Texts.tip_finish(), Icons.account_multiple_outline to Texts.tip_again(),
+            Icons.account_outline to Texts.tip_one_of(), Icons.flag_checkered to Texts.tip_finish(), Icons.account_multiple_outline to Texts.tip_again(),
             Icons.play to Texts.web_tip_reopen(), Icons.cog_outline to Texts.tip_settings(),
         )) el("div", "tip") { icon(icon); el("p", text = text) }
         Step.DONE -> {
             el("p", text = Texts.intro_done_text())
-            section(Texts.intro_summary()) { el("div", "scroll-list") { summary(app.settings, onStep) } }
+            section(Texts.intro_summary()) { el("div", "scroll-list") { summary(app, onStep) } }
         }
     }
 }
 
 /** What was chosen, in plain sentences. Each leads back to its page, to change it. */
-private fun Node.summary(settings: Settings, onStep: (Step) -> Unit) {
+private fun Node.summary(app: App, onStep: (Step) -> Unit) {
+    val settings = app.settings
     chosen(
         Icons.translate, Step.WELCOME, onStep,
         when (settings.language) {
@@ -117,6 +119,7 @@ private fun Node.summary(settings: Settings, onStep: (Step) -> Unit) {
             else -> Texts.sum_hide()
         },
     )
+    chosen(Icons.lightbulb_on_outline, Step.PLAY, onStep, Texts.sum_help(helpName(app.usualHelp)), "help")
     chosen(Step.PLAY.icon, Step.PLAY, onStep, if (settings.suspicions) Texts.sum_suspicions_on() else Texts.sum_suspicions_off())
     chosen(
         Step.LOOK.icon, Step.LOOK, onStep,
@@ -128,7 +131,7 @@ private fun Node.summary(settings: Settings, onStep: (Step) -> Unit) {
     )
 }
 
-private fun Node.chosen(icon: String, step: Step, onStep: (Step) -> Unit, sentence: String) = el("button", "row row-main chosen", key = step.name) {
+private fun Node.chosen(icon: String, step: Step, onStep: (Step) -> Unit, sentence: String, key: String = step.name) = el("button", "row row-main chosen", key = key) {
     this["type"] = "button"
     on("click") { onStep(step) }
     icon(icon)

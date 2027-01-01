@@ -55,6 +55,7 @@ import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.MarkChange
 import io.github.alexschmitz222.detective.core.Marks
 import io.github.alexschmitz222.detective.core.Moment
+import io.github.alexschmitz222.detective.core.OneOf
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.Replay
 import io.github.alexschmitz222.detective.core.SOLUTION
@@ -97,7 +98,7 @@ fun ReplayPage(
     }
     KeepScreenOn()
     val moment = moments?.getOrNull(step)
-    LaunchedEffect(moment) { if (moment != null) list.show(moment) }
+    LaunchedEffect(moment) { if (moment != null) list.show(moment.sheet.game, moment.changed.map { it.card }.toSet()) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < LowHeight
         Column {
@@ -145,16 +146,6 @@ private fun Covered(onFinish: () -> Unit) = Box(Modifier.fillMaxSize(), Alignmen
         EmptyState(R.drawable.ic_eye_off_outline, stringResource(R.string.hidden_note) + "\n\n" + stringResource(R.string.replay_hidden))
         PillButton(stringResource(R.string.finish_game), onFinish, icon = R.drawable.ic_flag_checkered)
     }
-}
-
-/** Scrolls to the first field that changed, unless one of them is in sight. */
-private suspend fun LazyListState.show(moment: Moment) {
-    val cards = moment.sheet.game.cards
-    // In front of each kind stands its heading.
-    val rows = Category.entries.flatMap { category -> listOf(null) + cards.filter { it.category == category }.map { it.key } }
-    val changed = moment.changed.map { rows.indexOf(it.card) }.ifEmpty { return }
-    val shown = layoutInfo.visibleItemsInfo.filter { it.offset >= 0 && it.offset + it.size <= layoutInfo.viewportEndOffset }.map { it.index }
-    if (changed.none { it in shown }) animateScrollToItem((changed.min() - 1).coerceAtLeast(0))
 }
 
 @Composable
@@ -223,7 +214,7 @@ private fun fieldText(field: Field, cell: Cell, library: Library): String {
     val state = when {
         field.seen -> stringResource(if (solution) R.string.solution_seen else R.string.player_seen)
         field.mark == null && note != null -> return library.mark(note)?.meaning ?: stringResource(R.string.own_mark)
-        else -> stringResource(fieldState(field.mark, solution))
+        else -> among(stringResource(fieldState(field.mark, solution)), field)
     }
     return if (field.origin == Origin.DERIVED) stringResource(R.string.field_derived, state) else state
 }
@@ -245,7 +236,7 @@ private fun momentText(moment: Moment, full: Boolean, of: Cell? = null): String 
     return when (change) {
         is MarkChange -> markText(game, change)
         is SeenChange -> stringResource(if (change.seen) R.string.step_seen else R.string.step_not_seen, game.player(change.cell.owner).name, game.card(change.cell.card).name)
-        is BasisChange -> stringResource(basisText(change))
+        is BasisChange -> basisText(change)
         is EntryChange -> entryText(game, change, full)
     }
 }
@@ -257,11 +248,11 @@ private fun markText(game: Game, change: MarkChange): String {
     return stringResource(R.string.step_mark, fieldText(game, change.cell, stringResource(fieldState(after, change.cell.owner == SOLUTION))))
 }
 
-private fun basisText(change: Change): Int = when {
-    change !is BasisChange || change.before.copy(combine = change.after.combine, handSizes = change.after.handSizes) != change.after -> R.string.step_cards
-    change.before.combine == change.after.combine -> R.string.step_hand_sizes
-    change.after.combine -> R.string.step_combine_on
-    else -> R.string.step_combine_off
+@Composable
+private fun basisText(change: BasisChange): String = when {
+    change.before.copy(help = change.after.help, handSizes = change.after.handSizes) != change.after -> stringResource(R.string.step_cards)
+    change.before.help == change.after.help -> stringResource(R.string.step_hand_sizes)
+    else -> stringResource(R.string.step_help, stringResource(helpName(change.after.help)))
 }
 
 @Composable
@@ -277,6 +268,7 @@ private fun entryText(game: Game, change: EntryChange, full: Boolean): String {
     val who = when (entry) {
         is Suspicion -> stringResource(R.string.entry_asks, number, game.player(entry.asker).name)
         is Accusation -> stringResource(R.string.entry_accuses, number, game.player(entry.player).name)
+        is OneOf -> stringResource(R.string.entry_one_of, number, game.player(entry.player).name)
     }
     val cards = entry.cards.joinToString { game.card(it).name }
     return if (change.after != null && change.before == null) stringResource(R.string.step_entry_full, who, cards) else what

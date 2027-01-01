@@ -8,11 +8,13 @@ import io.github.alexschmitz222.detective.core.ChangelogRelease
 import io.github.alexschmitz222.detective.core.Deduction
 import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.JsonException
 import io.github.alexschmitz222.detective.core.LayDown
 import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NewerVersionException
 import io.github.alexschmitz222.detective.core.NoteSheet
+import io.github.alexschmitz222.detective.core.OneOfDraft
 import io.github.alexschmitz222.detective.core.covered
 import io.github.alexschmitz222.detective.core.mergeInto
 import io.github.alexschmitz222.detective.core.record
@@ -29,8 +31,14 @@ sealed interface Sheet {
 
     data object Entry : Sheet
     data object Menu : Sheet
-    data object Help : Sheet
+    data object Signs : Sheet
     data object Finish : Sheet
+
+    /** Another level of help for the game; the slider stands at the [chosen] one. */
+    data class HelpLevel(val chosen: Help) : Sheet
+
+    /** One of three cards, or none: all of it was said at the table, so it can stay open while the notes are covered. */
+    data class OneOf(val draft: OneOfDraft) : Sheet
     data class Why(val cell: Cell) : Sheet { override val telling get() = true }
     data class Marking(val cell: Cell) : Sheet { override val telling get() = true }
     data class MoreCards(val chosen: Set<Int> = emptySet()) : Sheet
@@ -78,6 +86,12 @@ class App(private val store: Store, private val root: HTMLElement) {
 
     /** The entry that is being filled in. Kept when its sheet is closed by accident. */
     var draft: EntryDraft? = null
+
+    /** One player had none of these cards, so probably the next one is asked for the same. */
+    var passedOn: OneOfDraft? = null
+
+    /** The card the user was told to look at, see [hintNote]. */
+    var hinted: String? = null
 
     /** 0: the table, 1: the history. */
     var tab = 0
@@ -192,6 +206,8 @@ class App(private val store: Store, private val root: HTMLElement) {
         // Whoever leaves a game for the list has finished with it; from its other pages one comes back to where one was.
         if (route == Route.Games || route == Route.New) {
             draft = null
+            passedOn = null
+            hinted = null
             dismissNote()
             tab = 0
             scrolled.clear()
@@ -282,14 +298,18 @@ class App(private val store: Store, private val root: HTMLElement) {
 
     private var solved: Pair<Game, Deduction.Result>? = null
 
-    /** What follows from the notes, if the [game] is to be combined. */
+    /** The level of help a new game begins with: the last one that was chosen, before that the one of the last round. */
+    val usualHelp: Help get() = settings.help ?: games.firstNotNullOfOrNull { (it as? Readable)?.game?.help } ?: Help.FILL
+
+    /** What follows from the notes, if the app may work it out. */
     fun deduction(game: Game): Deduction.Result? {
-        if (!game.combine) return null
+        if (!game.help.deduces) return null
         solved?.let { (of, result) -> if (of === game) return result }
         return Deduction.solve(game).also { solved = game to it }
     }
 
-    fun noteSheet(game: Game) = NoteSheet(game, deduction(game)?.cells.orEmpty())
+    /** With what the app has worked out, if it is to fill that in and not only to give hints. */
+    fun noteSheet(game: Game) = NoteSheet(game, if (game.help == Help.COMBINE) deduction(game)?.cells.orEmpty() else emptyMap())
 
     fun celebrate() = Party.begin(settings.confetti, settings.sound)
 

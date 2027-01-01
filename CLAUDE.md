@@ -36,6 +36,10 @@ other emulators or phones.
   games that show it. A game holds its own cards, so it never needs its edition.
 - A tick means "has the card" (column solution: "is the solution"), never "I have seen it"; the eye means that a player has seen
   a card of mine (column solution: all have). Whoever changes a sign changes `HelpSheet.kt`, `Sheets.kt` of the web app and the README too.
+- `Game.help` is the only switch for what the app does by itself (`Help`). With `HINTS` it may say that something follows, never where
+  before the user asks: no worked out field in the table, and the counts beside the headings come from the user's own notes (`Hints`).
+  A new feature that helps must say from which level on it is there. Files keep `combine` beside `help`, for older versions.
+- `GameJson` writes version 2 only for a game with a `OneOf`, so that older versions can read all others.
 - `Deduction` never guesses: a field that cannot be decided within the steps stays open. `:core:deductionReport` shows the time.
 - The photo: `Scan` (the picture), `SheetReader` and `PhotoReading` (the lines) and `EditionMatcher` (the edition) are in `core/`; the
   apps only call Tesseract. The recognition asks or says "unknown" rather than name a wrong edition, and nothing is taken over before the
@@ -61,6 +65,6 @@ other emulators or phones.
 - The signing key is `~/.android/cluedetective-release.jks`; with another key an update would delete the games.
 
 Terms: Spiel/game, Spiel abschließen/finish game, Mitspieler/player, Verdacht (plural Verdachte)/suspicion, falsche Anklage/wrong accusation, Lösung/solution,
-Tabelle/table, Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
+Hilfestufe/level of help (Papier/paper, Ausfüllen/fill in, Hinweise/hints, Mitkombinieren/combine clues), Siegesliste/list of wins, Tabelle/table, Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
 Tatwerkzeug/weapon, offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
 Update/update, Texterkennung/text recognition, Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.

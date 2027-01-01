@@ -12,16 +12,27 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 ## Features
 
 - **Table** of all cards with a column for the solution and for each player by name: tap a field for no, yes or maybe.
-  A tick crosses out the rest of the row. Your own cards are filled in, and so is what each suspicion shows: who had nothing,
-  and the card you saw.
+  Your own cards are filled in, and depending on the level of help also the rest of the row beside a tick and what each suspicion shows:
+  who had nothing, and the card you saw.
 - **Marks of your own**, an emoji or two characters with a meaning: hold a field to choose one.
 - **Colours and symbols**: every person has a dot in the colour of the piece on the board, weapons and rooms have a symbol.
 - **Suspicions** in five or six taps: the three cards, who shows one, and which card it was if you saw it. Who asks is suggested,
   and the entry saves itself with the last choice. Wrong accusations too. Whoever only marks the table can switch this off.
 - **Cards you showed**: an eye in the table tells who has already seen which of your cards, and you are reminded when the
   same player asks again.
-- **Combining**, if you switch it on: the app works out what must be true, from who passed, who showed a card, wrong accusations
-  and the number of cards in each hand. It never guesses. A tap on such a field tells why, and contradictions are pointed out.
+- **One of three**: tap the name of a player above the table to note that they have one of three cards, or none of them, without
+  entering a whole suspicion.
+- **Four levels of help**, chosen with a slider for each game, so that it does not become too easy:
+
+  | Level | What the app does |
+  |---|---|
+  | 1 Paper | only enters your cards and the cards on the table |
+  | 2 Fill in | also sets the crosses beside a tick and what a suspicion shows directly |
+  | 3 Hints | also tells how many cards are still possible, and that something can be worked out; where, only when you ask |
+  | 4 Combine clues | also fills in everything that is certain, tells why, and when the solution is certain |
+
+  It works this out from who passed, who showed a card, wrong accusations and the number of cards in each hand. It never guesses, and
+  contradictions are pointed out.
 - **History** of the game; every entry can be changed or deleted.
 - **How it came about**: hold a field to see what stood there when, and why. Or play back the whole game: the table fills in once
   more, step by step, by itself or by hand. A finished game is only to look at, until you continue it.
@@ -34,10 +45,12 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
   before you take it over, and asks if several editions fit. The sheet of an unknown edition becomes one of your own. It works best with the
   sheet; a board has only the rooms, which several editions share.
 - **Backup** as a file, to keep or to take along to another phone. An import never changes what is there.
-- Two to six players, any number of games, and who has won them.
+- Two to six players, any number of games, and a list of who has won how often.
 - An introduction, shortcuts at the app icon, dynamic colours from the wallpaper, and confetti for the winner. All effects can be switched off.
 - A notice on the first page when there is a newer version, if you leave that on.
 - English and German, light and dark, usable with a screen reader and with large fonts.
+
+From Android 13 on, the overview of recent apps shows no picture of a running game; older versions and browsers cannot leave it out.
 
 Games stay on the phone, unless you export them; Android's cloud backup leaves them out. Photos are read on the phone, and one that was
 taken for the app is deleted right after it was read. The app has one permission, the internet,
@@ -70,6 +83,7 @@ it is loaded.
 | Tick | has the card | is the solution |
 | Cross | does not have the card | is not the solution |
 | Question mark | may have it; only a note | may be the solution; only a note |
+| Small number | has one of three cards, according to the entry with this number | – |
 | Eye | has seen this card of mine | all have seen this card of mine |
 | Tick or cross in a circle | worked out by the app | worked out by the app |
 | A sign of your own | what you wrote down for it; only a note | what you wrote down for it; only a note |

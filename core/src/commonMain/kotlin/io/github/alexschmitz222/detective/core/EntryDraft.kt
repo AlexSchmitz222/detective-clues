@@ -53,9 +53,24 @@ data class EntryDraft(
     }
 
     companion object {
-        fun of(entry: Entry): EntryDraft = when (entry) {
+        /** Null for an entry that is not made of these questions. */
+        fun of(entry: Entry): EntryDraft? = when (entry) {
             is Suspicion -> EntryDraft(entry.id, false, entry.asker, entry.cards, entry.shower ?: NOBODY, entry.shown)
             is Accusation -> EntryDraft(entry.id, true, entry.player, entry.cards)
+            is OneOf -> null
         }
+    }
+}
+
+/** What is being noted about a [player] after three cards were asked for. [id]: of the entry that is changed; null for a new one. */
+data class OneOfDraft(val player: Int, val cards: List<String?> = listOf(null, null, null), val id: Int? = null) {
+    val complete get() = null !in cards
+
+    fun naming(category: Category, card: String): OneOfDraft = copy(cards = cards.toMutableList().also { it[category.ordinal] = card })
+
+    /** The [game] with the answer: the player [has] one of the cards, or none. Only when [complete]. */
+    fun noted(game: Game, has: Boolean): Game {
+        val named = cards.filterNotNull()
+        return if (has) game.put(OneOf(id ?: game.nextEntryId(), player, named)) else game.copy(entries = game.entries.filter { it.id != id }).without(player, named)
     }
 }

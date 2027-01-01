@@ -18,6 +18,8 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 | | Nachtrag: beim Hochnehmen wieder zeigen, Winkel einstellbar, Einstellungen im Spiel, Suche nach Updates, versteckte Überraschungen | 0.5.0 |
 | 5 | Kamera: Brett und Notizzettel erkennen, ohne Google. Dazu: Winkel zum Wiederzeigen, Plätze ziehen, leere Namen, Einstellungen wie in den anderen Apps, Markenhinweis | 0.6.0 |
 | 6 | PWA als schlanke Webseite auf der gemeinsamen Logik | online seit 01.01.2027 |
+| | Nachtrag: nach dem Spiel bleibt alles offen, Einführung mit Zusammenfassung | 0.8.0 |
+| 7 | Hilfestufen, „hat eine von drei“, Siegesliste, Schutz der App-Übersicht | 0.9.0 |
 
 Nach jedem Paket bekommst du eine APK, die sich über die alte installieren lässt, ohne Spiele zu verlieren. Reihenfolge ab Paket 2 kannst du jederzeit ändern.
 
@@ -108,7 +110,7 @@ Regeln:
 - **Auge bei der Lösung** (Wunsch vom 31.12.2026): Haben alle Mitspieler eine Karte von mir gesehen, steht auch in der Spalte „Lösung“ ein Auge.
 - **Farben der Personen** (Wunsch vom 31.12.2026): ein Farbpunkt vor jedem Namen, in der Farbe der Spielfigur.
 - **Haken füllt die Zeile** (Wunsch vom 31.12.2026): Steht bei jemandem ein Haken, bekommen die Lösung und die übrigen Spieler in dieser Zeile ein Kreuz, auch ohne Mitkombinieren.
-- Tests: gegen vollständiges Durchprobieren (3 Spieler, 2+2+3 Karten, mindestens 500 Zufallsspiele); 200 simulierte ganze Spiele, kein Schluss widerspricht der echten Verteilung; Widersprüche; Rechenzeit bei 6 Spielern und 40 Verdächten messen und nennen.
+- Tests: gegen vollständiges Durchprobieren (3 Spieler, 2+2+3 Karten, mindestens 500 Zufallsspiele); 200 simulierte ganze Spiele, kein Schluss widerspricht der echten Verteilung; Widersprüche; Rechenzeit bei 6 Spielern und 40 Verdachten messen und nennen.
 
 ## Paket 3: Anpassen (0.3.0)
 
@@ -152,6 +154,23 @@ Nachträglich gewünscht:
 - **Erste Stufe:** Spiel anlegen, auch aus einer früheren Runde, Tabelle, Verdachte und falsche Anklagen, Verlauf, Mitkombinieren mit „Warum?“, verdecken, Hilfe, Sprache, Hell/Dunkel, Backup in beide Richtungen mit der Android-App, offline, installierbar.
 - **Zweite Stufe (01.01.2027):** eigene Markierungen und Ausgaben, Verlauf je Feld und Abspielen, verdecken beim Hinlegen (das iPhone fragt dafür um Erlaubnis), Effekte, Einführung, Fotoerkennung.
 - **Gibt es dort nicht:** Farben des Hintergrundbilds, Verknüpfungen am App-Symbol, Suche nach Updates und Absturzberichte.
+
+## Paket 7: Hilfestufen (0.9.0)
+
+Gewünscht am 01.01.2027: mehr Funktionen, aber es soll nicht zu einfach werden.
+
+| Stufe | Was die App macht |
+|---|---|
+| 1. Papier | trägt nur deine Karten und die offenen Karten ein |
+| 2. Ausfüllen (bisher ohne Mitkombinieren) | setzt auch Kreuze neben einem Haken und was ein Verdacht direkt zeigt |
+| 3. Hinweise | sagt auch, wie viele Karten noch möglich sind und dass sich etwas erschließen lässt; wo, erst auf Nachfrage |
+| 4. Mitkombinieren (wie bisher) | füllt Erschlossenes aus, erklärt warum, und meldet, wenn die Lösung feststeht |
+
+- Schieber statt Schalter, je Spiel, beim Anlegen und im Menü. Ein neues Spiel beginnt mit der zuletzt gewählten Stufe, das allererste mit
+  Stufe 2. Alte Spiele behalten ihr Verhalten.
+- „Hat eine davon“ und „Hat keine davon“ gibt es auf jeder Stufe: Tipp auf den Namen über der Spalte.
+- Siegesliste und Schutz der App-Übersicht (ab Android 13) hängen nicht an der Stufe.
+- **Verworfen:** „Runde teilen“ per QR-Code und alles im lokalen Netz. Es nützt nur, wenn mehrere am Tisch die App benutzen.
 
 ---
 

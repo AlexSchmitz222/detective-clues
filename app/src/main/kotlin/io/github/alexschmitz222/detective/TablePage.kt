@@ -9,9 +9,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -57,14 +59,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import io.github.alexschmitz222.detective.core.Category
 import io.github.alexschmitz222.detective.core.Cell
-import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.Field
+import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.Marks
 import io.github.alexschmitz222.detective.core.NoteSheet
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.OwnMark
 import io.github.alexschmitz222.detective.core.SOLUTION
 import io.github.alexschmitz222.detective.core.answering
+import io.github.alexschmitz222.detective.core.numbers
 import io.github.alexschmitz222.detective.core.player
 import io.github.alexschmitz222.detective.core.seenInEntries
 import kotlin.math.roundToInt
@@ -72,8 +76,13 @@ import kotlin.math.roundToInt
 /** Who a column belongs to. */
 private data class Owner(val id: Int, val name: String, val me: Boolean)
 
-/** What can be done with a field: note that a player saw my card, ask why the app has filled it in, hold it, and take the next mark. */
-class TableActions(val onSeen: (Cell) -> Unit, val onWhy: (Cell) -> Unit, val onHold: (Cell) -> Unit, val onMark: (Cell, String?) -> Unit)
+/**
+ * What can be done with a field: note that a player saw my card, ask why the app has filled it in, hold it, and take the next mark. A
+ * tap on the name of another player notes something about that one.
+ */
+class TableActions(
+    val onName: (Int) -> Unit, val onSeen: (Cell) -> Unit, val onWhy: (Cell) -> Unit, val onHold: (Cell) -> Unit, val onMark: (Cell, String?) -> Unit,
+)
 
 /**
  * The note sheet: a row for each card, a column for the solution, for me and for the others in the order they sit after me.
@@ -98,15 +107,20 @@ fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: 
         val step = with(LocalDensity.current) { column.toPx() }
         LaunchedEffect(changed) { scroll.show(owners.indices.filter { index -> changed.any { it.owner == owners[index].id } }, step) }
         Column {
-            Head(owners, nameWidth, column, scroll)
+            Head(owners, nameWidth, column, scroll, actions?.onName?.takeIf { !game.finished })
             LazyColumn(Modifier.fillMaxSize(), list) {
                 for (category in Category.entries) {
                     item(category.id) {
-                        Text(
-                            stringResource(categoryName(category)),
-                            Modifier.padding(horizontal = Spacing.small, vertical = Spacing.small).semantics { heading() },
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                        )
+                        Row(
+                            Modifier.padding(Spacing.small).semantics(mergeDescendants = true) { heading() },
+                            Arrangement.spacedBy(Spacing.small), Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(categoryName(category)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            if (game.help.deduces) Text(
+                                if (sheet.found(category)) stringResource(R.string.solution_found) else stringResource(R.string.still_possible, sheet.candidates(category).size),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     items(game.cards.filter { it.category == category }, { it.key }) { card ->
                         Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
@@ -130,6 +144,15 @@ fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: 
             }
         }
     }
+}
+
+/** Scrolls to the first of the rows of these [wanted] cards, unless one of them is in sight. */
+suspend fun LazyListState.show(game: Game, wanted: Set<String>) {
+    // In front of each kind stands its heading.
+    val rows = Category.entries.flatMap { category -> listOf(null) + game.cards.filter { it.category == category }.map { it.key } }
+    val places = wanted.map { rows.indexOf(it) }.ifEmpty { return }
+    val shown = layoutInfo.visibleItemsInfo.filter { it.offset >= 0 && it.offset + it.size <= layoutInfo.viewportEndOffset }.map { it.index }
+    if (places.none { it in shown }) animateScrollToItem((places.min() - 1).coerceAtLeast(0))
 }
 
 /** Scrolls to the first of these [columns], each [width] wide, unless one of them is in sight. */
@@ -178,7 +201,7 @@ private fun SheetField(
         )
         mark != null && field.origin == Origin.CERTAIN -> CertainField(card, owner, mark, note, modifier, onHold)
         field.origin == Origin.DERIVED -> DerivedField(card, owner, mark == Marks.YES, note, modifier, onTap, onHold)
-        else -> OpenField(card, owner, mark, note, modifier, if (finished) R.string.field_history else R.string.change, onTap, onHold)
+        else -> OpenField(card, owner, field, note, modifier, if (finished) R.string.field_history else R.string.change, onTap, onHold)
     }
 }
 
@@ -186,37 +209,54 @@ private fun SheetField(
 private const val UNKNOWN_SIGN = "•"
 
 @Composable
-private fun Head(owners: List<Owner>, nameWidth: Dp, column: Dp, scroll: ScrollState) =
-    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.small), verticalAlignment = Alignment.Bottom) {
+private fun Head(owners: List<Owner>, nameWidth: Dp, column: Dp, scroll: ScrollState, onName: ((Int) -> Unit)?) =
+    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.small), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(nameWidth))
-        Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.Bottom) {
-            for (owner in owners) Text(
-                owner.name, Modifier.width(column).padding(horizontal = Spacing.hair),
+        Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+            for (owner in owners) Box(
+                Modifier.width(column).padding(horizontal = Spacing.hair).then(if (onName == null || owner.me || owner.id == SOLUTION) Modifier else Modifier.named(onName, owner.id)),
+                Alignment.Center,
+            ) { Text(
+                owner.name,
                 color = if (owner.me) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (owner.me) FontWeight.Bold else null,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelMedium,
-            )
+            ) }
         }
     }
 
-/** A field that is up to me; a [tap] takes the next mark, or what it says instead. */
+/** A name that can be tapped has a frame like a field. */
+@Composable
+private fun Modifier.named(onName: (Int) -> Unit, id: Int): Modifier {
+    val shape = MaterialTheme.shapes.extraSmall
+    return heightIn(min = TouchTarget).clip(shape).border(Spacing.hair, MaterialTheme.colorScheme.outline, shape)
+        .clickable(onClickLabel = stringResource(R.string.one_of_note), role = Role.Button) { onName(id) }
+}
+
+/** A field that is up to me, with the small numbers of the entries it can be meant by; a [tap] takes the next mark, or what it says instead. */
 @Composable
 private fun OpenField(
-    card: String, owner: Owner, mark: String?, note: OwnMark?, modifier: Modifier, @StringRes tap: Int, onTap: (() -> Unit)?, onHold: (() -> Unit)?,
+    card: String, owner: Owner, field: Field, note: OwnMark?, modifier: Modifier, @StringRes tap: Int, onTap: (() -> Unit)?, onHold: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
+    val mark = field.mark
     val (background, content) = when {
         mark == Marks.YES -> colors.primaryContainer to colors.onPrimaryContainer
         mark == Marks.MAYBE || note != null -> colors.tertiaryContainer to colors.onTertiaryContainer
         else -> colors.surfaceContainerLow to colors.onSurface
     }
-    val state = note?.meaning ?: stringResource(fieldState(mark, owner.id == SOLUTION))
+    val state = among(note?.meaning ?: stringResource(fieldState(mark, owner.id == SOLUTION)), field)
     FieldBox(
         stringResource(R.string.field, card, owner.name, state), background, content, mark?.takeIf { note == null }?.let(::markIcon),
-        modifier, stringResource(tap), onTap, onHold, sign = note?.sign,
+        modifier, stringResource(tap), onTap, onHold, sign = note?.sign, corner = field.numbers,
     )
 }
+
+/** Adds to the [state] of a field the entries that say it is one of three. */
+@Composable
+fun among(state: String, field: Field): String =
+    if (field.among.isEmpty()) state else stringResource(R.string.field_among, state, field.among.joinToString())
 
 /** A field that needs no mark of mine. It looks sunk in and cannot be tapped; a [note] stands small in its corner. */
 @Composable

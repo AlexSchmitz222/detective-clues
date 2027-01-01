@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.alexschmitz222.detective.core.Backup
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.mergeInto
 import io.github.alexschmitz222.detective.core.record
@@ -63,6 +64,9 @@ class GamesModel(app: Application) : AndroidViewModel(app) {
             games = withContext(files) { store.all() }
         }
     }
+
+    /** The level of help a new game begins with: the last one that was chosen, before that the one of the last round. */
+    val usualHelp: Help get() = settings.help ?: games?.firstNotNullOfOrNull { (it as? Readable)?.game?.help } ?: Help.FILL
 
     fun game(id: String): Game? = games?.firstNotNullOfOrNull { stored -> (stored as? Readable)?.game?.takeIf { it.id == id } }
 

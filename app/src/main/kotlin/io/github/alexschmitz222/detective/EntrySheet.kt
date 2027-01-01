@@ -27,6 +27,7 @@ import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.Missing
 import io.github.alexschmitz222.detective.core.NOBODY
+import io.github.alexschmitz222.detective.core.OneOfDraft
 import io.github.alexschmitz222.detective.core.answering
 import io.github.alexschmitz222.detective.core.card
 import io.github.alexschmitz222.detective.core.player
@@ -70,8 +71,7 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
         }
         reached = step
     }
-    // Narrow or with a large font, the symbols would push the last questions out of sight.
-    val roomy = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / LocalDensity.current.fontScale >= ChipSymbolsWidth
+    val roomy = symbolsFit()
     AppSheet(
         stringResource(title), onDismiss, scroll,
         footer = {
@@ -85,11 +85,7 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
         Group(stringResource(if (draft.accusation) R.string.who_accuses else R.string.who_asks)) {
             for (player in game.players) PickChip(playerName(game, player.id), player.id == draft.who) { choose(draft.by(player.id)) }
         }
-        for (category in Category.entries) Group(stringResource(categoryName(category))) {
-            for (card in game.cards.filter { it.category == category }) {
-                CardChip(card, card.key == draft.cards[category.ordinal], roomy || category == Category.PERSON) { choose(draft.naming(category, card.key)) }
-            }
-        }
+        for (category in Category.entries) CardGroup(game, category, draft.cards[category.ordinal], roomy) { choose(draft.naming(category, it)) }
         val who = draft.who
         if (!draft.accusation && who != null) {
             Group(stringResource(R.string.who_shows)) {
@@ -111,6 +107,34 @@ fun EntrySheet(game: Game, draft: EntryDraft, hidden: Boolean, onChange: (EntryD
         }
     }
 }
+
+/**
+ * For those who do not enter whole suspicions: three cards were asked for, and this player has one of them, or none. All of it was
+ * said at the table, so it can stay open while the notes are covered.
+ */
+@Composable
+fun OneOfSheet(game: Game, draft: OneOfDraft, onChange: (OneOfDraft) -> Unit, onDismiss: () -> Unit, onAnswer: (Boolean) -> Unit) = AppSheet(
+    stringResource(R.string.one_of_title, game.player(draft.player).name), onDismiss,
+    footer = {
+        PillButton(stringResource(R.string.one_of_yes), { onAnswer(true) }, kind = PillKind.Primary, enabled = draft.complete)
+        PillButton(stringResource(R.string.one_of_no), { onAnswer(false) }, enabled = draft.complete)
+    },
+) {
+    val roomy = symbolsFit()
+    Text(stringResource(R.string.one_of_text), style = MaterialTheme.typography.bodyMedium)
+    for (category in Category.entries) CardGroup(game, category, draft.cards[category.ordinal], roomy) { onChange(draft.naming(category, it)) }
+}
+
+/** The cards of one kind, of which one is [chosen]. */
+@Composable
+private fun CardGroup(game: Game, category: Category, chosen: String?, roomy: Boolean, onChoose: (String) -> Unit) = Group(stringResource(categoryName(category))) {
+    for (card in game.cards.filter { it.category == category }) CardChip(card, card.key == chosen, roomy || category == Category.PERSON) { onChoose(card.key) }
+}
+
+/** Narrow or with a large font, the symbols would push the last questions out of sight. */
+@Composable
+private fun symbolsFit(): Boolean =
+    with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / LocalDensity.current.fontScale >= ChipSymbolsWidth
 
 /** The cards of which I may have seen one. While [hidden], all three are offered: a shorter list would tell which of them I have. */
 private fun seenCards(game: Game, draft: EntryDraft, hidden: Boolean): List<String> {

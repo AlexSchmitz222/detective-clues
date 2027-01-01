@@ -34,20 +34,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import io.github.alexschmitz222.detective.core.Cell
 import io.github.alexschmitz222.detective.core.Deal
 import io.github.alexschmitz222.detective.core.Entry
 import io.github.alexschmitz222.detective.core.EntryDraft
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NoteSheet
+import io.github.alexschmitz222.detective.core.OneOf
+import io.github.alexschmitz222.detective.core.OneOfDraft
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.SOLUTION
 import io.github.alexschmitz222.detective.core.mark
 import io.github.alexschmitz222.detective.core.nextAsker
+import io.github.alexschmitz222.detective.core.nextEntryId
 import io.github.alexschmitz222.detective.core.put
 import io.github.alexschmitz222.detective.core.restore
 import io.github.alexschmitz222.detective.core.toggleSeen
@@ -60,12 +61,17 @@ private val DraftSaver = listSaver<EntryDraft?, Any?>(
     },
 )
 
+private val OneOfSaver = listSaver<OneOfDraft?, Any?>(
+    save = { draft -> if (draft == null) emptyList() else listOf(draft.player, draft.id) + draft.cards },
+    restore = { s -> OneOfDraft(s[0] as Int, s.drop(2).map { it as String? }, s[1] as Int?) },
+)
+
 private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null) emptyList() else listOf(cell.card, cell.owner) }, restore = { Cell(it[0] as String, it[1] as Int) })
 
 /**
  * A running game: the table and what happened so far. While [hidden], nothing of either is on the screen, not even how far it
  * was scrolled, but new entries can still be made. Without [suspicions] only the table is offered, until there are entries.
- * A [fresh] game that combines asks first who has one card more. A finished one is only to look at, until it is continued.
+ * A [fresh] game in which the app works things out asks first who has one card more. A finished one is only to look at, until it is continued.
  */
 @Composable
 fun GamePage(
@@ -84,12 +90,22 @@ fun GamePage(
     /** The field for which a mark is being chosen. */
     var marking by rememberSaveable(stateSaver = CellSaver) { mutableStateOf<Cell?>(null) }
     val more = Deal.othersWithMore(game.cards.size, game.openCards.size, game.players.size, game.myCards.size)
-    var askingMore by rememberSaveable { mutableStateOf(fresh && game.combine && more > 0) }
+    var askingMore by rememberSaveable { mutableStateOf(fresh && game.help.deduces && more > 0) }
     var helping by rememberSaveable { mutableStateOf(false) }
+    var choosingHelp by rememberSaveable { mutableStateOf(false) }
+    /** What is being noted about one player. */
+    var oneOf by rememberSaveable(stateSaver = OneOfSaver) { mutableStateOf<OneOfDraft?>(null) }
+    /** One had none of these cards, so probably the next one is asked for the same. */
+    var passedOn by rememberSaveable(stateSaver = OneOfSaver) { mutableStateOf<OneOfDraft?>(null) }
+    /** What the user has asked the hint for, see [HintNote]. */
+    var told by rememberSaveable { mutableStateOf<String?>(null) }
     var finishing by rememberSaveable { mutableStateOf(false) }
     val deduction = deductionOf(game)
     val sheet = remember(game, deduction) { NoteSheet(game, deduction?.cells.orEmpty()) }
-    val actions = TableActions({ onChange(game.toggleSeen(it)) }, { asked = it }, { marking = it }) { cell, mark -> onChange(game.mark(cell, mark)) }
+    val actions = TableActions(
+        onName = { oneOf = (passedOn ?: OneOfDraft(it)).copy(player = it) }, onSeen = { onChange(game.toggleSeen(it)) }, onWhy = { asked = it },
+        onHold = { marking = it }, onMark = { cell, mark -> onChange(game.mark(cell, mark)) },
+    )
     // Kept here, so that the notes are where they were when they are shown again.
     val tableList = rememberLazyListState()
     val historyList = rememberLazyListState()
@@ -104,21 +120,33 @@ fun GamePage(
     fun begin(accusation: Boolean) =
         edit(draft?.takeIf { it.id == null && it.accusation == accusation } ?: EntryDraft(accusation = accusation, who = if (accusation) null else game.nextAsker()))
 
-    fun change(entry: Entry) = edit(EntryDraft.of(entry))
+    fun change(entry: Entry) {
+        if (entry is OneOf) oneOf = OneOfDraft(entry.player, entry.cards, entry.id) else EntryDraft.of(entry)?.let(::edit)
+    }
 
     val saved = stringResource(R.string.entry_saved)
     val toChange = stringResource(R.string.change)
-    /** A new entry closes the sheet by itself, so a slip must be easy to correct. */
+    /** A new entry closes its sheet by itself, so a slip must be easy to correct. */
+    fun offerChange(id: Int) = scope.launch {
+        snackbar.currentSnackbarData?.dismiss()
+        if (snackbar.showSnackbar(saved, toChange, duration = SnackbarDuration.Long) != SnackbarResult.ActionPerformed) return@launch
+        current.entries.firstOrNull { it.id == id }?.let(::change)
+    }
+
     fun saved(entry: Entry, new: Boolean) {
         onChange(game.put(entry))
         editing = false
         draft = null
         onTick()
-        if (new) scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            if (snackbar.showSnackbar(saved, toChange, duration = SnackbarDuration.Long) != SnackbarResult.ActionPerformed) return@launch
-            current.entries.firstOrNull { it.id == entry.id }?.let(::change)
-        }
+        if (new) offerChange(entry.id)
+    }
+
+    fun answered(asked: OneOfDraft, has: Boolean) {
+        if (has && asked.id == null) offerChange(game.nextEntryId())
+        onChange(asked.noted(game, has))
+        passedOn = asked.copy(id = null).takeIf { !has }
+        oneOf = null
+        onTick()
     }
 
     val undone = stringResource(R.string.entry_deleted)
@@ -135,13 +163,22 @@ fun GamePage(
     }
 
     val combining = stringResource(R.string.combine_on)
-    fun combine(handSizes: Map<Int, Int>) {
-        onChange(game.copy(combine = true, handSizes = handSizes))
-        askingMore = false
-        scope.launch {
+    fun help(help: Help) {
+        choosingHelp = false
+        if (help == game.help) return
+        askingMore = help.deduces && !game.help.deduces && more > 0
+        onChange(game.copy(help = help))
+        if (help == Help.COMBINE) scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(combining, duration = SnackbarDuration.Long)
         }
+    }
+
+    fun showHint(where: String) {
+        told = where
+        if (where == CONFLICT) return
+        chosenTab = 0
+        scope.launch { tableList.show(game, setOf(where)) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -153,7 +190,7 @@ fun GamePage(
                     if (!game.finished) HideButton(hidden, onHide)
                     GameMenu(
                         game, onSetup, { begin(true) },
-                        onCombine = { if (game.combine) onChange(game.copy(combine = false)) else if (more > 0) askingMore = true else combine(emptyMap()) },
+                        onHelpLevel = { choosingHelp = true },
                         onFinish = { if (game.finished) onChange(game.copy(finished = false, winner = null)) else finishing = true },
                         onReplay = { onReplay(null) },
                         onSettings = onSettings,
@@ -162,11 +199,27 @@ fun GamePage(
                 }
             }
             if (!hidden) {
-                if (tabs) PrimaryTabRow(tab) {
-                    Tab(tab == 0, { chosenTab = 0 }, text = { Text(stringResource(R.string.table)) })
-                    Tab(tab == 1, { chosenTab = 1 }, text = { Text(stringResource(R.string.history)) })
+                val tabRow = @Composable {
+                    PrimaryTabRow(tab) {
+                        Tab(tab == 0, { chosenTab = 0 }, text = { Text(stringResource(R.string.table)) })
+                        Tab(tab == 1, { chosenTab = 1 }, text = { Text(stringResource(R.string.history)) })
+                    }
                 }
-                deduction?.conflict?.let { ConflictNote(game, it, ::change.takeIf { !game.finished }) }
+                val conflict = deduction?.conflict
+                val note: (@Composable () -> Unit)? = when {
+                    conflict != null -> { { ConflictNote(game, conflict, ::change.takeIf { !game.finished }) } }
+                    game.finished -> null
+                    game.help == Help.HINTS -> { { HintNote(game, told, ::showHint, ::change) } }
+                    game.help == Help.COMBINE -> sheet.solution?.let { cards -> { SolutionNote(cards.joinToString { it.name }) } }
+                    else -> null
+                }
+                if (low && tabs && note != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { tabRow() }
+                    Box(Modifier.weight(1f)) { note() }
+                } else {
+                    if (tabs) tabRow()
+                    note?.invoke()
+                }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (hidden) EmptyState(R.drawable.ic_eye_off_outline, stringResource(R.string.hidden_note), Modifier.align(Alignment.Center))
@@ -205,7 +258,9 @@ fun GamePage(
             onChange(game.mark(cell, it))
         }, history)
     }
-    if (askingMore) MoreCardsSheet(game, more, { askingMore = false }, ::combine)
+    oneOf?.let { asked -> OneOfSheet(game, asked, { oneOf = it }, { oneOf = null }) { answered(asked, it) } }
+    if (askingMore) MoreCardsSheet(game, more, { askingMore = false }) { onChange(game.copy(handSizes = it)); askingMore = false }
+    if (choosingHelp) HelpSheetFor(game, { choosingHelp = false }, ::help)
     if (helping) HelpSheet { helping = false }
     if (finishing) FinishSheet(game, { finishing = false }) { winner ->
         finishing = false
@@ -238,7 +293,7 @@ fun KeepScreenOn() {
 
 @Composable
 private fun GameMenu(
-    game: Game, onSetup: () -> Unit, onAccuse: () -> Unit, onCombine: () -> Unit, onFinish: () -> Unit, onReplay: () -> Unit, onSettings: () -> Unit,
+    game: Game, onSetup: () -> Unit, onAccuse: () -> Unit, onHelpLevel: () -> Unit, onFinish: () -> Unit, onReplay: () -> Unit, onSettings: () -> Unit,
     onHelp: () -> Unit,
 ) = Box {
     var shown by remember { mutableStateOf(false) }
@@ -253,10 +308,8 @@ private fun GameMenu(
             leadingIcon = { SymbolIcon(R.drawable.ic_gavel, null) },
         )
         DropdownMenuItem(
-            { Text(stringResource(R.string.combine)) }, { shown = false; onCombine() },
-            Modifier.semantics { toggleableState = ToggleableState(game.combine) },
+            { Text(stringResource(R.string.help_level)) }, { shown = false; onHelpLevel() },
             leadingIcon = { SymbolIcon(R.drawable.ic_lightbulb_on_outline, null) },
-            trailingIcon = if (game.combine) { { SymbolIcon(R.drawable.ic_check_bold, null) } } else null,
         )
         DropdownMenuItem(
             { Text(stringResource(if (game.finished) R.string.continue_game else R.string.finish_game)) }, { shown = false; onFinish() },

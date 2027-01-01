@@ -6,16 +6,33 @@ enum class Origin { MINE, CERTAIN, DERIVED }
 
 /**
  * What stands in a field: one of the built-in [Marks] or nothing, and a [note], the key of a mark of the user's own. [seen]: it is
- * a card of mine and this player has seen it, or in the column of the solution all have.
+ * a card of mine and this player has seen it, or in the column of the solution all have. [among]: the numbers of the entries that say
+ * that this player has one of three cards, as long as it can be this one.
  */
-data class Field(val mark: String?, val origin: Origin, val note: String? = null, val seen: Boolean = false)
+data class Field(val mark: String?, val origin: Origin, val note: String? = null, val seen: Boolean = false, val among: List<Int> = emptyList())
+
+private const val MAX_NUMBERS = 3
+
+/** What of [Field.among] has room in the corner of a field; empty if there is nothing. */
+val Field.numbers: String
+    get() = if (among.size <= MAX_NUMBERS) among.joinToString(" ") else among.takeLast(MAX_NUMBERS - 1).joinToString(" ", prefix = "… ")
 
 /** The whole table of a [game] as it is shown. [derived] is what combining has found, empty without it. */
 class NoteSheet(val game: Game, private val derived: Map<Cell, Boolean>) {
     private val certain = game.certain()
     private val seen = game.seen() + game.seenByAll().map { Cell(it, SOLUTION) }
 
-    operator fun get(cell: Cell): Field {
+    /** As it is done on paper: the same small number with each of the three cards, until one of them has a tick. */
+    private val among: Map<Cell, List<Int>> = buildMap<Cell, MutableList<Int>> {
+        game.entries.forEachIndexed { index, entry ->
+            val cells = game.holder(entry)?.let { player -> entry.cards.map { Cell(it, player) } }.orEmpty()
+            if (cells.none { plain(it).mark == Marks.YES }) for (cell in cells) if (plain(cell).mark != Marks.NO) getOrPut(cell, ::mutableListOf).add(index + 1)
+        }
+    }
+
+    operator fun get(cell: Cell): Field = plain(cell).let { field -> among[cell]?.let { field.copy(among = it) } ?: field }
+
+    private fun plain(cell: Cell): Field {
         val own = game.marks[cell]
         val note = own?.takeIf { it !in Marks.builtIn }
         val known = certain[cell]
@@ -26,6 +43,19 @@ class NoteSheet(val game: Game, private val derived: Map<Cell, Boolean>) {
             else -> Field(own.takeIf { note == null }, Origin.MINE, note)
         }
     }
+
+    /** The cards of this [category] that can still be the solution, as far as the table says; one with a tick is the only one. */
+    fun candidates(category: Category): List<Card> {
+        val cards = game.cards.filter { it.category == category }
+        fun marked(card: Card) = plain(Cell(card.key, SOLUTION)).mark
+        return cards.filter { marked(it) == Marks.YES }.ifEmpty { cards.filter { marked(it) != Marks.NO } }
+    }
+
+    /** Whether the solution has exactly one tick in this [category]. */
+    fun found(category: Category): Boolean = game.cards.count { it.category == category && plain(Cell(it.key, SOLUTION)).mark == Marks.YES } == 1
+
+    /** The three cards of the solution, once each of them has a tick. */
+    val solution: List<Card>? get() = if (Category.entries.all(::found)) Category.entries.flatMap(::candidates) else null
 
     /** All fields, card by card. */
     val cells: List<Cell> get() = game.cards.flatMap { card -> (listOf(SOLUTION) + game.players.map { it.id }).map { Cell(card.key, it) } }

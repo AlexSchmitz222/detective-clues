@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import io.github.alexschmitz222.detective.core.Accusation
 import io.github.alexschmitz222.detective.core.Entry
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.OneOf
 import io.github.alexschmitz222.detective.core.Suspicion
 import io.github.alexschmitz222.detective.core.card
 import io.github.alexschmitz222.detective.core.passed
@@ -49,6 +50,7 @@ fun EntryRow(game: Game, entry: Entry, number: Int, onOpen: (() -> Unit)?, onDel
                     when (entry) {
                         is Suspicion -> stringResource(R.string.entry_asks, number, game.player(entry.asker).name)
                         is Accusation -> stringResource(R.string.entry_accuses, number, game.player(entry.player).name)
+                        is OneOf -> stringResource(R.string.entry_one_of, number, game.player(entry.player).name)
                     },
                 )
             },

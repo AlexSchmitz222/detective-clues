@@ -61,6 +61,7 @@ import io.github.alexschmitz222.detective.core.Deal
 import io.github.alexschmitz222.detective.core.Edition
 import io.github.alexschmitz222.detective.core.Editions
 import io.github.alexschmitz222.detective.core.Game
+import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NameProblem
 import io.github.alexschmitz222.detective.core.Names
@@ -80,12 +81,12 @@ private val PlayersSaver = listSaver<List<Player>, Any>(
 
 /**
  * The page before a new game, or for changing the names and cards of a running [game]. A new one starts like the first of
- * the [rounds] that were played before, and any other can be chosen. While [hidden], the cards are left out. The edition of a new game
+ * the [rounds] that were played before, with the [usual] help, and any other can be chosen. While [hidden], the cards are left out. The edition of a new game
  * can come from a [photo]; [onEdition] gets one that did not exist before, and is null if it cannot be stored.
  */
 @Composable
 fun SetupPage(
-    rounds: List<Game>, game: Game?, library: Library, hidden: Boolean, onBack: () -> Unit, photo: PhotoSearch? = null, onEdition: ((Edition) -> Unit)? = null,
+    rounds: List<Game>, game: Game?, library: Library, hidden: Boolean, usual: Help, onBack: () -> Unit, photo: PhotoSearch? = null, onEdition: ((Edition) -> Unit)? = null,
     onDone: (Game) -> Unit,
 ) {
     val from = game ?: rounds.firstOrNull()
@@ -95,7 +96,7 @@ fun SetupPage(
     var me by rememberSaveable { mutableIntStateOf(from?.me ?: 1) }
     var mine by rememberSaveable { mutableStateOf(game?.myCards.orEmpty().toList()) }
     var open by rememberSaveable { mutableStateOf(game?.openCards.orEmpty().toList()) }
-    var combine by rememberSaveable { mutableStateOf(from?.combine ?: false) }
+    var help by rememberSaveable { mutableStateOf(usual) }
     var tried by rememberSaveable { mutableStateOf(false) }
     var photographing by rememberSaveable { mutableStateOf(false) }
 
@@ -111,7 +112,7 @@ fun SetupPage(
         if (game != null) onDone(game.copy(players = named).withCards(mine.toSet(), open.toSet()))
         else {
             val now = System.currentTimeMillis()
-            onDone(Game("g$now", now, known(edition).key, cards, named, me, mine.toSet(), open.toSet(), combine = combine))
+            onDone(Game("g$now", now, known(edition).key, cards, named, me, mine.toSet(), open.toSet(), help = help))
         }
     }
     /** With other cards in the game, what was chosen from the old ones can be gone. */
@@ -128,7 +129,7 @@ fun SetupPage(
                 choose(known(round.edition))
                 players = round.players
                 me = round.me
-                combine = round.combine
+                help = round.help
             }
             EditionChoice(library.allEditions, known(edition), rounds.isEmpty(), ::choose) { photographing = true }
         }
@@ -147,7 +148,10 @@ fun SetupPage(
             for (category in impossible) Problem(stringResource(allTaken(category)))
             if (tried && mine.isEmpty()) Problem(stringResource(R.string.no_cards_chosen))
         }
-        if (game == null) SettingToggle(R.drawable.ic_lightbulb_on_outline, R.string.combine, combine, { combine = it }, R.string.combine_hint)
+        if (game == null) {
+            Heading(stringResource(R.string.help_level))
+            HelpChoice(help) { help = it }
+        }
         if (tried && problems.any { it != null }) Problem(stringResource(R.string.names_missing))
         PillButton(stringResource(if (game == null) R.string.start_game else R.string.save), ::done, kind = PillKind.Primary)
     }

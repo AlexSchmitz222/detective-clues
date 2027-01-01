@@ -172,6 +172,14 @@ const fill = async (label, value) => {
 const give = async (file) => driver('POST', `/element/${id(await run(`${IN_FRONT} return [...front.querySelectorAll('input[type=file]')].at(-1)`))}/value`, { text: path.join(ROOT, file) });
 /** Waits for what was found on a photo: that takes longer than anything else. */
 const recognised = (what) => until(what, async () => (await text()).includes(what), 600);
+/** Moves the slider for the level of help with these keys. */
+const HOME_KEY = '\uE011';
+const END_KEY = '\uE010';
+const LEFT_KEY = '\uE012';
+async function level(...keys) {
+  await run('arguments[0].focus()', await until('the slider', () => run(`${IN_FRONT} return front.querySelector('.help-choice .slider')`)));
+  for (const one of keys) await key(one);
+}
 const names = () => run("return [...document.querySelectorAll('.player input[type=text]')].map((e) => e.value)");
 const games = async () => Object.entries(await stored()).filter(([name]) => name.includes('.game.')).map(([, game]) => JSON.parse(game));
 /** The game that the first steps have played; the others come from files. */
@@ -189,7 +197,7 @@ const steps = {
     }
     await look('tour-done');
     // At the end stands what was chosen, and each line leads back to its page.
-    for (const chosen of ['die Sprache deines Geräts', 'selbst mit dem Auge', 'Verdachte eintragen und', 'Das Aussehen folgt deinem Gerät']) await says(chosen);
+    for (const chosen of ['die Sprache deines Geräts', 'selbst mit dem Auge', 'Verdachte eintragen und', 'Hilfe in neuen Spielen: Ausfüllen', 'Das Aussehen folgt deinem Gerät']) await says(chosen);
     await tap('Du kannst Verdachte eintragen und in der Tabelle markieren.');
     await says('Dein Spielstil');
     await tap('Verdachte eintragen');
@@ -223,7 +231,9 @@ const steps = {
     await type(4, 'David');
     await look('names');
     await tap('Fräulein Gloria', 'Seil', 'Küche', 'Halle');
-    await tap('Mitkombinieren');
+    await says('2 von 4: Ausfüllen');
+    await level(END_KEY);
+    await says('4 von 4: Mitkombinieren');
     await look('setup');
     await tap('Spiel starten');
   },
@@ -231,7 +241,7 @@ const steps = {
     await says('Wer hat eine Karte mehr?');
     await tap('Ben', 'Clara');
     await gone('dialog');
-    await says('Mitkombinieren ist an');
+    await says('noch 5 möglich');
   },
   async 'the table knows my cards'() {
     await is('Seil, Anna', 'hat die Karte');
@@ -686,6 +696,8 @@ const steps = {
       field: async () => { await tap('Tabelle'); await hold(await run("return document.querySelector('tbody button.field').getAttribute('aria-label')")); },
       menu: async () => tap('Schließen', 'Mehr'),
       help: async () => tap('Hilfe'),
+      level: async () => { await tap('Schließen', 'Mehr', 'Hilfestufe'); await says('von 4'); },
+      oneOf: async () => { await tap('Schließen'); await run("document.querySelector('.name-button').click()"); await says('Was weißt du über'); },
       entry: async () => { await tap('Schließen', 'Verdacht eintragen'); await says('Wer zeigt eine Karte?'); },
     };
     const faults = [];
@@ -845,6 +857,93 @@ const steps = {
     await tap('Enter suspicions');
     await page(`game/${(await mine()).id}`, 'Add suspicion');
     await page('', 'New game');
+  },
+  async 'on paper the app only enters my cards, and one of three cards can be noted'() {
+    await tap('New game', 'Fräulein Gloria', 'Seil', 'Küche', 'Halle');
+    await level(HOME_KEY);
+    await says('1 of 4: Paper');
+    await tap('Start game');
+    await tap('Dolch, Ben', 'Dolch, Ben');
+    await is('Dolch, Ben', 'has the card');
+    await is('Dolch, Clara', 'open');
+    assert.ok(!(await text()).includes('still possible'));
+    await tap('Ben');
+    await says('What do you know about Ben?');
+    assert.equal(await run("return document.querySelectorAll('.sheet-foot button:disabled').length"), 2);
+    await tap('Oberst von Gatow', 'Pistole', 'Salon');
+    await look('one-of');
+    await tap('Has one of them');
+    await gone('dialog');
+    await says('Entered');
+    for (const card of ['Oberst von Gatow', 'Pistole', 'Salon']) await is(`${card}, Ben`, 'open, one of three according to entry 1');
+    // Nobody else has one: for the next player the cards are still chosen.
+    await tap('Clara', 'Oberst von Gatow', 'Pistole', 'Salon', 'Has none of them');
+    await gone('dialog');
+    await is('Pistole, Clara', 'does not have the card');
+    await tap('David', 'Has none of them');
+    await gone('dialog');
+    await is('Salon, David', 'does not have the card');
+    await look('paper');
+    await tap('More', 'Play back the game');
+    await says('Step');
+    await tap('Back');
+  },
+  async 'with hints it tells that something follows, and where only when asked'() {
+    await tap('More', 'Level of help');
+    await level(END_KEY, LEFT_KEY);
+    await says('3 of 4: Hints');
+    await look('level');
+    await tap('Save');
+    await says('Who has one card more?');
+    await tap('Not known');
+    await gone('dialog');
+    await tap('Oberst von Gatow, Ben', 'Salon, Ben');
+    await says('Something can be worked out.');
+    await look('hints');
+    assert.ok(!(await text()).includes('worked out)'));
+    await tap('Where?');
+    await says('Take a closer look at “Oberst von Gatow”.');
+    await is('Pistole, Ben', 'open, one of three according to entry 1');
+    await screen(640, 360);
+    await look('hints-wide');
+    await screen(360, 640);
+    await run("document.documentElement.style.fontSize = '200%'");
+    await look('hints-large');
+    await run("document.documentElement.removeAttribute('style')");
+    await screen(360, 720);
+    // Who has found it gets the next hint.
+    await tap('Oberst von Gatow, Solution', 'Oberst von Gatow, Solution');
+    await says('Something can be worked out.');
+    await says('found');
+    await tap('Hide notes');
+    assert.ok(!(await text()).includes('worked out'));
+    await tap('Show notes');
+  },
+  async 'combining fills it in, and tells when the solution is certain'() {
+    await tap('More', 'Level of help');
+    await level(END_KEY);
+    await tap('Save');
+    await gone('dialog');
+    await says('Combining is on');
+    await is('Pistole, Ben', 'has the card (worked out)');
+    await tap('Leuchter, Solution', 'Rohrzange, Solution');
+    await says('The solution is certain: Oberst von Gatow, Heizungsrohr, Salon');
+    await look('solved');
+    await tap('History', '1. Ben has one of these');
+    await says('What do you know about Ben?');
+    assert.equal(await run("return document.querySelectorAll('dialog .chip[aria-pressed=true]').length"), 3);
+    await tap('Close');
+    await gone('dialog');
+    await tap('Table', 'Finish game', 'Ben');
+    await gone('dialog');
+  },
+  async 'the list of wins counts the finished games'() {
+    await tap('List of wins');
+    await says('Won 1 of 1');
+    await look('wins');
+    await tap('Back');
+    await tap('Delete game with Anna, Ben, Clara, David', 'Delete');
+    await gone('dialog');
   },
   async 'a damaged game is shown and left as it is'() {
     await run("localStorage.setItem('clue-detective.game.g1', '{\"version\": 1')");

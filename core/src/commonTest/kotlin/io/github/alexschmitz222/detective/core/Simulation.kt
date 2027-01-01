@@ -29,7 +29,10 @@ internal object Simulation {
         repeat(suspicions) { turn ->
             val named = Category.entries.map { category -> cards.filter { it.category == category }.random(random).key }
             val asker = turn % count + 1
-            game = if (accusations && random.nextInt(8) == 0 && named != hidden) game.put(Accusation(game.nextEntryId(), asker, named)) else {
+            val holder = named.map { owner[it] }.firstOrNull { it != SOLUTION && it != me }
+            game = if (accusations && random.nextInt(8) == 0 && named != hidden) game.put(Accusation(game.nextEntryId(), asker, named))
+            else if (random.nextInt(4) == 0 && holder != null) game.put(OneOf(game.nextEntryId(), holder, named))
+            else {
                 val shower = game.answering(asker).firstOrNull { player -> named.any { owner[it] == player } }
                 val shown = if (shower != null && me in listOf(asker, shower)) named.filter { owner[it] == shower }.random(random) else null
                 game.put(Suspicion(game.nextEntryId(), asker, named, shower, shown))
@@ -54,6 +57,7 @@ internal object Simulation {
             return game.entries.all { entry ->
                 when (entry) {
                     is Accusation -> entry.cards.any { deal[it] != SOLUTION }
+                    is OneOf -> entry.cards.any { deal[it] == entry.player }
                     is Suspicion -> game.passed(entry).none { player -> entry.cards.any { deal[it] == player } } &&
                         (entry.shower == null || entry.cards.any { deal[it] == entry.shower }) && (entry.shown == null || deal[entry.shown] == entry.shower)
                 }

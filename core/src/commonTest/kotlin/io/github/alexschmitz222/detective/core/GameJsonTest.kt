@@ -14,7 +14,7 @@ class GameJsonTest {
             handSizes = mapOf(1 to 5, 2 to 4),
             entries = listOf(Suspicion(1, 1, THREE, 3, "person.bloom"), Suspicion(2, 2, THREE, null, null), Accusation(4, 3, THREE)),
             marks = mapOf(Cell("person.bloom", SOLUTION) to Marks.MAYBE, Cell("person.bloom", 4) to "own.7"),
-            shownCards = setOf(Cell("weapon.rope", 3)), combine = true, finished = true,
+            shownCards = setOf(Cell("weapon.rope", 3)), help = Help.COMBINE, finished = true,
         )
     }
 
@@ -45,11 +45,29 @@ class GameJsonTest {
         assertEquals(listOf(2), game.passed(game.entries[0] as Suspicion))
         assertEquals(Marks.YES, game.marks[Cell("room.hall", 3)])
         assertEquals(setOf(Cell("weapon.rope", 2)), game.seen())
+        assertEquals(Help.FILL, game.help)
+        assertEquals(Help.COMBINE, GameJson.read(text.replace("\"combine\":false", "\"combine\":true")).help)
+    }
+
+    @Test fun `only a game with the new kind of entry needs the new app`() {
+        fun version(game: Game) = Regex("\"version\": (\\d)").find(GameJson.write(game))!!.groupValues[1]
+        val holding = OneOf(1, 3, THREE)
+        val noted = sample().record(sample().put(holding), 1000)
+        assertEquals("1", version(full))
+        assertEquals("2", version(noted))
+        assertEquals("2", version(noted.record(noted.copy(entries = emptyList()), 60_000)))
+        assertEquals(noted, GameJson.read(GameJson.write(noted)))
+        for (help in Help.entries) {
+            val text = GameJson.write(sample().copy(help = help))
+            assertEquals(help, GameJson.read(text).help)
+            // What an older app does with it.
+            assertEquals(help == Help.COMBINE, "\"combine\": true" in text)
+        }
     }
 
     @Test fun `a newer format is refused`() {
-        val text = GameJson.write(sample()).replace("\"version\": 1", "\"version\": 2")
-        assertEquals(2, assertFailsWith<NewerVersionException> { GameJson.read(text) }.version)
+        val text = GameJson.write(sample()).replace("\"version\": 1", "\"version\": 3")
+        assertEquals(3, assertFailsWith<NewerVersionException> { GameJson.read(text) }.version)
     }
 
     @Test fun `damaged files are refused with a reason`() {

@@ -5,6 +5,7 @@ package io.github.alexschmitz222.detective.web
 sealed class Route(val address: String, val parent: Route?) {
     data object Games : Route("#/", null)
     data object New : Route("#/new", Games)
+    data object Wins : Route("#/wins", Games)
     data object Settings : Route("#/settings", Games)
     data object Look : Route("#/settings/look", Settings)
     data object AtTheTable : Route("#/settings/table", Settings)
@@ -28,7 +29,7 @@ sealed class Route(val address: String, val parent: Route?) {
 
     companion object {
         private val fixed by lazy {
-            listOf(Games, New, Settings, Look, AtTheTable, Angle, Marks, Editions, Effects, About, Backup, Licences, News, Introduction).associateBy { it.address }
+            listOf(Games, New, Wins, Settings, Look, AtTheTable, Angle, Marks, Editions, Effects, About, Backup, Licences, News, Introduction).associateBy { it.address }
         }
 
         /** An address that leads nowhere is the first page. */
