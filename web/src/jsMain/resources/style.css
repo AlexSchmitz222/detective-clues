@@ -162,7 +162,7 @@ progress { width: 100%; height: 8px; accent-color: var(--primary); }
 .tour-buttons { display: flex; gap: var(--small); }
 .tour-buttons .primary { margin-left: auto; }
 .tour-buttons .pill { width: auto; }
-ul { margin: 0; padding-left: 20px; }
+ul { margin: 0; padding-left: 20px; overflow-wrap: anywhere; }
 
 .tabs { display: flex; border-bottom: 1px solid var(--faint-line); }
 .tab { flex: 1; min-height: var(--touch); text-align: center; font-weight: 500; color: var(--quiet); border-bottom: 3px solid transparent; }
