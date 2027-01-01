@@ -92,8 +92,13 @@ private fun scrollToChange() {
 /** The game once more, step by step in the table. */
 fun Node.replayPage(app: App, game: Game, start: Int?) {
     val playback = app.playback ?: Playback(start ?: 0, playing = start == null).also { app.playback = it }
-    header(Texts.replay(), app::back) { hideTool(app) }
-    if (app.settings.hidden) return el("div", "scroll", key = "hidden") { empty(Icons.eye_off_outline, Texts.hidden_note()) }
+    header(Texts.replay(), app::back) { if (!game.finished) hideTool(app) }
+    if (app.covered) return el("div", "scroll", key = "hidden") {
+        empty(Icons.eye_off_outline, Texts.hidden_note())
+        // Who watches it after the game may have forgotten to finish it.
+        el("p", text = Texts.replay_hidden())
+        button("pill", Texts.finish_game(), Icons.flag_checkered) { app.open(Sheet.Finish) }
+    }
     val moments = app.replays.of(game)?.moments ?: return el("div", "scroll", key = "waiting")
     val last = moments.lastIndex
     if (last == 0) return el("div", "scroll", key = "empty") { empty(Icons.movie_play_outline, Texts.replay_empty()) }

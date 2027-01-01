@@ -182,15 +182,26 @@ const steps = {
     await driver('POST', '/url', { url: HOME });
     await says('Willkommen bei Detective Clues');
     assert.equal(await run('return document.documentElement.lang'), 'de');
-    for (const title of ['Niemand schaut in deine Notizen', 'Aussehen', 'Spiele von einem anderen Handy', 'Gut zu wissen']) {
+    for (const title of ['Niemand schaut in deine Notizen', 'Dein Spielstil', 'Aussehen', 'Spiele von einem anderen Handy', 'Gut zu wissen', 'Alles bereit']) {
       await look(`tour-${title.split(' ')[0]}`);
       await tap('Weiter');
       await says(title);
     }
-    await look('tour-tips');
+    await look('tour-done');
+    // At the end stands what was chosen, and each line leads back to its page.
+    for (const chosen of ['die Sprache deines Geräts', 'selbst mit dem Auge', 'Verdachte eintragen und', 'Das Aussehen folgt deinem Gerät']) await says(chosen);
+    await tap('Du kannst Verdachte eintragen und in der Tabelle markieren.');
+    await says('Dein Spielstil');
+    await tap('Verdachte eintragen');
+    for (const title of ['Aussehen', 'Spiele von einem anderen Handy', 'Gut zu wissen', 'Alles bereit']) { await tap('Weiter'); await says(title); }
+    await says('Du markierst nur in der Tabelle.');
+    await run("document.documentElement.style.fontSize = '200%'");
+    await look('tour-done-large');
     await tap('Zurück');
-    await says('Spiele von einem anderen Handy');
-    await tap('Weiter', 'Los geht’s');
+    await says('Gut zu wissen');
+    await look('tour-tips-large');
+    await run("document.documentElement.removeAttribute('style')");
+    await tap('Weiter', 'Du markierst nur in der Tabelle.', 'Verdachte eintragen', 'Weiter', 'Weiter', 'Weiter', 'Weiter', 'Los geht’s');
     await says('Noch keine Spiele');
     await driver('POST', '/refresh');
     await says('Noch keine Spiele');
@@ -453,6 +464,19 @@ const steps = {
     await tap('Schließen');
     await gone('dialog');
     await tap('Notizen zeigen', 'Tabelle');
+    // Only what shows notes goes: who is about to say who has won puts the phone on the table.
+    await tap('Spiel abschließen');
+    await tilt(50);
+    await tilt(0);
+    await says('Deine Notizen sind verdeckt');
+    await says('Wer hat gewonnen?');
+    await tap('Schließen', 'Notizen zeigen');
+    await hold('Dolch, Ben');
+    await says('Verlauf dieses Felds');
+    await tilt(50);
+    await tilt(0);
+    await gone('dialog');
+    await tap('Notizen zeigen');
     // A finger that is still on a field opens nothing any more.
     await run("arguments[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 })); arguments[1].click()", await find('Dolch, Ben'), await find('Notizen verdecken'));
     await sleep(700);
@@ -691,9 +715,13 @@ const steps = {
     assert.equal(await run('return getComputedStyle(document.body).backgroundColor'), 'rgb(20, 18, 24)');
     await look('dark');
   },
-  async 'after an update it tells what is new'() {
-    await page('', 'New game');
+  async 'after an update it tells what is new, but not in the middle of a game'() {
+    await page(`game/${(await mine()).id}`, 'Table');
     await run("localStorage.setItem('clue-detective.setting.seen_version', '0.5.0')");
+    await driver('POST', '/refresh');
+    await says('Table');
+    assert.ok(!(await text()).includes('Version 0.5.1'));
+    await page('', 'New game');
     await driver('POST', '/refresh');
     await says('Version 0.5.1');
     assert.ok(!(await text()).includes('Version 0.5.0'));
@@ -733,6 +761,57 @@ const steps = {
     await gone('dialog');
     await find('Finish game');
     await page('', 'New game');
+  },
+  async 'after the game it can be watched together: nothing is covered, and a tap changes nothing'() {
+    const game = await mine();
+    const covered = async () => (await text()).includes('Your notes are hidden');
+    await run("localStorage.setItem('clue-detective.setting.auto_hide', 'true')");
+    await page(`game/${game.id}`, 'Table');
+    await driver('POST', '/refresh');
+    // Nobody has finished it yet, so it is still covered, and says how to end that.
+    await tap('More', 'Play back the game');
+    await tilt(50);
+    await tilt(0);
+    await until('covered', covered);
+    await look('replay-covered');
+    await run("document.documentElement.style.fontSize = '200%'");
+    await look('replay-covered-large');
+    await run("document.documentElement.removeAttribute('style')");
+    await tap('Finish game', 'Ben');
+    await gone('dialog');
+    const at = async () => Number(await run("return document.querySelector('.slider')?.value ?? -1"));
+    const step = await until('goes on', async () => { const now = await at(); return now >= 0 ? now + 1 : 0; });
+    await tilt(50);
+    await tilt(0);
+    await until('goes on', async () => (await at()) >= step);
+    assert.equal(await covered(), false);
+    assert.ok(!(await text()).includes('Hide notes'));
+    await tap('Back');
+    await says('Play back the game');
+    await tilt(50);
+    await tilt(0);
+    assert.equal(await covered(), false);
+    await look('finished');
+    const before = JSON.stringify((await mine()).marks);
+    await tap('Table', 'Dolch, Ben');
+    await says('History of this field');
+    assert.ok(!(await text()).includes('Manage marks'));
+    await tap('Close');
+    await gone('dialog');
+    await tap('History', 'More');
+    await says('Continue game');
+    assert.ok(!(await text()).includes('Wrong accusation'));
+    assert.equal(await run("return document.querySelectorAll('.list button').length"), 0);
+    await look('finished-menu');
+    assert.equal(JSON.stringify((await mine()).marks), before);
+    await tap('Continue game');
+    await gone('dialog');
+    await find('Add suspicion');
+    await tap('Table');
+    await run("localStorage.setItem('clue-detective.setting.auto_hide', 'false')");
+    await page('', 'New game');
+    await driver('POST', '/refresh');
+    await says('New game');
   },
   async 'who does not enter suspicions gets only the table'() {
     const tabs = () => run("return document.querySelectorAll('[role=tab]').length");

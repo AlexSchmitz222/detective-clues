@@ -118,7 +118,7 @@ fun Node.setupPage(app: App, game: Game?) {
         }
         el("section", "group") {
             el("h2", text = Texts.my_cards())
-            if (game != null && app.settings.hidden) el("p", text = Texts.cards_hidden())
+            if (app.covered) el("p", text = Texts.cards_hidden())
             else {
                 val usual = Deal.usual(cards.size, state.open.size, state.players.size)
                 el("p", "small") {

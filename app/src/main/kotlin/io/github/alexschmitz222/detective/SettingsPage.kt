@@ -70,7 +70,7 @@ fun AtTheTablePage(settings: AppSettings, onBack: () -> Unit, onOpen: (Page) -> 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             AutoHideToggles(settings)
             if (settings.autoHide) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
-            SettingToggle(R.drawable.ic_plus, R.string.suspicions, settings.suspicions, { settings.suspicions = it }, R.string.suspicions_hint)
+            SuspicionsToggle(settings)
             LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
             LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
         }
@@ -130,6 +130,10 @@ private fun AppVersion(onSecret: () -> Unit) = ListItem(
     supportingContent = { Text(stringResource(R.string.version_about, BuildConfig.VERSION_NAME)) },
     leadingContent = { SymbolIcon(R.drawable.ic_information_outline, null) },
 )
+
+@Composable
+fun SuspicionsToggle(settings: AppSettings) =
+    SettingToggle(R.drawable.ic_plus, R.string.suspicions, settings.suspicions, { settings.suspicions = it }, R.string.suspicions_hint)
 
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
 @Composable
@@ -194,7 +198,7 @@ fun EffectsPage(settings: AppSettings, onBack: () -> Unit) = SubPage(stringResou
 }
 
 @Composable
-private fun Group(title: Int, content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+fun Group(title: Int, content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
     Heading(stringResource(title))
     content()
 }

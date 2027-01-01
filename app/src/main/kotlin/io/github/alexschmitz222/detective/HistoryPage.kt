@@ -23,15 +23,15 @@ import io.github.alexschmitz222.detective.core.card
 import io.github.alexschmitz222.detective.core.passed
 import io.github.alexschmitz222.detective.core.player
 
-/** Everything that happened, the latest first. A tap opens an entry to change it. */
+/** Everything that happened, the latest first. A tap opens an entry to change it; without [onOpen] and [onDelete] it is only to read. */
 @Composable
-fun HistoryPage(game: Game, list: LazyListState, onOpen: (Entry) -> Unit, onDelete: (Int) -> Unit) {
+fun HistoryPage(game: Game, list: LazyListState, onOpen: ((Entry) -> Unit)?, onDelete: ((Int) -> Unit)?) {
     if (game.entries.isEmpty()) EmptyState(R.drawable.ic_pencil_outline, stringResource(R.string.no_entries))
     else LazyColumn(
         Modifier.fillMaxSize().pageWidth(), list, contentPadding = PaddingValues(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         itemsIndexed(game.entries.asReversed(), { _, entry -> entry.id }) { index, entry ->
-            EntryRow(game, entry, game.entries.size - index, { onOpen(entry) }) { onDelete(entry.id) }
+            EntryRow(game, entry, game.entries.size - index, onOpen?.let { { it(entry) } }, onDelete?.let { { it(entry.id) } })
         }
     }
 }

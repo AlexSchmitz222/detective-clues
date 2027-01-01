@@ -118,7 +118,7 @@ fun TablePage(sheet: NoteSheet, library: Library, list: LazyListState, actions: 
                                     // Nobody else has a card of mine; there it counts who saw it. What stands in an entry is changed there.
                                     val mine = card.key in game.myCards && !owner.me && owner.id != SOLUTION
                                     SheetField(
-                                        card.name, owner, sheet[cell], mine, library, if (cell in changed) size.standOut(sheet) else size,
+                                        card.name, owner, sheet[cell], mine, game.finished, library, if (cell in changed) size.standOut(sheet) else size,
                                         onTap = actions?.tapOn(sheet, cell, mine, cell in inEntries),
                                         onHold = actions?.let { { it.onHold(cell) } },
                                     )
@@ -138,13 +138,14 @@ private suspend fun ScrollState.show(columns: List<Int>, width: Float) {
         animateScrollTo((columns.first() * width).roundToInt())
 }
 
-/** What a tap on a field does; null if there is nothing to do. */
+/** What a tap on a field does; null if there is nothing to do. A finished game goes from hand to hand: there it only tells the history. */
 private fun TableActions.tapOn(sheet: NoteSheet, cell: Cell, mine: Boolean, inEntry: Boolean): (() -> Unit)? {
     val origin = sheet[cell].origin
     return when {
         mine && inEntry || !mine && origin == Origin.CERTAIN -> null
+        !mine && origin == Origin.DERIVED -> ({ onWhy(cell) })
+        sheet.game.finished -> ({ onHold(cell) })
         mine -> ({ onSeen(cell) })
-        origin == Origin.DERIVED -> ({ onWhy(cell) })
         else -> ({ onMark(cell, Marks.next(sheet.game.marks[cell])) })
     }
 }
@@ -165,15 +166,19 @@ private const val CHANGED_SCALE = 0.5f
 /** One field in the look that says where its sign comes from. */
 @Composable
 private fun SheetField(
-    card: String, owner: Owner, field: Field, mine: Boolean, library: Library, modifier: Modifier, onTap: (() -> Unit)?, onHold: (() -> Unit)?,
+    card: String, owner: Owner, field: Field, mine: Boolean, finished: Boolean, library: Library, modifier: Modifier, onTap: (() -> Unit)?, onHold: (() -> Unit)?,
 ) {
     val note = field.note?.let { library.mark(it) ?: OwnMark(it, UNKNOWN_SIGN, stringResource(R.string.own_mark)) }
     val mark = field.mark
     when {
-        mine || field.seen -> SeenField(card, owner.name, field.seen, modifier, onTap, onHold, if (mine) R.string.player_seen else R.string.solution_seen)
+        mine || field.seen -> SeenField(
+            card, owner.name, field.seen, modifier,
+            if (finished) R.string.field_history else if (field.seen) R.string.not_shown else R.string.shown, onTap, onHold,
+            if (mine) R.string.player_seen else R.string.solution_seen,
+        )
         mark != null && field.origin == Origin.CERTAIN -> CertainField(card, owner, mark, note, modifier, onHold)
         field.origin == Origin.DERIVED -> DerivedField(card, owner, mark == Marks.YES, note, modifier, onTap, onHold)
-        else -> OpenField(card, owner, mark, note, modifier, onTap, onHold)
+        else -> OpenField(card, owner, mark, note, modifier, if (finished) R.string.field_history else R.string.change, onTap, onHold)
     }
 }
 
@@ -195,9 +200,11 @@ private fun Head(owners: List<Owner>, nameWidth: Dp, column: Dp, scroll: ScrollS
         }
     }
 
-/** A field that is up to me; a tap takes the next mark. */
+/** A field that is up to me; a [tap] takes the next mark, or what it says instead. */
 @Composable
-private fun OpenField(card: String, owner: Owner, mark: String?, note: OwnMark?, modifier: Modifier, onTap: (() -> Unit)?, onHold: (() -> Unit)?) {
+private fun OpenField(
+    card: String, owner: Owner, mark: String?, note: OwnMark?, modifier: Modifier, @StringRes tap: Int, onTap: (() -> Unit)?, onHold: (() -> Unit)?,
+) {
     val colors = MaterialTheme.colorScheme
     val (background, content) = when {
         mark == Marks.YES -> colors.primaryContainer to colors.onPrimaryContainer
@@ -207,7 +214,7 @@ private fun OpenField(card: String, owner: Owner, mark: String?, note: OwnMark?,
     val state = note?.meaning ?: stringResource(fieldState(mark, owner.id == SOLUTION))
     FieldBox(
         stringResource(R.string.field, card, owner.name, state), background, content, mark?.takeIf { note == null }?.let(::markIcon),
-        modifier, stringResource(R.string.change), onTap, onHold, sign = note?.sign,
+        modifier, stringResource(tap), onTap, onHold, sign = note?.sign,
     )
 }
 
@@ -239,7 +246,7 @@ private fun noted(state: String, note: OwnMark?): String = if (note == null) sta
  */
 @Composable
 private fun SeenField(
-    card: String, owner: String, seen: Boolean, modifier: Modifier, onTap: (() -> Unit)?, onHold: (() -> Unit)?, @StringRes seenText: Int,
+    card: String, owner: String, seen: Boolean, modifier: Modifier, @StringRes tap: Int, onTap: (() -> Unit)?, onHold: (() -> Unit)?, @StringRes seenText: Int,
 ) {
     val colors = MaterialTheme.colorScheme
     val (background, content) =
@@ -247,7 +254,7 @@ private fun SeenField(
     FieldBox(
         stringResource(R.string.field, card, owner, stringResource(if (seen) seenText else R.string.player_no)), background, content,
         if (seen) R.drawable.ic_eye_outline else R.drawable.ic_close_thick, modifier,
-        stringResource(if (seen) R.string.not_shown else R.string.shown), onTap, onHold,
+        stringResource(tap), onTap, onHold,
     )
 }
 

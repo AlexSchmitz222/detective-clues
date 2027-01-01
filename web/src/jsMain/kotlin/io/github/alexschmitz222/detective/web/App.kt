@@ -13,6 +13,7 @@ import io.github.alexschmitz222.detective.core.LayDown
 import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NewerVersionException
 import io.github.alexschmitz222.detective.core.NoteSheet
+import io.github.alexschmitz222.detective.core.covered
 import io.github.alexschmitz222.detective.core.mergeInto
 import io.github.alexschmitz222.detective.core.record
 import kotlin.js.Date
@@ -23,12 +24,15 @@ import org.w3c.dom.HTMLElement
 
 /** What lies over a page. There is only one at a time. */
 sealed interface Sheet {
+    /** Shows notes, so it goes when they are covered. The one for an entry stays: it hides what it knows. */
+    val telling: Boolean get() = false
+
     data object Entry : Sheet
     data object Menu : Sheet
     data object Help : Sheet
     data object Finish : Sheet
-    data class Why(val cell: Cell) : Sheet
-    data class Marking(val cell: Cell) : Sheet
+    data class Why(val cell: Cell) : Sheet { override val telling get() = true }
+    data class Marking(val cell: Cell) : Sheet { override val telling get() = true }
     data class MoreCards(val chosen: Set<Int> = emptySet()) : Sheet
 
     /** A mark of the user's own that is being changed; without a [key] it is a new one. */
@@ -112,7 +116,6 @@ class App(private val store: Store, private val root: HTMLElement) {
         window.addEventListener("storage", { games = store.games(); readLibrary(); draw() })
         Motion.onAngle = { angle -> if (route == Route.Angle && this.angle != angle.roundToInt()) { this.angle = angle.roundToInt(); draw() } }
         Motion.onMove = ::moved
-        tour = Tour.toBegin(settings.seenVersion, games.isEmpty())
         val last = settings.lastGame
         if (window.location.hash.isEmpty() && last != null && game(last)?.finished == false) {
             // Opened again in the middle of a game: go on there, with the list of games behind it.
@@ -120,6 +123,8 @@ class App(private val store: Store, private val root: HTMLElement) {
             window.history.pushState(state(1), "", Route.Play(last).address)
             route = Route.Play(last)
         } else window.history.replaceState(state(depth()), "", route.address)
+        // What is new can wait for the end of a game.
+        if (settings.seenVersion == null || current?.finished != false) tour = Tour.toBegin(settings.seenVersion, games.isEmpty())
         // After a reload an iPhone asks for the permission again, which goes only with a tap.
         document.addEventListener("click", { if (settings.autoHide) Motion.ask(::cannotTell) }, js("({once: true, capture: true})"))
         applyLook()
@@ -130,11 +135,12 @@ class App(private val store: Store, private val root: HTMLElement) {
         if (sheet != Sheet.Photo) photo.stop()
         document.title = title()
         show(root, page())
-        val game = current != null && tour == null
-        Screen.keepOn(game && (route is Route.Play || route is Route.Replay))
+        val game = current?.takeIf { tour == null }
+        val running = game?.finished == false
+        Screen.keepOn(running && route is Route.Play || game != null && route is Route.Replay)
         // Covered by hand, the notes stay covered, whatever happens to the phone.
         val showing = settings.hidden && settings.autoShow && settings.hiddenByLaying
-        val covering = game && settings.autoHide && (!settings.hidden || showing)
+        val covering = running && settings.autoHide && (!settings.hidden || showing)
         Motion.watch(if (covering || route == Route.Angle) settings.hideAngle to settings.showAngle else null)
     }
 
@@ -249,6 +255,9 @@ class App(private val store: Store, private val root: HTMLElement) {
         else -> null
     }
 
+    /** Whether the notes of this game are covered. */
+    val covered: Boolean get() = current?.covered(settings.hidden) == true
+
     fun save(game: Game) {
         val stored = Readable(game(game.id)?.record(game, now()) ?: game)
         games = if (games.any { it.id == game.id }) games.map { if (it.id == game.id) stored else it } else listOf(stored) + games
@@ -294,8 +303,8 @@ class App(private val store: Store, private val root: HTMLElement) {
     }
 
     fun hide(hide: Boolean, byLaying: Boolean = false) {
-        // An open sheet can show notes too. The one for an entry stays: it hides what it knows.
-        if (hide && sheet != Sheet.Entry) sheet = null
+        // All others stay: laying the phone down must not answer a question or take away a message.
+        if (hide && sheet?.telling == true) sheet = null
         if (hide) {
             playback?.pause()
             // A finger that still rests on a field would open its sheet in a moment.

@@ -38,7 +38,7 @@ fun Node.gameSheet(app: App, game: Game, sheet: Sheet) {
 
 private fun Node.menu(app: App, game: Game) = sheet(Texts.more(), app::closeSheet, "menu") {
     button("row action", Texts.names_and_cards(), Icons.account_multiple_outline) { app.open(Route.Setup(game.id)) }
-    button("row action", Texts.wrong_accusation(), Icons.gavel) { app.beginEntry(game, true) }
+    if (!game.finished) button("row action", Texts.wrong_accusation(), Icons.gavel) { app.beginEntry(game, true) }
     button("row action", Texts.combine(), Icons.lightbulb_on_outline, build = {
         this["aria-pressed"] = game.combine.toString()
         if (game.combine) icon(Icons.check_bold)
@@ -63,10 +63,12 @@ private fun App.combine(game: Game, handSizes: Map<Int, Int>) {
 private fun Node.finish(app: App, game: Game) {
     fun won(by: Int?) {
         app.closeSheet()
+        // Its secrets are over, also if it is continued.
+        app.settings.hide(false)
         app.save(game.copy(finished = true, winner = by))
         if (by == game.me) app.celebrate()
-        // To the list of games, where the next one begins.
-        app.back()
+        // To the list of games, where the next one begins; who is watching the game goes on with that.
+        if (app.route is Route.Play) app.back() else { app.playback?.playing = true; app.draw() }
     }
     sheet(Texts.who_won(), app::closeSheet, "finish") {
         for (player in game.players) button("pill", playerName(game, player.id)) { won(player.id) }
@@ -96,7 +98,7 @@ private fun Node.why(app: App, game: Game, cell: Cell) {
     sheet("${fieldName(game, cell)}: ${fieldState(if (reason.has) Marks.YES else Marks.NO, cell.owner == SOLUTION)}", app::closeSheet, "why") {
         val alone = reason.entries.isEmpty() && reason.marks.isEmpty() && !reason.handSizes
         el("p", text = if (alone) Texts.why_cards() else Texts.why_notes())
-        game.entries.forEachIndexed { index, entry -> if (entry.id in reason.entries) entryRow(game, entry, index + 1, { app.changeEntry(entry) }) }
+        game.entries.forEachIndexed { index, entry -> if (entry.id in reason.entries) entryRow(game, entry, index + 1, { app.changeEntry(entry) }.takeIf { !game.finished }) }
         for (marked in reason.marks) game.marks[marked]?.let { mark ->
             row(words(Texts.your_mark()), below = listOf("${fieldName(game, marked)}: ${fieldState(mark, marked.owner == SOLUTION)}"), icon = markIcon(mark))
         }
@@ -113,7 +115,7 @@ fun fieldName(game: Game, cell: Cell): String = Texts.field_name(game.card(cell.
 /** All marks for one field, and what became of it. One that is filled in already takes only the user's own, as a note beside it. */
 private fun Node.marking(app: App, game: Game, cell: Cell) {
     // Beside a card of mine there is nothing to mark, only who saw it, and that takes a tap.
-    if (cell.card in game.myCards && cell.owner != game.me) return sheet(fieldName(game, cell), app::closeSheet, "marking") { fieldHistory(app, game, cell) }
+    if (game.finished || cell.card in game.myCards && cell.owner != game.me) return sheet(fieldName(game, cell), app::closeSheet, "marking") { fieldHistory(app, game, cell) }
     val filled = app.noteSheet(game)[cell].origin != Origin.MINE
     val current = game.marks[cell]
     fun choose(mark: String?) { app.closeSheet(); app.save(game.mark(cell, mark)) }
@@ -157,16 +159,16 @@ private fun Node.entrySheet(app: App, game: Game, draft: EntryDraft) {
         return true
     }
     fun keep(next: EntryDraft) {
-        val further = step(game, next, app.settings.hidden) > step(game, draft, app.settings.hidden)
+        val further = step(game, next, app.covered) > step(game, draft, app.covered)
         app.draft = next
         app.draw()
         // The next question can be below the edge.
         if (further) document.querySelector(".sheet-body")?.let { it.scrollTop = it.scrollHeight.toDouble() }
     }
     /** Takes a choice over. The last one that is needed saves a new entry at once: at the table every tap counts. */
-    fun choose(next: EntryDraft) { if (!next.finishes(draft, seenCards(game, next, app.settings.hidden).isNotEmpty()) || !save(next)) keep(next) }
+    fun choose(next: EntryDraft) { if (!next.finishes(draft, seenCards(game, next, app.covered).isNotEmpty()) || !save(next)) keep(next) }
     /** While hidden the sheet does not show which card it is, so there is nothing to look at before it is saved. */
-    fun chooseCard(key: String?) { draft.copy(shown = key).let { if (draft.id != null && !app.settings.hidden || !save(it)) keep(it) } }
+    fun chooseCard(key: String?) { draft.copy(shown = key).let { if (draft.id != null && !app.covered || !save(it)) keep(it) } }
     val close = {
         if (draft.id != null) app.draft = null
         app.closeSheet()
@@ -190,14 +192,14 @@ private fun Node.entrySheet(app: App, game: Game, draft: EntryDraft) {
             for (id in game.answering(who)) chip(playerName(game, id), id == draft.answer, "p$id") { choose(draft.answered(id)) }
             chip(Texts.nobody(), draft.answer == NOBODY, "nobody") { choose(draft.answered(NOBODY)) }
         }
-        val seen = seenCards(game, draft, app.settings.hidden)
+        val seen = seenCards(game, draft, app.covered)
         val mine = draft.answer == game.me
         if (seen.isNotEmpty()) group(if (mine) Texts.which_card_shown() else Texts.which_card_seen()) {
-            for (key in seen) cardChip(game.card(key), key == draft.shown && !app.settings.hidden) { chooseCard(key) }
-            chip(Texts.not_known(), draft.shown == null && !app.settings.hidden, "unknown") { chooseCard(null) }
+            for (key in seen) cardChip(game.card(key), key == draft.shown && !app.covered) { chooseCard(key) }
+            chip(Texts.not_known(), draft.shown == null && !app.covered, "unknown") { chooseCard(null) }
         }
         // Helps to show the same card again. Not while hidden: it would tell which cards I have.
-        val known = if (mine && !app.settings.hidden) seen.filter { Cell(it, who) in game.seen() } else emptyList()
+        val known = if (mine && !app.covered) seen.filter { Cell(it, who) in game.seen() } else emptyList()
         if (known.isNotEmpty()) el("p", "small", Texts.already_seen(game.player(who).name, known.joinToString { game.card(it).name }))
     }
 }

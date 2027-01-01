@@ -3,10 +3,18 @@ package io.github.alexschmitz222.detective.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GameTest {
+    @Test fun `only the notes of a running game can be covered`() {
+        val game = sample(4)
+        assertTrue(game.covered(hidden = true))
+        assertFalse(game.covered(hidden = false))
+        assertFalse(game.copy(finished = true).covered(hidden = true))
+    }
+
     @Test fun `everybody between asker and shower passed`() {
         val game = sample(4)
         assertEquals(listOf(2), game.passed(Suspicion(1, 1, THREE, shower = 3, shown = null)))

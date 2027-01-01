@@ -11,7 +11,7 @@ Du willst beim Cluedo-Spielen deine Hinweise in einer App statt auf dem Papierbl
 
 | Paket | Inhalt | Version |
 |---|---|---|
-| **1** | Notizblock: Mitspieler mit Namen, Tabelle, Verdächte, Verlauf, Hidden-Modus | **0.1.0** |
+| **1** | Notizblock: Mitspieler mit Namen, Tabelle, Verdachte, Verlauf, Hidden-Modus | **0.1.0** |
 | 2 | Mitkombinieren (zuschaltbar) mit „Warum?“ | 0.2.0 |
 | 3 | Eigene Markierungen, Kartensymbole, eigene Ausgaben, automatisch verdecken beim Hinlegen, Einstellungen | 0.3.0 |
 | 4 | Komfort: Verlauf je Feld, Spiel abspielen, Backup, Einführung, Verdecken schon beim Hinlegen | 0.4.0 |
@@ -80,7 +80,7 @@ Regeln:
 - `TablePage`: `LazyColumn`, Zeilen nach Personen, Waffen, Räumen; Kartenname links fest, Spalten Lösung, ich, Mitspieler in Sitzreihenfolge mit gemeinsamem waagerechtem Scrollen, Kopf bleibt stehen. Felder mindestens 48 dp. Zeichen als Icons (`check_bold`, `close_thick`, `help`), feste Felder ohne Tippfunktion. TalkBack: „Seil, Clara: hat die Karte nicht“.
 - `SuspicionSheet`, alles auf einem Blatt zum Antippen: wer fragt (Vorschlag: der nächste Spieler) → Person, Waffe, Raum → wer zeigt (Sitzreihenfolge, oder „Niemand“) → welche Karte (nur wenn ich frage oder zeige; „Weiß nicht“ möglich). Die Eingabe übersteht Drehen und Beenden.
 - `HistoryPage`: neueste oben, Antippen ändert, Löschen mit „Rückgängig“.
-- **Hidden-Modus:** Tipp auf das Auge verdeckt Markierungen, feste Felder und Verlauf, der nächste zeigt sie wieder. Verdeckt sind Felder nicht antippbar, TalkBack sagt „verdeckt“, Verdächte eintragen geht weiter. Bleibt nach Neustart der App verdeckt.
+- **Hidden-Modus:** Tipp auf das Auge verdeckt Markierungen, feste Felder und Verlauf, der nächste zeigt sie wieder. Verdeckt sind Felder nicht antippbar, TalkBack sagt „verdeckt“, Verdachte eintragen geht weiter. Bleibt nach Neustart der App verdeckt.
 - Kombiniert wird noch nicht. Geändert am 31.12.2026 (Wunsch: während des Spiels möglichst wenig tippen): Was ein Verdacht direkt
   sagt, steht von selbst in der Tabelle (wer passt: ✗ bei den drei Karten; wer mir eine Karte zeigt: ✓), und ein neuer Eintrag
   speichert sich mit der letzten nötigen Auswahl selbst.
@@ -91,7 +91,7 @@ Regeln:
 ### Fertig, wenn
 
 - Tests: `passed` für 2 bis 6 Spieler samt Umlauf und „Niemand“, `fixed`, `next`, JSON hin und zurück, neuere Version, beschädigte Datei.
-- Im Emulator: ein Spiel mit 4 Spielern angelegt, 5 Verdächte, Drehen und Beenden mitten in der Eingabe, verdeckt und wieder offen, Neustart, 6 Spieler mit langen Namen, Deutsch und Englisch, dunkel, Schrift 200 %.
+- Im Emulator: ein Spiel mit 4 Spielern angelegt, 5 Verdachte, Drehen und Beenden mitten in der Eingabe, verdeckt und wieder offen, Neustart, 6 Spieler mit langen Namen, Deutsch und Englisch, dunkel, Schrift 200 %.
 - `lint` ohne neue Meldungen, signierte APK in `dist/`, du bekommst den Pfad.
 
 ---
@@ -149,7 +149,7 @@ Nachträglich gewünscht:
 - Zuerst eine Probetabelle mit Compose für den Browser: Ladegröße, Scrollen, Screenreader. Reicht das, wird die Oberfläche geteilt; sonst bekommt die PWA eine eigene schlanke Weboberfläche auf derselben Logik. Du bekommst die Zahlen und entscheidest.
 - Installierbar, nach dem ersten Laden offline, Spiele nur im Browser des Geräts, Fotoerkennung mit mitgeliefertem `tesseract.js`. Veröffentlichung (GitHub Pages) nur auf deinen Wunsch.
 - **Entscheidung (31.12.2026):** eigene schlanke Weboberfläche (`web/`), die `core/` und die Texte und Icons der Android-App benutzt.
-- **Erste Stufe:** Spiel anlegen, auch aus einer früheren Runde, Tabelle, Verdächte und falsche Anklagen, Verlauf, Mitkombinieren mit „Warum?“, verdecken, Hilfe, Sprache, Hell/Dunkel, Backup in beide Richtungen mit der Android-App, offline, installierbar.
+- **Erste Stufe:** Spiel anlegen, auch aus einer früheren Runde, Tabelle, Verdachte und falsche Anklagen, Verlauf, Mitkombinieren mit „Warum?“, verdecken, Hilfe, Sprache, Hell/Dunkel, Backup in beide Richtungen mit der Android-App, offline, installierbar.
 - **Zweite Stufe (01.01.2027):** eigene Markierungen und Ausgaben, Verlauf je Feld und Abspielen, verdecken beim Hinlegen (das iPhone fragt dafür um Erlaubnis), Effekte, Einführung, Fotoerkennung.
 - **Gibt es dort nicht:** Farben des Hintergrundbilds, Verknüpfungen am App-Symbol, Suche nach Updates und Absturzberichte.
 

@@ -155,6 +155,7 @@ progress { width: 100%; height: 8px; accent-color: var(--primary); }
 .plain { color: var(--primary); }
 .tip { display: flex; gap: var(--medium); }
 .tip .icon { color: var(--primary); }
+.chosen > .icon:first-child, .chosen strong { color: var(--primary); }
 .tour-foot { display: flex; flex-direction: column; gap: var(--medium); }
 .dots { display: flex; justify-content: center; gap: var(--small); }
 .step { width: 8px; height: 8px; border-radius: 4px; background: var(--faint-line); }

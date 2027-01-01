@@ -21,8 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.alexschmitz222.detective.core.Game
 import io.github.alexschmitz222.detective.core.Names
 import io.github.alexschmitz222.detective.core.Versions
+import io.github.alexschmitz222.detective.core.covered
 
 enum class Page { GAMES, NEW, GAME, SETUP, SETTINGS, MARKS, EDITIONS, EDITION, LICENCES, CHANGES, LOOK, EFFECTS, BACKUP, CRASHES, INTRODUCTION, REPLAY, ANGLE, UPDATES, AT_THE_TABLE, ABOUT }
 
@@ -97,7 +99,14 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
         onDone()
     }
     val tick = rememberTick(model.settings)
-    if (page in GamePages) AutoHide(model.settings, tick)
+    val hidden = game?.covered(model.settings.hidden) == true
+    if (page in GamePages && game?.finished == false) AutoHide(model.settings, tick)
+    fun finish(ended: Game, winner: Int?) {
+        model.save(ended.copy(finished = true, winner = winner))
+        // Its secrets are over, also if it is continued.
+        model.settings.hide(false)
+        if (winner == ended.me) model.celebrating = true
+    }
     val swipe = rememberBackSwipe(pages.size > 1, back)
     AnimatedContent(
         if (page == pages.last()) pages else listOf(page), swipe, pageTransition(rememberMotion()) { it.size }, contentKey = { it.last() }, label = "page",
@@ -122,15 +131,19 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                 id = it.id
                 fresh = true
             }
-            Page.SETUP -> SetupPage(emptyList(), game, model.library, model.settings.hidden, back) {
+            Page.SETUP -> SetupPage(emptyList(), game, model.library, hidden, back) {
                 model.save(it)
                 back()
             }
             Page.GAME -> if (game != null) GamePage(
-                game, model.library, model.settings.hidden, model.settings.suspicions, fresh, { model.settings.hide(it) }, model::save,
-                { open(Page.SETUP) }, { open(Page.MARKS) }, { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, { model.celebrating = true }, back,
+                game, model.library, hidden, model.settings.suspicions, fresh, { model.settings.hide(it) }, model::save,
+                { open(Page.SETUP) }, { open(Page.MARKS) }, { step = it; open(Page.REPLAY) }, { open(Page.SETTINGS) }, tick, {
+                    finish(game, it)
+                    // To the list of games, where the next one begins.
+                    back()
+                }, back,
             )
-            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, model.settings.hidden, step, { model.settings.hide(it) }, back)
+            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, hidden, step, { model.settings.hide(it) }, { finish(game, it) }, back)
             Page.SETTINGS -> SettingsPage(model.settings, back, ::open)
             Page.AT_THE_TABLE -> AtTheTablePage(model.settings, back, ::open)
             Page.ABOUT -> AboutPage(back, ::open) { model.celebrating = true }

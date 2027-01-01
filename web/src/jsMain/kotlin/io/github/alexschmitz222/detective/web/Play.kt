@@ -38,17 +38,17 @@ fun moreCards(game: Game): Int = Deal.othersWithMore(game.cards.size, game.openC
 
 /**
  * A running game: the table and what happened so far. While hidden, nothing of either is on the page, but entries can still be made.
- * Who does not enter suspicions gets only the table, until there are entries.
+ * Who does not enter suspicions gets only the table, until there are entries. A finished game is only to look at, until it is continued.
  */
 fun Node.gamePage(app: App, game: Game) {
     val suspicions = app.settings.suspicions
-    val tabs = suspicions || game.entries.isNotEmpty()
+    val tabs = suspicions && !game.finished || game.entries.isNotEmpty()
     header(formatDate(game.created), app::back) {
-        if (suspicions) el("div", "low-only") { tool(Icons.plus, Texts.add_suspicion()) { app.beginEntry(game, false) } }
-        hideTool(app)
+        if (suspicions && !game.finished) el("div", "low-only") { tool(Icons.plus, Texts.add_suspicion()) { app.beginEntry(game, false) } }
+        if (!game.finished) hideTool(app)
         tool(Icons.dots_vertical, Texts.more()) { app.open(Sheet.Menu) }
     }
-    if (app.settings.hidden) el("div", "scroll", key = "hidden") { empty(Icons.eye_off_outline, Texts.hidden_note()) }
+    if (app.covered) el("div", "scroll", key = "hidden") { empty(Icons.eye_off_outline, Texts.hidden_note()) }
     else {
         if (tabs) el("div", "tabs") {
             this["role"] = "tablist"
@@ -60,18 +60,21 @@ fun Node.gamePage(app: App, game: Game) {
         if (app.tab == 0 || !tabs) table(app, app.noteSheet(game), "table") else history(app, game)
     }
     // Where there is little room for the table, the header and the menu have them.
-    if (suspicions || !game.finished) el("footer", "foot beside high-only") {
-        if (suspicions) button("pill primary", Texts.add_suspicion(), Icons.plus) { app.beginEntry(game, false) }
-        if (!game.finished) {
-            if (suspicions) tool(Icons.flag_checkered, Texts.finish_game()) { app.open(Sheet.Finish) }
-            else button("pill", Texts.finish_game(), Icons.flag_checkered) { app.open(Sheet.Finish) }
+    el("footer", "foot beside high-only") {
+        when {
+            game.finished -> button("pill primary", Texts.replay(), Icons.movie_play_outline, key = "replay") { app.open(Route.Replay(game.id)) }
+            suspicions -> {
+                button("pill primary", Texts.add_suspicion(), Icons.plus) { app.beginEntry(game, false) }
+                tool(Icons.flag_checkered, Texts.finish_game()) { app.open(Sheet.Finish) }
+            }
+            else -> button("pill", Texts.finish_game(), Icons.flag_checkered) { app.open(Sheet.Finish) }
         }
     }
 }
 
 /** Covers the notes, or shows them again. */
 fun Node.hideTool(app: App) {
-    val hidden = app.settings.hidden
+    val hidden = app.covered
     tool(if (hidden) Icons.eye_off_outline else Icons.eye_outline, if (hidden) Texts.show_notes() else Texts.hide_notes(), pressed = hidden) { app.hide(!hidden) }
 }
 
@@ -142,8 +145,10 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
     val onTap: (() -> Unit)? = when {
         changed != null -> null
         mine && inEntry || !mine && field.origin == Origin.CERTAIN -> null
+        !mine && field.origin == Origin.DERIVED -> ({ app.open(Sheet.Why(cell)) })
+        // It goes from hand to hand: a tap only tells the history.
+        game.finished -> ({ app.open(Sheet.Marking(cell)) })
         mine -> ({ app.save(game.toggleSeen(cell)) })
-        field.origin == Origin.DERIVED -> ({ app.open(Sheet.Why(cell)) })
         else -> ({ app.save(game.mark(cell, Marks.next(game.marks[cell]))) })
     }
     val look = when {
@@ -230,18 +235,18 @@ private fun Node.conflictNote(app: App, game: Game, conflict: Deduction.Conflict
         this["role"] = "status"
         icon(Icons.alert_outline)
         el("span", text = text)
-        if (index >= 0) tool(Icons.pencil_outline, Texts.change()) { app.changeEntry(game.entries[index]) }
+        if (index >= 0 && !game.finished) tool(Icons.pencil_outline, Texts.change()) { app.changeEntry(game.entries[index]) }
     }
 }
 
 fun ownerName(game: Game, id: Int): String = if (id == SOLUTION) Texts.solution() else game.player(id).name
 
-/** Everything that happened, the latest first. A tap opens an entry to change it. */
+/** Everything that happened, the latest first. A tap opens an entry to change it, unless the game is finished. */
 private fun Node.history(app: App, game: Game) = el("div", "scroll list", key = "history") {
     keepScroll(app, "history")
     if (game.entries.isEmpty()) empty(Icons.pencil_outline, Texts.no_entries())
     game.entries.withIndex().reversed().forEach { (index, entry) ->
-        entryRow(game, entry, index + 1, { app.changeEntry(entry) }) { tool(Icons.delete_outline, Texts.delete_entry(index + 1)) { app.deleteEntry(game, entry, index) } }
+        entryRow(game, entry, index + 1, { app.changeEntry(entry) }.takeIf { !game.finished }) { if (!game.finished) tool(Icons.delete_outline, Texts.delete_entry(index + 1)) { app.deleteEntry(game, entry, index) } }
     }
 }
 

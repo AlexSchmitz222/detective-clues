@@ -61,6 +61,9 @@ data class Game(
     val changes: List<Change> = emptyList(),
 )
 
+/** Whether the notes are covered, if the user or the phone has [hidden] them. Nothing in a finished game is a secret any more. */
+fun Game.covered(hidden: Boolean): Boolean = hidden && !finished
+
 fun Game.card(key: String): Card = cards.first { it.key == key }
 
 fun Game.player(id: Int): Player = players.first { it.id == id }

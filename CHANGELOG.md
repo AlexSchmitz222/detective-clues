@@ -5,6 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
+### Added
+
+- The introduction ends with a summary of your settings; a tap on a line leads back to its page. It also has a page about your way of
+  playing, with the switch for entering suspicions, and tells about the photo, finishing and playing back a game, and the next round.
+
+### Changed
+
+- The notes of a finished game are never covered, whether the phone is laid down or not, so that you can watch the game again together.
+  If the notes are covered while you play back a game that is still running, the page offers to finish it.
+- A finished game is only to look at: a tap on a field shows its history and changes nothing. "Continue game" in the menu opens it again.
+- The button below a finished game plays it back.
+- "Colours of the wallpaper" is now called "Dynamic colours", as in Path Quest and Plate Quest.
+
+### Fixed
+
+- Web app: laying the phone down no longer closes the question of who has won, the menu, the help or the message that something could not be
+  stored. Only what shows notes closes.
+- Web app: what is new after an update waits until the running game is left.
+
 ## [0.7.0] - 2027-01-01
 
 ### Added

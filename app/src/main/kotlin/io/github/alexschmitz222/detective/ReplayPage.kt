@@ -76,12 +76,18 @@ private fun replayOf(game: Game): Replay? {
     return replay
 }
 
-/** The game once more, step by step in the table. It begins at step [start], or at the beginning and then runs by itself. */
+/**
+ * The game once more, step by step in the table. It begins at step [start], or at the beginning and then runs by itself.
+ * In a running game the notes can be [hidden] here too; there the game can be finished, so that nothing is in the way any more.
+ */
 @Composable
-fun ReplayPage(game: Game, library: Library, hidden: Boolean, start: Int?, onHide: (Boolean) -> Unit, onBack: () -> Unit) {
+fun ReplayPage(
+    game: Game, library: Library, hidden: Boolean, start: Int?, onHide: (Boolean) -> Unit, onFinish: (Int?) -> Unit, onBack: () -> Unit,
+) {
     val moments = replayOf(game)?.moments
     var step by rememberSaveable { mutableIntStateOf(start ?: 0) }
     var playing by rememberSaveable { mutableStateOf(start == null) }
+    var finishing by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     val last = moments?.lastIndex ?: 0
     LaunchedEffect(playing, step, last, hidden) {
@@ -95,9 +101,9 @@ fun ReplayPage(game: Game, library: Library, hidden: Boolean, start: Int?, onHid
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < LowHeight
         Column {
-            Column(Modifier.padding(horizontal = Spacing.medium)) { PageHeader(stringResource(R.string.replay), onBack) { HideButton(hidden, onHide) } }
+            Column(Modifier.padding(horizontal = Spacing.medium)) { PageHeader(stringResource(R.string.replay), onBack) { if (!game.finished) HideButton(hidden, onHide) } }
             when {
-                hidden -> Box(Modifier.fillMaxSize(), Alignment.Center) { EmptyState(R.drawable.ic_eye_off_outline, stringResource(R.string.hidden_note)) }
+                hidden -> Covered { finishing = true }
                 moment == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 last == 0 -> Box(Modifier.fillMaxSize(), Alignment.Center) { EmptyState(R.drawable.ic_movie_play_outline, stringResource(R.string.replay_empty)) }
                 else -> {
@@ -124,6 +130,20 @@ fun ReplayPage(game: Game, library: Library, hidden: Boolean, start: Int?, onHid
                 }
             }
         }
+    }
+    if (finishing) FinishSheet(game, { finishing = false }) { winner ->
+        finishing = false
+        onFinish(winner)
+        playing = true
+    }
+}
+
+/** In place of the table while the notes are hidden. Who watches it after the game may have forgotten to finish it. */
+@Composable
+private fun Covered(onFinish: () -> Unit) = Box(Modifier.fillMaxSize(), Alignment.Center) {
+    Column(Modifier.pageWidth().verticalScroll(rememberScrollState()).padding(Spacing.medium)) {
+        EmptyState(R.drawable.ic_eye_off_outline, stringResource(R.string.hidden_note) + "\n\n" + stringResource(R.string.replay_hidden))
+        PillButton(stringResource(R.string.finish_game), onFinish, icon = R.drawable.ic_flag_checkered)
     }
 }
 

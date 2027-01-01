@@ -62,11 +62,14 @@ fun Node.atTheTablePage(app: App) = subPage(app, Texts.at_the_table()) {
     el("div", "scroll-list") {
         autoHideSwitches(app)
         if (app.settings.autoHide) linkRow(Icons.angle_acute, Texts.hide_angle()) { app.open(Route.Angle) }
-        switch(Icons.plus, Texts.suspicions(), Texts.suspicions_hint(), app.settings.suspicions) { app.set { suspicions = it } }
+        suspicionsSwitch(app)
         linkRow(Icons.pencil_outline, Texts.own_marks()) { app.open(Route.Marks) }
         linkRow(Icons.cards_outline, Texts.editions()) { app.open(Route.Editions) }
     }
 }
+
+fun Node.suspicionsSwitch(app: App) =
+    switch(Icons.plus, Texts.suspicions(), Texts.suspicions_hint(), app.settings.suspicions) { app.set { suspicions = it } }
 
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
 fun Node.autoHideSwitches(app: App) {

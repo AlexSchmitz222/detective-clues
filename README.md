@@ -24,9 +24,9 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
   and the number of cards in each hand. It never guesses. A tap on such a field tells why, and contradictions are pointed out.
 - **History** of the game; every entry can be changed or deleted.
 - **How it came about**: hold a field to see what stood there when, and why. Or play back the whole game: the table fills in once
-  more, step by step, by itself or by hand.
+  more, step by step, by itself or by hand. A finished game is only to look at, until you continue it.
 - **Hidden mode**: one tap empties the page, the next one shows your notes again. If you like, laying the phone down does it too,
-  already on the way down, and picking it up can show them again. You choose both angles.
+  already on the way down, and picking it up can show them again. You choose both angles. A finished game is never covered.
 - **Play again** with the people of an earlier round: only your cards are new. Names are dragged to their seats.
 - **Editions**: classic, 2008, 2015 and 2023 in German, the British classic in English. Copy one to make your own: rename, add
   or remove cards and choose their symbols.
@@ -35,7 +35,7 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
   sheet; a board has only the rooms, which several editions share.
 - **Backup** as a file, to keep or to take along to another phone. An import never changes what is there.
 - Two to six players, any number of games, and who has won them.
-- An introduction, shortcuts at the app icon, colours of the wallpaper, and confetti for the winner. All effects can be switched off.
+- An introduction, shortcuts at the app icon, dynamic colours from the wallpaper, and confetti for the winner. All effects can be switched off.
 - A notice on the first page when there is a newer version, if you leave that on.
 - English and German, light and dark, usable with a screen reader and with large fonts.
 
@@ -53,7 +53,7 @@ tried with drawn sheets and boards and with free photos from the internet, but n
 **https://alexschmitz222.github.io/detective-clues/**
 
 For phones without Android, such as the iPhone, there is a web app with the same rules, texts and signs. It can do what the Android app
-can, except for what a browser does not offer: the colours of the wallpaper, shortcuts at the app icon and, on an iPhone, vibration.
+can, except for what a browser does not offer: dynamic colours, shortcuts at the app icon and, on an iPhone, vibration.
 It has no search for updates and no crash reports, because it is always the version that is online. An iPhone asks once whether the app may
 use the motion sensors, if you want the notes to be covered when you lay it down.
 

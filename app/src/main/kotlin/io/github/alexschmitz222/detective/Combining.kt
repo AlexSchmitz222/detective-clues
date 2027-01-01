@@ -45,9 +45,9 @@ fun deductionOf(game: Game): Deduction.Result? {
     return result.takeIf { game.combine }
 }
 
-/** Why the app has filled in [cell]: the notes it needs for that, and no others. */
+/** Why the app has filled in [cell]: the notes it needs for that, and no others. A tap opens an entry, if [onOpen] is given. */
 @Composable
-fun WhySheet(game: Game, cell: Cell, onDismiss: () -> Unit, onOpen: (Entry) -> Unit) {
+fun WhySheet(game: Game, cell: Cell, onDismiss: () -> Unit, onOpen: ((Entry) -> Unit)?) {
     val answer by produceState<Deduction.Reason?>(null, game, cell) {
         value = withContext(Dispatchers.Default) { Deduction.why(game, cell) }
         // The field has become open since it was tapped.
@@ -57,7 +57,7 @@ fun WhySheet(game: Game, cell: Cell, onDismiss: () -> Unit, onOpen: (Entry) -> U
     AppSheet(fieldText(game, cell, stringResource(fieldState(reason.has, cell.owner == SOLUTION))), onDismiss) {
         val alone = reason.entries.isEmpty() && reason.marks.isEmpty() && !reason.handSizes
         Text(stringResource(if (alone) R.string.why_cards else R.string.why_notes), style = MaterialTheme.typography.bodyMedium)
-        game.entries.forEachIndexed { index, entry -> if (entry.id in reason.entries) EntryRow(game, entry, index + 1, { onOpen(entry) }) }
+        game.entries.forEachIndexed { index, entry -> if (entry.id in reason.entries) EntryRow(game, entry, index + 1, onOpen?.let { { it(entry) } }) }
         for (marked in reason.marks) game.marks[marked]?.let { mark ->
             NoteRow(markIcon(mark), stringResource(R.string.your_mark), fieldText(game, marked, stringResource(fieldState(mark, marked.owner == SOLUTION))))
         }
@@ -102,9 +102,9 @@ fun MoreCardsSheet(game: Game, count: Int, onDismiss: () -> Unit, onAnswer: (Map
     }
 }
 
-/** Says from where on the notes contradict each other. A tap opens the entry. */
+/** Says from where on the notes contradict each other. A tap opens the entry, if [onOpen] is given. */
 @Composable
-fun ConflictNote(game: Game, conflict: Deduction.Conflict, onOpen: (Entry) -> Unit) {
+fun ConflictNote(game: Game, conflict: Deduction.Conflict, onOpen: ((Entry) -> Unit)?) {
     val index = game.entries.indexOfFirst { it.id == conflict.entry }
     val mark = conflict.mark
     val text = when {
@@ -112,17 +112,18 @@ fun ConflictNote(game: Game, conflict: Deduction.Conflict, onOpen: (Entry) -> Un
         mark != null -> stringResource(R.string.conflict_mark, game.card(mark.card).name, ownerName(game, mark.owner))
         else -> stringResource(R.string.conflict_sizes)
     }
+    val open = onOpen?.takeIf { index >= 0 }
     val colors = MaterialTheme.colorScheme
     val change = stringResource(R.string.change)
     Row(
         Modifier.fillMaxWidth().background(colors.errorContainer)
-            .then(if (index < 0) Modifier else Modifier.clickable(onClickLabel = change, role = Role.Button) { onOpen(game.entries[index]) })
+            .then(if (open == null) Modifier else Modifier.clickable(onClickLabel = change, role = Role.Button) { open(game.entries[index]) })
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = Spacing.medium, vertical = Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically,
     ) {
         SymbolIcon(R.drawable.ic_alert_outline, null, tint = colors.onErrorContainer)
         Text(text, Modifier.weight(1f), color = colors.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
-        if (index >= 0) SymbolIcon(R.drawable.ic_pencil_outline, null, tint = colors.onErrorContainer)
+        if (open != null) SymbolIcon(R.drawable.ic_pencil_outline, null, tint = colors.onErrorContainer)
     }
 }

@@ -65,16 +65,16 @@ private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null)
 /**
  * A running game: the table and what happened so far. While [hidden], nothing of either is on the screen, not even how far it
  * was scrolled, but new entries can still be made. Without [suspicions] only the table is offered, until there are entries.
- * A [fresh] game that combines asks first who has one card more.
+ * A [fresh] game that combines asks first who has one card more. A finished one is only to look at, until it is continued.
  */
 @Composable
 fun GamePage(
     game: Game, library: Library, hidden: Boolean, suspicions: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
     onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onSettings: () -> Unit, onTick: () -> Unit,
-    onWon: () -> Unit, onBack: () -> Unit,
+    onFinish: (Int?) -> Unit, onBack: () -> Unit,
 ) {
     var chosenTab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = suspicions || game.entries.isNotEmpty()
+    val tabs = suspicions && !game.finished || game.entries.isNotEmpty()
     val tab = if (tabs) chosenTab else 0
     // Kept when the sheet is closed by accident; forgotten once it is saved.
     var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<EntryDraft?>(null) }
@@ -97,15 +97,17 @@ fun GamePage(
     val scope = rememberCoroutineScope()
     // The snackbar stays for seconds; by then the game can have changed.
     val current by rememberUpdatedState(game)
-    KeepScreenOn()
+    if (!game.finished) KeepScreenOn()
 
     fun edit(wanted: EntryDraft) { draft = wanted; editing = true }
     /** Goes on with the entry that was begun, if it is of the same kind. */
     fun begin(accusation: Boolean) =
         edit(draft?.takeIf { it.id == null && it.accusation == accusation } ?: EntryDraft(accusation = accusation, who = if (accusation) null else game.nextAsker()))
 
+    fun change(entry: Entry) = edit(EntryDraft.of(entry))
+
     val saved = stringResource(R.string.entry_saved)
-    val change = stringResource(R.string.change)
+    val toChange = stringResource(R.string.change)
     /** A new entry closes the sheet by itself, so a slip must be easy to correct. */
     fun saved(entry: Entry, new: Boolean) {
         onChange(game.put(entry))
@@ -114,8 +116,8 @@ fun GamePage(
         onTick()
         if (new) scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            if (snackbar.showSnackbar(saved, change, duration = SnackbarDuration.Long) != SnackbarResult.ActionPerformed) return@launch
-            current.entries.firstOrNull { it.id == entry.id }?.let { edit(EntryDraft.of(it)) }
+            if (snackbar.showSnackbar(saved, toChange, duration = SnackbarDuration.Long) != SnackbarResult.ActionPerformed) return@launch
+            current.entries.firstOrNull { it.id == entry.id }?.let(::change)
         }
     }
 
@@ -147,8 +149,8 @@ fun GamePage(
         Column {
             Column(Modifier.padding(horizontal = Spacing.medium)) {
                 PageHeader(formatDate(game.created), onBack) {
-                    if (low && suspicions) ToolButton(R.drawable.ic_plus, stringResource(R.string.add_suspicion), { begin(false) })
-                    HideButton(hidden, onHide)
+                    if (low && suspicions && !game.finished) ToolButton(R.drawable.ic_plus, stringResource(R.string.add_suspicion), { begin(false) })
+                    if (!game.finished) HideButton(hidden, onHide)
                     GameMenu(
                         game, onSetup, { begin(true) },
                         onCombine = { if (game.combine) onChange(game.copy(combine = false)) else if (more > 0) askingMore = true else combine(emptyMap()) },
@@ -164,24 +166,28 @@ fun GamePage(
                     Tab(tab == 0, { chosenTab = 0 }, text = { Text(stringResource(R.string.table)) })
                     Tab(tab == 1, { chosenTab = 1 }, text = { Text(stringResource(R.string.history)) })
                 }
-                deduction?.conflict?.let { ConflictNote(game, it) { entry -> edit(EntryDraft.of(entry)) } }
+                deduction?.conflict?.let { ConflictNote(game, it, ::change.takeIf { !game.finished }) }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (hidden) EmptyState(R.drawable.ic_eye_off_outline, stringResource(R.string.hidden_note), Modifier.align(Alignment.Center))
                 else if (tab == 0) TablePage(sheet, library, tableList, actions)
-                else HistoryPage(game, historyList, { edit(EntryDraft.of(it)) }, ::delete)
+                else HistoryPage(game, historyList, ::change.takeIf { !game.finished }, ::delete.takeIf { !game.finished })
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
             // Where there is little room for the table, the header and the menu have them.
-            if (!low && (suspicions || !game.finished)) Row(
+            if (!low) Row(
                 Modifier.fillMaxWidth().padding(Spacing.medium),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically,
             ) {
+                val wide = Modifier.weight(1f)
                 val finish = stringResource(R.string.finish_game)
-                if (suspicions) PillButton(stringResource(R.string.add_suspicion), { begin(false) }, Modifier.weight(1f), PillKind.Primary, R.drawable.ic_plus)
-                if (!game.finished) {
-                    if (suspicions) ToolButton(R.drawable.ic_flag_checkered, finish, { finishing = true })
-                    else PillButton(finish, { finishing = true }, Modifier.weight(1f), icon = R.drawable.ic_flag_checkered)
+                when {
+                    game.finished -> PillButton(stringResource(R.string.replay), { onReplay(null) }, wide, PillKind.Primary, R.drawable.ic_movie_play_outline)
+                    suspicions -> {
+                        PillButton(stringResource(R.string.add_suspicion), { begin(false) }, wide, PillKind.Primary, R.drawable.ic_plus)
+                        ToolButton(R.drawable.ic_flag_checkered, finish, { finishing = true })
+                    }
+                    else -> PillButton(finish, { finishing = true }, wide, icon = R.drawable.ic_flag_checkered)
                 }
             }
         }
@@ -189,11 +195,11 @@ fun GamePage(
     draft?.takeIf { editing }?.let { shown ->
         EntrySheet(game, shown, hidden, { draft = it }, { editing = false; if (shown.id != null) draft = null }) { saved(it, shown.id == null) }
     }
-    asked?.takeIf { !hidden }?.let { cell -> WhySheet(game, cell, { asked = null }) { asked = null; edit(EntryDraft.of(it)) } }
+    asked?.takeIf { !hidden }?.let { cell -> WhySheet(game, cell, { asked = null }, { it: Entry -> asked = null; change(it) }.takeIf { !game.finished }) }
     marking?.takeIf { !hidden }?.let { cell ->
         val history = @Composable { FieldHistory(game, cell, library) { marking = null; onReplay(it) } }
         // Beside a card of mine there is nothing to mark, only who saw it, and that takes a tap.
-        if (cell.card in game.myCards && cell.owner != game.me) AppSheet(fieldName(game, cell), { marking = null }) { history() }
+        if (game.finished || cell.card in game.myCards && cell.owner != game.me) AppSheet(fieldName(game, cell), { marking = null }) { history() }
         else MarkSheet(fieldName(game, cell), library, game.marks[cell], sheet[cell].origin != Origin.MINE, cell.owner == SOLUTION, { marking = null }, onMarks, {
             marking = null
             onChange(game.mark(cell, it))
@@ -203,10 +209,7 @@ fun GamePage(
     if (helping) HelpSheet { helping = false }
     if (finishing) FinishSheet(game, { finishing = false }) { winner ->
         finishing = false
-        onChange(game.copy(finished = true, winner = winner))
-        if (winner == game.me) onWon()
-        // To the list of games, where the next one begins.
-        onBack()
+        onFinish(winner)
     }
 }
 
@@ -218,7 +221,7 @@ fun HideButton(hidden: Boolean, onHide: (Boolean) -> Unit) = ToolButton(
 
 /** Ends the game with one tap. */
 @Composable
-private fun FinishSheet(game: Game, onDismiss: () -> Unit, onFinish: (Int?) -> Unit) = AppSheet(stringResource(R.string.who_won), onDismiss) {
+fun FinishSheet(game: Game, onDismiss: () -> Unit, onFinish: (Int?) -> Unit) = AppSheet(stringResource(R.string.who_won), onDismiss) {
     for (player in game.players) PillButton(playerName(game, player.id), { onFinish(player.id) })
     PillButton(stringResource(R.string.nobody_won), { onFinish(null) })
 }
@@ -245,7 +248,7 @@ private fun GameMenu(
             { Text(stringResource(R.string.names_and_cards)) }, { shown = false; onSetup() },
             leadingIcon = { SymbolIcon(R.drawable.ic_account_multiple_outline, null) },
         )
-        DropdownMenuItem(
+        if (!game.finished) DropdownMenuItem(
             { Text(stringResource(R.string.wrong_accusation)) }, { shown = false; onAccuse() },
             leadingIcon = { SymbolIcon(R.drawable.ic_gavel, null) },
         )

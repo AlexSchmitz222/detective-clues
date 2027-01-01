@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,14 +33,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.withStyle
+import io.github.alexschmitz222.detective.core.Emphasis
 import io.github.alexschmitz222.detective.core.Versions
 import kotlinx.coroutines.launch
 
@@ -47,10 +57,14 @@ enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: In
     NEWS(R.drawable.ic_party_popper, R.string.intro_news),
     WELCOME(R.drawable.ic_cards_outline, R.string.intro_welcome),
     HIDE(R.drawable.ic_eye_off_outline, R.string.intro_hide),
+    PLAY(R.drawable.ic_cards_outline, R.string.intro_play),
     LOOK(R.drawable.ic_palette, R.string.look),
     UPDATES(R.drawable.ic_update, R.string.intro_updates),
     BACKUP(R.drawable.ic_import, R.string.intro_backup),
-    TIPS(R.drawable.ic_lightbulb_on_outline, R.string.intro_tips);
+    TIPS(R.drawable.ic_lightbulb_on_outline, R.string.intro_tips),
+
+    /** What was chosen on the pages before, to check it once more. */
+    DONE(R.drawable.ic_check_circle_outline, R.string.intro_done);
 
     companion object {
         /** Since then the notes can also be shown again by picking up the phone: new for those who had an older version. */
@@ -89,7 +103,7 @@ fun Introduction(model: GamesModel, seen: String?, onDone: () -> Unit) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.medium, vertical = Spacing.small),
                 Arrangement.spacedBy(Spacing.medium),
-            ) { steps.getOrNull(index)?.let { StepContent(it, model, seen) } }
+            ) { steps.getOrNull(index)?.let { step -> StepContent(step, model, seen) { go(steps.indexOf(it)) } } }
         }
         StepDots(page, steps.size, stringResource(R.string.intro_step, page + 1, steps.size, stringResource(steps[page].title)))
         Row(Modifier.fillMaxWidth().padding(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +116,7 @@ fun Introduction(model: GamesModel, seen: String?, onDone: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?) {
+private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?, onStep: (Step) -> Unit) {
     Box(Modifier.size(IntroductionIcon).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), Alignment.Center) {
         SymbolIcon(step.icon, null, size = IntroductionIcon / 2, tint = MaterialTheme.colorScheme.onPrimaryContainer)
     }
@@ -122,6 +136,10 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
             Body(R.string.intro_hide_text)
             AutoHideToggles(model.settings)
         }
+        Step.PLAY -> {
+            Body(R.string.intro_play_text)
+            SuspicionsToggle(model.settings)
+        }
         Step.LOOK -> {
             ThemeChoice(model.settings)
             WallpaperToggle(model.settings)
@@ -136,12 +154,68 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
             BackupOutcome(model)
         }
         Step.TIPS -> {
-            Tip(R.drawable.ic_plus, R.string.tip_entry)
+            Tip(R.drawable.ic_camera_outline, R.string.tip_photo)
             Tip(R.drawable.ic_pencil_outline, R.string.tip_table)
+            Tip(R.drawable.ic_help_circle_outline, R.string.tip_signs)
             Tip(R.drawable.ic_lightbulb_on_outline, R.string.tip_combine)
+            Tip(R.drawable.ic_flag_checkered, R.string.tip_finish)
+            Tip(R.drawable.ic_account_multiple_outline, R.string.tip_again)
             Tip(R.drawable.ic_play, R.string.tip_shortcut)
             Tip(R.drawable.ic_cog_outline, R.string.tip_settings)
         }
+        Step.DONE -> {
+            Body(R.string.intro_done_text)
+            Summary(model.settings, onStep)
+        }
+    }
+}
+
+/** What was chosen, in plain sentences. Each leads back to its page, to change it. */
+@Composable
+private fun Summary(settings: AppSettings, onStep: (Step) -> Unit) = Group(R.string.intro_summary) {
+    Chosen(
+        R.drawable.ic_translate, Step.WELCOME, onStep,
+        when (settings.language) {
+            "de" -> R.string.sum_language_de
+            "en" -> R.string.sum_language_en
+            else -> R.string.sum_language_system
+        },
+    )
+    Chosen(
+        Step.HIDE.icon, Step.HIDE, onStep,
+        when {
+            !settings.autoHide || !LocalContext.current.noticesLayingDown() -> R.string.sum_hide_self
+            settings.autoShow -> R.string.sum_hide_show
+            else -> R.string.sum_hide
+        },
+    )
+    Chosen(Step.PLAY.icon, Step.PLAY, onStep, if (settings.suspicions) R.string.sum_suspicions_on else R.string.sum_suspicions_off)
+    Chosen(
+        Step.LOOK.icon, Step.LOOK, onStep,
+        when (settings.theme) {
+            ThemeMode.SYSTEM -> R.string.sum_look_system
+            ThemeMode.LIGHT -> R.string.sum_look_light
+            ThemeMode.DARK -> R.string.sum_look_dark
+        },
+        R.string.sum_wallpaper.takeIf { settings.wallpaperColours && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S },
+    )
+    Chosen(Step.UPDATES.icon, Step.UPDATES, onStep, if (settings.updateCheck) R.string.sum_updates_on else R.string.sum_updates_off)
+}
+
+@Composable
+private fun Chosen(@DrawableRes icon: Int, step: Step, onStep: (Step) -> Unit, @StringRes text: Int, @StringRes more: Int? = null) {
+    val primary = MaterialTheme.colorScheme.primary
+    // The chosen words are bold too, not only of another colour.
+    val sentence = buildAnnotatedString {
+        for ((words, strong) in Emphasis.pieces(listOfNotNull(text, more).map { stringResource(it) }.joinToString("\n"))) {
+            if (strong) withStyle(SpanStyle(primary, fontWeight = FontWeight.Bold)) { append(words) } else append(words)
+        }
+    }
+    FilledRow(Modifier.clickable(onClickLabel = stringResource(R.string.change), role = Role.Button) { onStep(step) }) {
+        ListItem(
+            headlineContent = { Text(sentence) }, modifier = it, leadingContent = { SymbolIcon(icon, null, tint = primary) },
+            trailingContent = { SymbolIcon(R.drawable.ic_chevron_right, null) }, colors = rowColors(),
+        )
     }
 }
 
@@ -157,7 +231,7 @@ private fun Tip(@DrawableRes icon: Int, @StringRes text: Int) = Row(horizontalAr
 /** How far one is: dots for the eye, [label] for TalkBack, read out on each change. */
 @Composable
 private fun ColumnScope.StepDots(page: Int, count: Int, label: String) = Row(
-    Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Polite },
+    Modifier.align(Alignment.CenterHorizontally).padding(top = Spacing.small).clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Polite },
     Arrangement.spacedBy(Spacing.small),
 ) {
     repeat(count) { index ->
