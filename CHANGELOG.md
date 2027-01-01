@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+### Added
+
+- A button to finish the game, beside the one for a suspicion.
+- "Enter suspicions" can be switched off under "At the table", for those who only mark the table. The history then appears only in games
+  with entries.
+
+### Changed
+
+- Once you have said who has won, the app goes back to the list of games, where the next one begins.
+
 ## [0.6.1] - 2027-01-01
 
 ### Added
