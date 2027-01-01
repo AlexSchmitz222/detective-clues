@@ -1,0 +1,139 @@
+<!-- SPDX-License-Identifier: CC-BY-NC-4.0 -->
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- A web app for every phone with a browser, also the iPhone. It can do what the Android app can, also without a connection once it was
+  opened, and both read each other's backups. It is online at https://alexschmitz222.github.io/detective-clues/.
+
+### Fixed
+
+- While the notes are covered, an entry that is being changed no longer shows which card you have seen.
+- Reading a photo no longer ends in a crash if an edition of your own has a card whose name is only an emoji, a number or in another script.
+- Pictures with a transparent background can be read too.
+
+## [0.6.0] - 2027-01-01
+
+### Added
+
+- Recognise the edition from a photo of the note sheet or the board, when you set up a game. The app always shows what it has read, and
+  asks if several editions fit. The sheet of an edition it does not know becomes an edition of your own. The photo is read on the
+  phone, and one that you take for this is deleted right afterwards. Because of this the app grows from 4 to 12 MB.
+- The angle at which picking up the phone shows the notes again can be chosen too, beside the one at which they are covered.
+- Names can be dragged to their seats. The buttons for moving a player are gone.
+- "New players" empties all names at once when you set up a game.
+
+### Changed
+
+- The settings are ordered anew, with a page each for look and language, what matters at the table, updates, sounds and effects, and data
+  and about. "Import & Export" is on the last one.
+- The app says under "Data and about" that Cluedo and Clue are trademarks of Hasbro.
+
+### Fixed
+
+- A new game never begins with covered notes.
+- After an update the app shows what is new, and no longer the page about covering the notes every time.
+
+## [0.5.1] - 2027-01-01
+
+### Changed
+
+- The app is now called Detective Clues instead of Clue Detective. Games, settings and backups stay as they are.
+
+## [0.5.0] - 2026-12-31
+
+### Added
+
+- If you like, picking up the phone shows the notes again (off at first). It only does so if laying it down has covered them, not if
+  you covered them yourself.
+- The angle at which the notes are covered can be chosen: a drawing shows live how the phone is held, and the present angle can be
+  taken over with one tap.
+- The settings can be opened during a game, from its menu.
+- Updates: when it is opened, the app asks GitHub for a newer version and shows a notice on the first page. It can be switched off, and
+  asked by hand in the settings. This is the only thing the app does online, and it needs the internet permission for it.
+- Hidden surprises.
+
+### Changed
+
+- In German, the weapons are now called "Tatwerkzeuge".
+
+### Fixed
+
+- Coming back to a game from another page keeps the open tab, how far it was scrolled, and an entry you have begun.
+
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- Every field keeps its history: hold it to see what stood there when, and which entry or mark was the cause.
+- Play back a game: the table is filled in once more step by step, with a frame around what changes and the cause below it. It runs
+  by itself or by hand. Games from earlier versions can be played back too, but without times of day.
+- Backup: export all games, own marks, symbols and editions as a file, and import them on another phone. Nothing that is there
+  already is changed.
+- An introduction at the first start, and what is new after an update.
+- Who has won, asked at the end of a game, with confetti and a short fanfare if it was you.
+- Colours of the wallpaper instead of violet (Android 12 or newer).
+- Vibration, confetti and sound can each be switched off.
+- Shortcuts at the app icon: last game and new game.
+- After a crash, the app offers a report to read and send. It never sends anything by itself.
+- Settings: reset settings, reset the app, report a problem, latest version on GitHub.
+- Pages slide in and out, and follow the finger when going back.
+
+### Changed
+
+- When the phone is laid down, the notes are covered already on the way down, not only once it lies still.
+
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- Play again with the people of an earlier round: choose it on the page for a new game and only enter your cards.
+- Combining can be switched on before the game starts.
+- Marks of your own for the table, with an emoji or two characters and a meaning. Hold a field to choose one.
+- Symbols for weapons and rooms.
+- Editions of your own: copy one, rename, add or remove cards, and choose symbols.
+- Two more editions: 2008 (German) and the British classic.
+- The notes can be hidden by themselves when the phone is laid down (off at first).
+- Settings with appearance, language, licences and changes.
+
+### Changed
+
+- Hidden notes leave the page empty. Before, one could see how far the table was scrolled.
+- On narrow phones all columns of a game with four players fit without scrolling again.
+
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- Combining, switched on in the menu of a game: the app works out from all notes which cards must be where, and never guesses.
+  What it has found stands in a circle; a tap shows the entries, marks and numbers of cards it follows from.
+- If the cards do not divide evenly, the app asks who has one more.
+- A note when entries or marks contradict each other, with the first entry that does not fit.
+- Help in the menu of a game: what each sign in the table means.
+- The colour of each person as a dot before the name.
+
+### Changed
+
+- A tick for a player or the solution puts a cross into the open fields of the rest of the row, as a card that was shown does.
+- Once all other players have seen a card of yours, the column of the solution shows an eye too.
+
+### Fixed
+
+- The note that the notes are hidden was out of sight above the table.
+
+## [0.1.0] - 2026-12-31
+
+### Added
+
+- Games with two to six named players in the order they sit, and the cards in your hand and on the table.
+- Table of all cards with marks for no, yes and maybe.
+- Suspicions and wrong accusations, with a history in which every entry can be changed or deleted. A new entry saves itself with
+  the last choice, and the table shows by itself who had nothing and which card you saw.
+- Notes on which of your cards you showed to whom.
+- Hidden mode that covers all notes.
+- Editions: classic, 2015 and 2023 (German).
+- English and German texts.
