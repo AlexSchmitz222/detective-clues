@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-01
+
 ### Added
 
 - A web app for every phone with a browser, also the iPhone. It can do what the Android app can, also without a connection once it was
