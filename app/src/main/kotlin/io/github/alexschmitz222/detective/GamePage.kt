@@ -46,6 +46,7 @@ import io.github.alexschmitz222.detective.core.Library
 import io.github.alexschmitz222.detective.core.NoteSheet
 import io.github.alexschmitz222.detective.core.OneOf
 import io.github.alexschmitz222.detective.core.OneOfDraft
+import io.github.alexschmitz222.detective.core.OneOfSigns
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.SOLUTION
 import io.github.alexschmitz222.detective.core.card
@@ -79,7 +80,7 @@ private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null)
  */
 @Composable
 fun GamePage(
-    game: Game, library: Library, hidden: Boolean, suspicions: Boolean, questions: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
+    game: Game, library: Library, hidden: Boolean, suspicions: Boolean, signs: OneOfSigns, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
     onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onSettings: () -> Unit, onGuide: () -> Unit, onTick: () -> Unit,
     onFinish: (Int?) -> Unit, onBack: () -> Unit,
 ) {
@@ -105,7 +106,7 @@ fun GamePage(
     var told by rememberSaveable { mutableStateOf<String?>(null) }
     var finishing by rememberSaveable { mutableStateOf(false) }
     val deduction = deductionOf(game)
-    val sheet = remember(game, deduction, questions) { NoteSheet(game, deduction?.cells.orEmpty(), questions) }
+    val sheet = remember(game, deduction, signs) { NoteSheet(game, deduction?.cells.orEmpty(), signs) }
     val actions = TableActions(
         onName = { oneOf = (passedOn ?: OneOfDraft(it)).copy(player = it) }, onSeen = { onChange(game.toggleSeen(it)) }, onWhy = { asked = it },
         onHold = { marking = it }, onMark = { cell, mark -> onChange(game.mark(cell, mark)) },
@@ -279,7 +280,7 @@ fun GamePage(
     }
     asked?.takeIf { !hidden }?.let { cell -> WhySheet(game, cell, { asked = null }, { it: Entry -> asked = null; change(it) }.takeIf { !game.finished }) }
     marking?.takeIf { !hidden }?.let { cell ->
-        val history = @Composable { FieldHistory(game, cell, library, questions) { marking = null; onReplay(it) } }
+        val history = @Composable { FieldHistory(game, cell, library, signs) { marking = null; onReplay(it) } }
         // Beside a card of mine there is nothing to mark, only who saw it, and that takes a tap.
         if (game.finished || cell.card in game.myCards && cell.owner != game.me) AppSheet(fieldName(game, cell), { marking = null }) { history() }
         else MarkSheet(fieldName(game, cell), library, game.marks[cell], sheet[cell].origin != Origin.MINE, cell.owner == SOLUTION, { marking = null }, onMarks, {

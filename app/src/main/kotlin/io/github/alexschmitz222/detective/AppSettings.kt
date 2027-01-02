@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.LayDown
+import io.github.alexschmitz222.detective.core.OneOfSigns
 import java.util.Locale
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -60,8 +61,14 @@ class AppSettings(context: Context) {
     /** Offer to enter suspicions. Without it one marks only the table; what was entered stays in the games. */
     var suspicions by setting(stored.getBoolean("suspicions", true)) { putBoolean("suspicions", it) }
 
-    /** A question mark in the empty fields of somebody who has one of three cards, see NoteSheet. */
+    /** The small numbers of the entries in the fields of somebody who has one of three cards. */
+    var numbers by setting(stored.getBoolean("numbers", true)) { putBoolean("numbers", it) }
+
+    /** A question mark in the empty ones of these fields. */
     var questions by setting(stored.getBoolean("questions", false)) { putBoolean("questions", it) }
+
+    /** Both together, for the table. */
+    val oneOfSigns get() = OneOfSigns(numbers, questions)
 
     /** The level of help for new games: the last one that was chosen; null before that. */
     var help by setting(Help.of(stored.getString(HELP, null))) { if (it == null) remove(HELP) else putString(HELP, it.id) }
@@ -119,6 +126,7 @@ class AppSettings(context: Context) {
         hideAngle = LayDown.ANGLE
         showAngleChoice = null
         suspicions = true
+        numbers = true
         questions = false
         help = null
         theme = ThemeMode.SYSTEM

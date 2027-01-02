@@ -49,7 +49,7 @@ class HelpTest {
         val cards = listOf("person.gatow", "weapon.pipe", "room.study")
         val fields = cards.map { Cell(it, 3) }
         val game = sample().put(OneOf(1, 3, cards))
-        fun marks(game: Game, questions: Boolean = true) = fields.map { NoteSheet(game, emptyMap(), questions)[it].mark }
+        fun marks(game: Game, questions: Boolean = true) = fields.map { NoteSheet(game, emptyMap(), OneOfSigns(questions = questions))[it].mark }
         for (help in Help.entries) {
             assertEquals(listOf<String?>(null, null, null), marks(game.with(help), questions = false), "$help")
             assertEquals(List<String?>(3) { Marks.MAYBE }, marks(game.with(help)), "$help")
@@ -59,10 +59,10 @@ class HelpTest {
         assertEquals(listOf(null, Marks.YES, null), marks(game.mark(fields[1], Marks.YES)))
         assertEquals(emptyMap(), game.marks)
         // What the user put there stays.
-        val own = NoteSheet(game.mark(fields[0], "own.1"), emptyMap(), true)[fields[0]]
+        val own = NoteSheet(game.mark(fields[0], "own.1"), emptyMap(), OneOfSigns(questions = true))[fields[0]]
         assertEquals(listOf<Any?>(null, "own.1", listOf(1)), listOf(own.mark, own.note, own.among))
         // When the game is played back it stands there too.
-        val played = Replay.of(sample().record(game, 1), questions = true).moments.last()
+        val played = Replay.of(sample().record(game, 1), OneOfSigns(questions = true)).moments.last()
         assertEquals(fields.toSet(), played.changed)
         assertEquals(Marks.MAYBE, played.sheet[fields[0]].mark)
     }
@@ -71,12 +71,31 @@ class HelpTest {
     @Test fun `every tap on such a field changes what stands there`() {
         val cell = Cell("weapon.pipe", 3)
         val game = sample().put(OneOf(1, 3, listOf("person.gatow", "weapon.pipe", "room.study")))
-        fun taps(start: Game, questions: Boolean) = generateSequence(start) { it.mark(cell, NoteSheet(it, emptyMap(), questions).next(cell)) }.take(5)
-            .map { NoteSheet(it, emptyMap(), questions)[cell].mark }.toList()
+        fun taps(start: Game, questions: Boolean, numbers: Boolean = true): List<String?> {
+            val signs = OneOfSigns(numbers, questions)
+            return generateSequence(start) { it.mark(cell, NoteSheet(it, emptyMap(), signs).next(cell)) }.take(5).map { NoteSheet(it, emptyMap(), signs)[cell].mark }.toList()
+        }
         assertEquals(listOf(Marks.MAYBE, Marks.NO, Marks.YES, Marks.MAYBE, Marks.NO), taps(game, true))
         assertEquals(listOf(Marks.MAYBE, Marks.NO, Marks.YES, Marks.MAYBE, Marks.NO), taps(game.mark(cell, Marks.MAYBE), true))
         assertEquals(listOf(null, Marks.NO, Marks.YES, Marks.MAYBE, null), taps(game, false))
         assertEquals(listOf(null, Marks.NO, Marks.YES, Marks.MAYBE, null), taps(sample(), true))
+        for (questions in listOf(true, false)) assertEquals(taps(game, questions), taps(game, questions, numbers = false))
+    }
+
+    @Test fun `the numbers and the question marks are there or not, each for itself`() {
+        val cell = Cell("weapon.pipe", 3)
+        val game = sample().put(OneOf(1, 3, listOf("person.gatow", "weapon.pipe", "room.study")))
+        fun shown(signs: OneOfSigns) = NoteSheet(game, emptyMap(), signs)[cell].let { it.mark to it.numbers.firstOrNull() }
+        assertEquals(null to "1", shown(OneOfSigns()))
+        assertEquals(Marks.MAYBE to "1", shown(OneOfSigns(numbers = true, questions = true)))
+        assertEquals(Marks.MAYBE to null, shown(OneOfSigns(numbers = false, questions = true)))
+        assertEquals(null to null, shown(OneOfSigns(numbers = false, questions = false)))
+        // What nobody can see is no step in the history of the field either.
+        val played = Replay.of(sample().record(game, 1), OneOfSigns(numbers = false))
+        assertEquals(emptySet(), played.moments.last().changed)
+        // Combining uses the entry all the same.
+        val known = game.copy(help = Help.COMBINE).mark(Cell("person.gatow", 3), Marks.NO).mark(Cell("room.study", 3), Marks.NO)
+        assertEquals(Marks.YES, NoteSheet(known, Deduction.solve(known).cells, OneOfSigns(numbers = false))[cell].mark)
     }
 
     /** A number that is cut off would be the one of another entry. */

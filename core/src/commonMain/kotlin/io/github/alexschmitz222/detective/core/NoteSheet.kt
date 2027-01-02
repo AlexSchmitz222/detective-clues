@@ -7,11 +7,17 @@ enum class Origin { MINE, CERTAIN, DERIVED }
 /**
  * What stands in a field: one of the built-in [Marks] or nothing, and a [note], the key of a mark of the user's own. [seen]: it is
  * a card of mine and this player has seen it, or in the column of the solution all have. [among]: the numbers of the entries that say
- * that this player has one of three cards, as long as it can be this one.
+ * that this player has one of three cards, as long as it can be this one; empty if the user does not want them.
  */
 data class Field(val mark: String?, val origin: Origin, val note: String? = null, val seen: Boolean = false, val among: List<Int> = emptyList())
 
 private const val MAX_NUMBERS = 3
+
+/**
+ * What the app writes by itself into the fields of somebody who has one of three cards: the small [numbers] of the entries, and [questions]
+ * marks in the empty ones. Both only repeat what was entered, so they are there on every level of help, and the user decides about each.
+ */
+data class OneOfSigns(val numbers: Boolean = true, val questions: Boolean = false)
 
 /**
  * What can stand in the corner of a field for [Field.among], the longest first: the first one that fits is taken, as a number that is cut off
@@ -25,10 +31,10 @@ val Field.numbers: List<String>
     }
 
 /**
- * The whole table of a [game] as it is shown. [derived] is what combining has found, empty without it. [questions]: an empty field that can
- * be the one of three also gets a question mark, if the user wants that. It only repeats what was entered, so it is there on every level of help.
+ * The whole table of a [game] as it is shown. [derived] is what combining has found, empty without it. [signs]: how it shows that a field can
+ * be the one of three.
  */
-class NoteSheet(val game: Game, private val derived: Map<Cell, Boolean>, private val questions: Boolean = false) {
+class NoteSheet(val game: Game, private val derived: Map<Cell, Boolean>, private val signs: OneOfSigns = OneOfSigns()) {
     private val certain = game.certain()
     private val seen = game.seen() + game.seenByAll().map { Cell(it, SOLUTION) }
 
@@ -43,13 +49,13 @@ class NoteSheet(val game: Game, private val derived: Map<Cell, Boolean>, private
     operator fun get(cell: Cell): Field {
         val field = plain(cell)
         val numbers = among[cell] ?: return field
-        return field.copy(mark = field.mark ?: Marks.MAYBE.takeIf { questions && field.note == null }, among = numbers)
+        return field.copy(mark = field.mark ?: Marks.MAYBE.takeIf { signs.questions && field.note == null }, among = numbers.takeIf { signs.numbers }.orEmpty())
     }
 
     /** The mark that a tap puts into this field. The question mark that stands there by itself is not offered a second time. */
     fun next(cell: Cell): String? {
         val own = game.marks[cell]
-        if (!questions || NoteSheet(game.mark(cell, null), derived, true)[cell].mark != Marks.MAYBE) return Marks.next(own)
+        if (!signs.questions || NoteSheet(game.mark(cell, null), derived, signs)[cell].mark != Marks.MAYBE) return Marks.next(own)
         return Marks.next(own.takeIf { it != Marks.MAYBE }).takeIf { it != Marks.MAYBE }
     }
 

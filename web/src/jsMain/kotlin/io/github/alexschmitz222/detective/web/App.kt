@@ -338,7 +338,7 @@ class App(private val store: Store, private val root: HTMLElement) {
     }
 
     /** With what the app has worked out, if it is to fill that in and not only to give hints. */
-    fun noteSheet(game: Game) = NoteSheet(game, if (game.help == Help.COMBINE) deduction(game)?.cells.orEmpty() else emptyMap(), settings.questions)
+    fun noteSheet(game: Game) = NoteSheet(game, if (game.help == Help.COMBINE) deduction(game)?.cells.orEmpty() else emptyMap(), settings.oneOfSigns)
 
     fun celebrate() = Party.begin(settings.confetti, settings.sound)
 

@@ -57,6 +57,7 @@ import io.github.alexschmitz222.detective.core.Marks
 import io.github.alexschmitz222.detective.core.Moment
 import io.github.alexschmitz222.detective.core.OneOf
 import io.github.alexschmitz222.detective.core.Origin
+import io.github.alexschmitz222.detective.core.OneOfSigns
 import io.github.alexschmitz222.detective.core.Replay
 import io.github.alexschmitz222.detective.core.SOLUTION
 import io.github.alexschmitz222.detective.core.SeenChange
@@ -72,20 +73,20 @@ import kotlinx.coroutines.withContext
 private const val STEP_MILLIS = 1800L
 
 @Composable
-private fun replayOf(game: Game, questions: Boolean): Replay? {
-    val replay by produceState<Replay?>(null, game, questions) { value = withContext(Dispatchers.Default) { Replay.of(game, questions) } }
+private fun replayOf(game: Game, signs: OneOfSigns): Replay? {
+    val replay by produceState<Replay?>(null, game, signs) { value = withContext(Dispatchers.Default) { Replay.of(game, signs) } }
     return replay
 }
 
 /**
  * The game once more, step by step in the table. It begins at step [start], or at the beginning and then runs by itself.
- * [questions]: see [NoteSheet]. In a running game the notes can be [hidden] here too; there the game can be finished, so that nothing is in the way any more.
+ * [signs]: see [NoteSheet]. In a running game the notes can be [hidden] here too; there the game can be finished, so that nothing is in the way any more.
  */
 @Composable
 fun ReplayPage(
-    game: Game, library: Library, hidden: Boolean, questions: Boolean, start: Int?, onHide: (Boolean) -> Unit, onFinish: (Int?) -> Unit, onBack: () -> Unit,
+    game: Game, library: Library, hidden: Boolean, signs: OneOfSigns, start: Int?, onHide: (Boolean) -> Unit, onFinish: (Int?) -> Unit, onBack: () -> Unit,
 ) {
-    val moments = replayOf(game, questions)?.moments
+    val moments = replayOf(game, signs)?.moments
     var step by rememberSaveable { mutableIntStateOf(start ?: 0) }
     var playing by rememberSaveable { mutableStateOf(start == null) }
     var finishing by rememberSaveable { mutableStateOf(false) }
@@ -178,8 +179,8 @@ private fun Controls(step: Int, last: Int, playing: Boolean, onStep: (Int) -> Un
 
 /** What became of one field, the oldest first. A tap shows the whole table at that time. */
 @Composable
-fun FieldHistory(game: Game, cell: Cell, library: Library, questions: Boolean, onOpen: (Int) -> Unit) {
-    val moments = replayOf(game, questions)?.of(cell) ?: return
+fun FieldHistory(game: Game, cell: Cell, library: Library, signs: OneOfSigns, onOpen: (Int) -> Unit) {
+    val moments = replayOf(game, signs)?.of(cell) ?: return
     Heading(stringResource(R.string.field_history))
     val shown = moments.filter { it.step > 0 || it.field.mark != null }
     if (shown.isEmpty()) Text(stringResource(R.string.field_history_empty), style = MaterialTheme.typography.bodyMedium)

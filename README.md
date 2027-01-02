@@ -9,6 +9,14 @@ filling in the paper pad.
 Detective Clues is a private project. It is not made, endorsed or supported by Hasbro, the owner of the trademarks Clue and
 Cluedo, and contains no artwork of the game. You need the board game to use it.
 
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/01-table.png"><img src="docs/screenshots/01-table.png" alt="The table of a running game: ticks and crosses for each card and player, a question mark, small numbers, and in circles what the app has worked out" width="160"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/02-suspicion.png"><img src="docs/screenshots/02-suspicion.png" alt="Adding a suspicion: who asks, the three cards, and who shows one" width="160"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/03-why.png"><img src="docs/screenshots/03-why.png" alt="Why David has Mrs Peacock: the two entries from which it follows" width="160"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/04-playback.png"><img src="docs/screenshots/04-playback.png" alt="Playing back a game: the table after entry 11, with the fields that changed in a frame" width="160"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/05-new-game.png"><img src="docs/screenshots/05-new-game.png" alt="A new game: choosing my cards and the level of help with a slider" width="160"></picture>
+</p>
+
 ## Features
 
 - **Table** of all cards with a column for the solution and for each player by name: tap a field for no, yes or maybe.
@@ -22,7 +30,7 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
   same player asks again.
 - **One of three**: tap the name of a player above the table to note that they have one of three cards, or none of them, without
   entering a whole suspicion. The three fields get the same small number and, if you switch that on, a question mark for as long as they are
-  empty.
+  empty. Each of the two has a switch of its own.
 - **Four levels of help**, chosen with a slider for each game, so that it does not become too easy:
 
   | Level | What the app does |
@@ -74,6 +82,8 @@ It has no search for updates and no crash reports, because it is always the vers
 use the motion sensors, if you want the notes to be covered when you lay it down. Where there are no such sensors, as on most computers, the
 app says so beside the switch.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/06-web.png"><img src="docs/screenshots/06-web.png" alt="The web app on a computer: the same table across the whole window" width="640"></picture>
+
 It works without a connection once it was opened and can be put on the home screen; the app tells how, in the words of your browser. It asks
 for nothing but its own files. Those for reading photos, about 5 MB, are only loaded with the first photo, and kept. Photos are read in the
 browser and not sent anywhere. Games are only in the browser: if you clear its website data, they are gone, so export a backup now and then.
@@ -86,8 +96,8 @@ which sees your IP address when it is loaded.
 |---|---|---|
 | Tick | has the card | is the solution |
 | Cross | does not have the card | is not the solution |
-| Question mark | may have it; only a note, or beside a small number also set by the app, if you want that | may be the solution; only a note |
-| Small number | has one of three cards, according to the entry with this number | – |
+| Question mark | may have it; only a note, or also set by the app for one of three cards, if you want that | may be the solution; only a note |
+| Small number | has one of three cards, according to the entry with this number; can be switched off | – |
 | Eye | has seen this card of mine | all have seen this card of mine |
 | Tick or cross in a circle | worked out by the app | worked out by the app |
 | A sign of your own | what you wrote down for it; only a note | what you wrote down for it; only a note |

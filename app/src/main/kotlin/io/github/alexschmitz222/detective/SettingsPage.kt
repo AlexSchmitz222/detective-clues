@@ -75,7 +75,7 @@ fun AtTheTablePage(settings: AppSettings, usual: Help, onBack: () -> Unit, onOpe
             AutoHideToggles(settings)
             if (settings.autoHide && LocalContext.current.noticesLayingDown()) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
             SuspicionsToggle(settings)
-            QuestionsToggle(settings)
+            OneOfToggles(settings)
             LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
             LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
         }
@@ -141,9 +141,12 @@ private fun AppVersion(onSecret: () -> Unit) = ListItem(
 fun SuspicionsToggle(settings: AppSettings) =
     SettingToggle(R.drawable.ic_plus, R.string.suspicions, settings.suspicions, { settings.suspicions = it }, R.string.suspicions_hint)
 
+/** What the app writes into the fields of somebody who has one of three cards. */
 @Composable
-fun QuestionsToggle(settings: AppSettings) =
+fun OneOfToggles(settings: AppSettings) {
+    SettingToggle(R.drawable.ic_numeric_1_box_outline, R.string.numbers, settings.numbers, { settings.numbers = it }, R.string.numbers_hint)
     SettingToggle(R.drawable.ic_help, R.string.questions, settings.questions, { settings.questions = it }, R.string.questions_hint)
+}
 
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
 @Composable

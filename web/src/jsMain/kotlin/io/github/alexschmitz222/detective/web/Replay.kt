@@ -11,6 +11,7 @@ import io.github.alexschmitz222.detective.core.MarkChange
 import io.github.alexschmitz222.detective.core.Marks
 import io.github.alexschmitz222.detective.core.Moment
 import io.github.alexschmitz222.detective.core.OneOf
+import io.github.alexschmitz222.detective.core.OneOfSigns
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.Replay
 import io.github.alexschmitz222.detective.core.SOLUTION
@@ -30,16 +31,16 @@ private const val STEP_MILLIS = 1800
 /** Works out the steps of a game piece by piece: the browser has only one thread, and the page must go on reacting. */
 class Replays(private val settings: Settings, private val onReady: () -> Unit) {
     private var game: Game? = null
-    private var questions = false
+    private var signs = OneOfSigns()
     private var ready: Replay? = null
 
     /** Null until it is worked out. */
     fun of(game: Game): Replay? {
-        if (this.game !== game || questions != settings.questions) {
+        if (this.game !== game || signs != settings.oneOfSigns) {
             this.game = game
-            questions = settings.questions
+            signs = settings.oneOfSigns
             ready = null
-            work(game, Replay.moments(game, questions).iterator(), mutableListOf())
+            work(game, Replay.moments(game, signs).iterator(), mutableListOf())
         }
         return ready
     }

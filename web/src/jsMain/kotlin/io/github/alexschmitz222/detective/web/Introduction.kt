@@ -18,7 +18,7 @@ enum class Step(val icon: String, private val message: Message, private val sinc
     HIDE(Icons.eye_off_outline, Texts.intro_hide),
     /** The levels of help are from 0.9.0, but there they were only told about. */
     PLAY(Icons.cards_outline, Texts.intro_play, "0.9.1"),
-    ONE_OF(Icons.help, Texts.intro_one_of, "0.11.0"),
+    ONE_OF(Icons.help, Texts.intro_one_of, "0.12.0"),
     LOOK(Icons.palette, Texts.look),
     BACKUP(Icons.import, Texts.intro_backup),
     TIPS(Icons.lightbulb_on_outline, Texts.intro_tips),
@@ -110,7 +110,7 @@ private fun Node.content(app: App, step: Step, since: String?, onStep: (Step) ->
         }
         Step.ONE_OF -> {
             el("p", text = Texts.intro_one_of_text())
-            questionsSwitch(app)
+            oneOfSwitches(app)
         }
         Step.LOOK -> themeChoice(app)
         Step.BACKUP -> {
@@ -151,7 +151,15 @@ private fun Node.summary(app: App, onStep: (Step) -> Unit) {
     )
     chosen(Icons.lightbulb_on_outline, Step.PLAY, onStep, Texts.sum_help(helpName(app.usualHelp)), "help")
     chosen(Step.PLAY.icon, Step.PLAY, onStep, if (settings.suspicions) Texts.sum_suspicions_on() else Texts.sum_suspicions_off())
-    chosen(Step.ONE_OF.icon, Step.ONE_OF, onStep, if (settings.questions) Texts.sum_questions_on() else Texts.sum_questions_off())
+    chosen(
+        Step.ONE_OF.icon, Step.ONE_OF, onStep,
+        when {
+            settings.numbers && settings.questions -> Texts.sum_one_of_both()
+            settings.numbers -> Texts.sum_one_of_numbers()
+            settings.questions -> Texts.sum_one_of_questions()
+            else -> Texts.sum_one_of_none()
+        },
+    )
     chosen(
         Step.LOOK.icon, Step.LOOK, onStep,
         when (settings.theme) {

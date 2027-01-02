@@ -150,7 +150,7 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                 back()
             }
             Page.GAME -> if (game != null) GamePage(
-                game, model.library, hidden, model.settings.suspicions, model.settings.questions, fresh, { model.settings.hide(it) }, {
+                game, model.library, hidden, model.settings.suspicions, model.settings.oneOfSigns, fresh, { model.settings.hide(it) }, {
                     // The next game begins as this one is played. After it, the level is only for looking at it once more.
                     if (it.help != game.help && !it.finished) model.settings.help = it.help
                     model.save(it)
@@ -161,7 +161,7 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                     back()
                 }, back,
             )
-            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, hidden, model.settings.questions, step, { model.settings.hide(it) }, { finish(game, it) }, back)
+            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, hidden, model.settings.oneOfSigns, step, { model.settings.hide(it) }, { finish(game, it) }, back)
             Page.SETTINGS -> SettingsPage(model.settings, back, ::open)
             Page.AT_THE_TABLE -> AtTheTablePage(model.settings, model.usualHelp, back, ::open)
             Page.ABOUT -> AboutPage(back, ::open) { model.celebrating = true }

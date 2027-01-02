@@ -161,7 +161,7 @@
     <string name="help_maybe">Fragezeichen: vielleicht</string>
     <string name="help_maybe_text">Nur eine Notiz für dich. Beim Mitkombinieren zählt sie nicht.</string>
     <string name="help_number">Kleine Zahl: eine von drei</string>
-    <string name="help_number_text">Laut dem Eintrag mit dieser Nummer im Verlauf hat der Spieler eine von drei Karten. Bleibt nur ein Feld mit der Zahl ohne Kreuz übrig, ist es diese Karte. Wenn du es eingeschaltet hast, steht dort auch ein Fragezeichen.</string>
+    <string name="help_number_text">Laut dem Eintrag mit dieser Nummer im Verlauf hat der Spieler eine von drei Karten. Bleibt nur ein Feld mit der Zahl ohne Kreuz übrig, ist es diese Karte. Die Zahlen und Fragezeichen dazu schaltest du in den Einstellungen unter „Am Tisch“ ein und aus.</string>
     <string name="help_seen">Auge: hat deine Karte gesehen</string>
     <string name="help_seen_text">Nur bei deinen eigenen Karten, damit du weißt, wem du sie schon gezeigt hast. In der Spalte „Lösung“: Alle haben diese Karte gesehen. Tippe auf das Kreuz, um es selbst zu setzen.</string>
     <string name="help_derived">Kreis: erschlossen</string>
@@ -200,8 +200,10 @@
     <string name="licence_libraries">AndroidX und Jetpack Compose vom Android Open Source Project, Kotlin und seine Coroutines von JetBrains, alle Apache License 2.0.</string>
     <string name="suspicions">Verdachte eintragen</string>
     <string name="suspicions_hint">Ausgeschaltet entfällt der Knopf dafür, und du markierst nur in der Tabelle. Was eingetragen ist, bleibt.</string>
+    <string name="numbers">Kleine Zahlen zeigen</string>
+    <string name="numbers_hint">Hat jemand eine von drei Karten, steht in diesen Feldern klein die Nummer des Eintrags. So siehst du, welche Felder zusammengehören. Im Verlauf steht der Eintrag immer.</string>
     <string name="questions">Fragezeichen setzen</string>
-    <string name="questions_hint">Hat jemand eine von drei Karten, steht in den leeren Feldern neben der kleinen Zahl auch ein Fragezeichen. Es verschwindet, sobald eine der Karten einen Haken hat.</string>
+    <string name="questions_hint">Hat jemand eine von drei Karten, steht in diesen Feldern ein Fragezeichen, solange sie leer sind. Es verschwindet, sobald eine der Karten einen Haken hat.</string>
     <string name="own_marks">Eigene Markierungen</string>
     <string name="own_mark">Eigene Markierung</string>
     <string name="own_marks_hint">Eigene Notizen für die Tabelle. Halte ein Feld gedrückt, um eine auszuwählen. Beim Mitkombinieren zählen sie nicht.</string>
@@ -307,7 +309,7 @@
     <string name="intro_play">Dein Spielstil</string>
     <string name="intro_play_text">Wie viel soll die App selbst tun? Du kannst es in jedem Spiel ändern. Je mehr du einträgst, etwa wer fragt und wer eine Karte zeigt, desto mehr kann sie ausfüllen. Oder du markierst nur in der Tabelle.</string>
     <string name="intro_one_of">Eine von drei Karten</string>
-    <string name="intro_one_of_text">Jemand hat eine von drei Karten, aber du weißt nicht, welche? Tippe über der Tabelle auf den Namen und wähle die drei Karten. In ihren Feldern steht dann dieselbe kleine Zahl.</string>
+    <string name="intro_one_of_text">Jemand hat eine von drei Karten, aber du weißt nicht, welche? Tippe über der Tabelle auf den Namen und wähle die drei Karten. Hier stellst du ein, was die App dann in ihre Felder setzt.</string>
     <string name="intro_done">Alles bereit</string>
     <string name="intro_done_text">Tippe auf „Neues Spiel“, sobald die Karten verteilt sind.</string>
     <string name="intro_summary">Deine Einstellungen</string>
@@ -320,8 +322,10 @@
     <string name="sum_help">Hilfe in neuen Spielen: «%1$s».</string>
     <string name="sum_suspicions_on">Du kannst «Verdachte eintragen» und in der Tabelle markieren.</string>
     <string name="sum_suspicions_off">Du markierst «nur in der Tabelle».</string>
-    <string name="sum_questions_on">Hat jemand eine von drei Karten, setzt die App «Fragezeichen».</string>
-    <string name="sum_questions_off">Hat jemand eine von drei Karten, setzt die App «nur eine kleine Zahl».</string>
+    <string name="sum_one_of_both">Hat jemand eine von drei Karten, setzt die App «eine kleine Zahl und Fragezeichen».</string>
+    <string name="sum_one_of_questions">Hat jemand eine von drei Karten, setzt die App «nur Fragezeichen».</string>
+    <string name="sum_one_of_none">Hat jemand eine von drei Karten, steht das «nur im Verlauf».</string>
+    <string name="sum_one_of_numbers">Hat jemand eine von drei Karten, setzt die App «nur eine kleine Zahl».</string>
     <string name="sum_look_system">Das Aussehen folgt «deinem Gerät».</string>
     <string name="sum_look_light">Die App ist «hell».</string>
     <string name="sum_look_dark">Die App ist «dunkel».</string>

@@ -3,6 +3,7 @@ package io.github.alexschmitz222.detective.web
 
 import io.github.alexschmitz222.detective.core.Help
 import io.github.alexschmitz222.detective.core.LayDown
+import io.github.alexschmitz222.detective.core.OneOfSigns
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -37,8 +38,14 @@ class Settings(private val store: Store) {
     /** Offer to enter suspicions. Without it one marks only the table; what was entered stays in the games. */
     var suspicions by flag("suspicions", true)
 
-    /** A question mark in the empty fields of somebody who has one of three cards, see NoteSheet. */
+    /** The small numbers of the entries in the fields of somebody who has one of three cards. */
+    var numbers by flag("numbers", true)
+
+    /** A question mark in the empty ones of these fields. */
     var questions by flag("questions", false)
+
+    /** Both together, for the table. */
+    val oneOfSigns get() = OneOfSigns(numbers, questions)
 
     private var helpId by text("help")
 
@@ -81,7 +88,7 @@ class Settings(private val store: Store) {
 
     /** Everything as in a new app. What is covered stays covered. */
     fun reset() {
-        for (name in listOf("auto_hide", "auto_show", "hide_angle", "show_angle", "suspicions", "questions", "help", "theme", "language", "haptics", "confetti", "sound", "install_dismissed")) {
+        for (name in listOf("auto_hide", "auto_show", "hide_angle", "show_angle", "suspicions", "numbers", "questions", "help", "theme", "language", "haptics", "confetti", "sound", "install_dismissed")) {
             known[name] = null
             store.set(name, null)
         }

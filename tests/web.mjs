@@ -949,8 +949,9 @@ const steps = {
     await look('update-setting');
     await tap('Next');
     await says('One of three cards');
+    await says('Show small numbers');
     await says('Set question marks');
-    await look('update-questions');
+    await look('update-one-of');
     await tap('Let’s go');
     await says('New game');
     await driver('POST', '/refresh');
@@ -1091,11 +1092,17 @@ const steps = {
     for (const card of ['Oberst von Gatow', 'Pistole', 'Salon']) await is(`${card}, Ben`, 'open, one of three according to entry 1');
     // If the user wants it, a question mark stands there too. It is nobody's mark, so the next tap goes on from it.
     const here = await run('return location.hash.slice(2)');
-    const questions = async () => { await page('settings/table', 'Set question marks'); await tap('Set question marks'); await page(here, 'Finish game'); };
-    await questions();
+    const turn = async (name) => { await page('settings/table', name); await tap(name); await page(here, 'Finish game'); };
+    await turn('Set question marks');
     const maybe = 'may have the card, one of three according to entry 1';
     for (const card of ['Oberst von Gatow', 'Pistole', 'Salon']) await is(`${card}, Ben`, maybe);
     await look('questions');
+    // The numbers have a switch of their own; what a screen reader says goes with them.
+    await turn('Show small numbers');
+    for (const card of ['Oberst von Gatow', 'Pistole', 'Salon']) await is(`${card}, Ben`, 'may have the card');
+    assert.equal(await run("return document.querySelectorAll('.field .corner').length"), 0);
+    await look('no-numbers');
+    await turn('Show small numbers');
     await tap('Pistole, Ben');
     await is('Pistole, Ben', 'does not have the card');
     await is('Salon, Ben', maybe);
@@ -1104,7 +1111,7 @@ const steps = {
     await is('Salon, Ben', 'open');
     await tap('Pistole, Ben');
     await is('Pistole, Ben', maybe);
-    await questions();
+    await turn('Set question marks');
     await is('Pistole, Ben', 'open, one of three according to entry 1');
     // A slip with "none" can be taken back, with the tick that it has replaced.
     await tap('Pistole, Clara', 'Pistole, Clara');

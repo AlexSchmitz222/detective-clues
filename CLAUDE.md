@@ -39,8 +39,9 @@ other emulators or phones.
 - `Game.help` is the only switch for what the app does by itself (`Help`). With `HINTS` it may say that something follows, never where
   before the user asks: no worked out field in the table, and the counts beside the headings come from the user's own notes (`Hints`).
   A new feature that helps must say from which level on it is there. Files keep `combine` beside `help`, for older versions.
-- The question marks beside the small numbers (`NoteSheet`, `questions`) repeat what was entered, so they are there on every level of help, but
-  only if the user has switched them on. They are never stored; `NoteSheet.next` skips one's own, or a tap would change nothing.
+- The small numbers and the question marks for one of three cards (`OneOfSigns`) repeat what was entered, so they are there on every level of
+  help, each only if its own switch is on. What is switched off is not in the `Field` at all: a screen reader does not say it, and it is no step
+  of the playback. The question marks are never stored; `NoteSheet.next` skips one's own, or a tap would change nothing.
 - `GameJson` writes version 2 only for a game with a `OneOf`, so that older versions can read all others.
 - `Deduction` never guesses: a field that cannot be decided within the steps stays open. `:core:deductionReport` shows the time.
 - The photo: `Scan` (the picture), `SheetReader` and `PhotoReading` (the lines) and `EditionMatcher` (the edition) are in `core/`; the

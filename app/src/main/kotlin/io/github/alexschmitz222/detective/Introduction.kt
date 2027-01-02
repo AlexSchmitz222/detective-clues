@@ -63,7 +63,7 @@ enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: In
     HIDE(R.drawable.ic_eye_off_outline, R.string.intro_hide, "0.5.0"),
     /** The levels of help are from 0.9.0, but there they were only told about. */
     PLAY(R.drawable.ic_cards_outline, R.string.intro_play, "0.9.1"),
-    ONE_OF(R.drawable.ic_help, R.string.intro_one_of, "0.11.0"),
+    ONE_OF(R.drawable.ic_help, R.string.intro_one_of, "0.12.0"),
     LOOK(R.drawable.ic_palette, R.string.look),
     UPDATES(R.drawable.ic_update, R.string.intro_updates),
     BACKUP(R.drawable.ic_import, R.string.intro_backup),
@@ -153,7 +153,7 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
         }
         Step.ONE_OF -> {
             Body(R.string.intro_one_of_text)
-            QuestionsToggle(model.settings)
+            OneOfToggles(model.settings)
         }
         Step.LOOK -> {
             ThemeChoice(model.settings)
@@ -206,7 +206,15 @@ private fun Summary(model: GamesModel, onStep: (Step) -> Unit) = Group(R.string.
     )
     Chosen(R.drawable.ic_lightbulb_on_outline, Step.PLAY, onStep, stringResource(R.string.sum_help, stringResource(helpName(model.usualHelp))))
     Chosen(Step.PLAY.icon, Step.PLAY, onStep, if (settings.suspicions) R.string.sum_suspicions_on else R.string.sum_suspicions_off)
-    Chosen(Step.ONE_OF.icon, Step.ONE_OF, onStep, if (settings.questions) R.string.sum_questions_on else R.string.sum_questions_off)
+    Chosen(
+        Step.ONE_OF.icon, Step.ONE_OF, onStep,
+        when {
+            settings.numbers && settings.questions -> R.string.sum_one_of_both
+            settings.numbers -> R.string.sum_one_of_numbers
+            settings.questions -> R.string.sum_one_of_questions
+            else -> R.string.sum_one_of_none
+        },
+    )
     Chosen(
         Step.LOOK.icon, Step.LOOK, onStep,
         when (settings.theme) {

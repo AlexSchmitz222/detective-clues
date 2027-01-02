@@ -67,7 +67,7 @@ fun Node.atTheTablePage(app: App) = subPage(app, Texts.at_the_table()) {
         autoHideSwitches(app)
         if (app.settings.autoHide && Motion.possible) linkRow(Icons.angle_acute, Texts.hide_angle()) { app.open(Route.Angle) }
         suspicionsSwitch(app)
-        questionsSwitch(app)
+        oneOfSwitches(app)
         linkRow(Icons.pencil_outline, Texts.own_marks()) { app.open(Route.Marks) }
         linkRow(Icons.cards_outline, Texts.editions()) { app.open(Route.Editions) }
     }
@@ -80,8 +80,11 @@ fun Node.usualHelpChoice(app: App) = helpChoice(app.usualHelp) { app.set { help 
 fun Node.suspicionsSwitch(app: App) =
     switch(Icons.plus, Texts.suspicions(), Texts.suspicions_hint(), app.settings.suspicions) { app.set { suspicions = it } }
 
-fun Node.questionsSwitch(app: App) =
+/** What the app writes into the fields of somebody who has one of three cards. */
+fun Node.oneOfSwitches(app: App) {
+    switch(Icons.numeric_1_box_outline, Texts.numbers(), Texts.numbers_hint(), app.settings.numbers) { app.set { numbers = it } }
     switch(Icons.help, Texts.questions(), Texts.questions_hint(), app.settings.questions) { app.set { questions = it } }
+}
 
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
 fun Node.autoHideSwitches(app: App) {

@@ -25,12 +25,12 @@ class SettingsTest {
     fun theNamesAndValuesNeverChange() {
         Settings(store).run {
             hide(true, byLaying = true)
-            autoHide = true; autoShow = true; hideAngle = 20; showAngle = 50; suspicions = false; questions = true; help = Help.HINTS; theme = Theme.DARK; language = Language.GERMAN
+            autoHide = true; autoShow = true; hideAngle = 20; showAngle = 50; suspicions = false; numbers = false; questions = true; help = Help.HINTS; theme = Theme.DARK; language = Language.GERMAN
             haptics = false; confetti = false; sound = false; seenVersion = "0.6.0"; lastGame = "g1"; installDismissed = true; guideDue = true
         }
         val values = mapOf(
             "hidden" to "true", "hidden_by_laying" to "true", "auto_hide" to "true", "auto_show" to "true", "hide_angle" to "20", "show_angle" to "50",
-            "suspicions" to "false", "questions" to "true", "help" to "hints", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true", "guide_due" to "true",
+            "suspicions" to "false", "numbers" to "false", "questions" to "true", "help" to "hints", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true", "guide_due" to "true",
         )
         assertEquals(values.mapKeys { "clue-detective.setting.${it.key}" }, texts)
     }
@@ -62,10 +62,10 @@ class SettingsTest {
     @Test
     fun aResetForgetsTheChoicesButNotWhatIsCovered() {
         val settings = Settings(store)
-        settings.run { hide(true); theme = Theme.DARK; autoHide = true; help = Help.COMBINE; sound = false; seenVersion = "0.6.0" }
+        settings.run { hide(true); theme = Theme.DARK; autoHide = true; numbers = false; help = Help.COMBINE; sound = false; seenVersion = "0.6.0" }
         settings.reset()
         for (one in listOf(settings, Settings(store))) {
-            assertTrue(one.hidden && one.sound)
+            assertTrue(one.hidden && one.sound && one.numbers)
             assertFalse(one.autoHide)
             assertEquals(Theme.SYSTEM, one.theme)
             assertNull(one.help)
@@ -100,7 +100,8 @@ class SettingsTest {
     fun aNewSettingIsShownToThoseWhoHadAnOlderVersion() {
         assertEquals(listOf(Step.PLAY, Step.ONE_OF), Step.newSince("0.9.0"))
         assertEquals(listOf(Step.ONE_OF), Step.newSince("0.10.0"))
-        assertEquals(emptyList(), Step.newSince("0.11.0"))
+        assertEquals(listOf(Step.ONE_OF), Step.newSince("0.11.0"))
+        assertEquals(emptyList(), Step.newSince("0.12.0"))
     }
 
     @Test

@@ -162,7 +162,7 @@
     <string name="help_maybe">Question mark: maybe</string>
     <string name="help_maybe_text">Only a note for you. It does not count when clues are combined.</string>
     <string name="help_number">Small number: one of three</string>
-    <string name="help_number_text">According to the entry with this number in the history, the player has one of three cards. If only one field with the number is left without a cross, it is that card. If you have switched it on, a question mark stands there too.</string>
+    <string name="help_number_text">According to the entry with this number in the history, the player has one of three cards. If only one field with the number is left without a cross, it is that card. The numbers and question marks for this are switched on and off in the settings under “At the table”.</string>
     <string name="help_seen">Eye: has seen your card</string>
     <string name="help_seen_text">Only next to your own cards, so that you know whom you have shown them to. In the column “Solution”: all have seen this card. Tap the cross to set it yourself.</string>
     <string name="help_derived">Circle: worked out</string>
@@ -201,8 +201,10 @@
     <string name="licence_libraries">AndroidX and Jetpack Compose by the Android Open Source Project, Kotlin and its coroutines by JetBrains, all Apache License 2.0.</string>
     <string name="suspicions">Enter suspicions</string>
     <string name="suspicions_hint">Switched off, the button for it is gone and you only mark the table. What was entered stays.</string>
+    <string name="numbers">Show small numbers</string>
+    <string name="numbers_hint">If somebody has one of three cards, these fields show the number of the entry in small. That tells you which fields belong together. The entry is always in the history.</string>
     <string name="questions">Set question marks</string>
-    <string name="questions_hint">If somebody has one of three cards, the empty fields get a question mark beside the small number. It goes once one of the cards has a tick.</string>
+    <string name="questions_hint">If somebody has one of three cards, these fields get a question mark for as long as they are empty. It goes once one of the cards has a tick.</string>
     <string name="own_marks">Own marks</string>
     <string name="own_mark">Own mark</string>
     <string name="own_marks_hint">Notes of your own for the table. Hold a field to choose one. They do not count when clues are combined.</string>
@@ -308,7 +310,7 @@
     <string name="intro_play">Your way of playing</string>
     <string name="intro_play_text">How much should the app do by itself? You can change it in every game. The more you enter, such as who asks and who shows a card, the more it can fill in. Or you only mark the table.</string>
     <string name="intro_one_of">One of three cards</string>
-    <string name="intro_one_of_text">Somebody has one of three cards, but you do not know which? Tap the name above the table and choose the three cards. Their fields then show the same small number.</string>
+    <string name="intro_one_of_text">Somebody has one of three cards, but you do not know which? Tap the name above the table and choose the three cards. Here you decide what the app then puts in their fields.</string>
     <string name="intro_done">All set</string>
     <string name="intro_done_text">Tap “New game” as soon as the cards are dealt.</string>
     <string name="intro_summary">Your settings</string>
@@ -321,8 +323,10 @@
     <string name="sum_help">Help in new games: «%1$s».</string>
     <string name="sum_suspicions_on">You can «enter suspicions» and mark the table.</string>
     <string name="sum_suspicions_off">You «only mark the table».</string>
-    <string name="sum_questions_on">If somebody has one of three cards, the app «sets question marks».</string>
-    <string name="sum_questions_off">If somebody has one of three cards, the app sets «only a small number».</string>
+    <string name="sum_one_of_both">If somebody has one of three cards, the app sets «a small number and question marks».</string>
+    <string name="sum_one_of_questions">If somebody has one of three cards, the app sets «only question marks».</string>
+    <string name="sum_one_of_none">If somebody has one of three cards, that is «only in the history».</string>
+    <string name="sum_one_of_numbers">If somebody has one of three cards, the app sets «only a small number».</string>
     <string name="sum_look_system">The look follows «your device».</string>
     <string name="sum_look_light">The app is «light».</string>
     <string name="sum_look_dark">The app is «dark».</string>

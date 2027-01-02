@@ -5,6 +5,13 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-02
+
+### Neu
+
+- Die kleinen Zahlen bei „eine von drei Karten“ lassen sich ausschalten, und die Fragezeichen gehen auch ohne sie. Beide Schalter stehen unter
+  „Am Tisch“ und kommen nach dem Update einmal.
+
 ## [0.11.0] - 2027-01-02
 
 ### Neu
