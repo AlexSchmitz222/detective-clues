@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.12.1] - 2027-01-02
+
+### Changed
+
+- “Set question marks” now stands above “Show small numbers”.
+
 ## [0.12.0] - 2027-01-02
 
 ### Added

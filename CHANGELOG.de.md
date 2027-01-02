@@ -5,6 +5,12 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.12.1] - 2027-01-02
+
+### Geändert
+
+- „Fragezeichen setzen“ steht jetzt über „Kleine Zahlen zeigen“.
+
 ## [0.12.0] - 2027-01-02
 
 ### Neu
