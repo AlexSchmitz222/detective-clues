@@ -322,7 +322,7 @@
     <string name="sum_help">Hilfe in neuen Spielen: «%1$s».</string>
     <string name="sum_suspicions_on">Du kannst «Verdachte eintragen» und in der Tabelle markieren.</string>
     <string name="sum_suspicions_off">Du markierst «nur in der Tabelle».</string>
-    <string name="sum_one_of_both">Hat jemand eine von drei Karten, setzt die App «eine kleine Zahl und Fragezeichen».</string>
+    <string name="sum_one_of_both">Hat jemand eine von drei Karten, setzt die App «Fragezeichen und eine kleine Zahl».</string>
     <string name="sum_one_of_questions">Hat jemand eine von drei Karten, setzt die App «nur Fragezeichen».</string>
     <string name="sum_one_of_none">Hat jemand eine von drei Karten, steht das «nur im Verlauf».</string>
     <string name="sum_one_of_numbers">Hat jemand eine von drei Karten, setzt die App «nur eine kleine Zahl».</string>

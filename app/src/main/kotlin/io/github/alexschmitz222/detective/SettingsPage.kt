@@ -144,8 +144,8 @@ fun SuspicionsToggle(settings: AppSettings) =
 /** What the app writes into the fields of somebody who has one of three cards. */
 @Composable
 fun OneOfToggles(settings: AppSettings) {
-    SettingToggle(R.drawable.ic_numeric_1_box_outline, R.string.numbers, settings.numbers, { settings.numbers = it }, R.string.numbers_hint)
     SettingToggle(R.drawable.ic_help, R.string.questions, settings.questions, { settings.questions = it }, R.string.questions_hint)
+    SettingToggle(R.drawable.ic_numeric_1_box_outline, R.string.numbers, settings.numbers, { settings.numbers = it }, R.string.numbers_hint)
 }
 
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */

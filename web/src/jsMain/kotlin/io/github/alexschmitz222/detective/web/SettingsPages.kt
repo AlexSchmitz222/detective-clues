@@ -82,8 +82,8 @@ fun Node.suspicionsSwitch(app: App) =
 
 /** What the app writes into the fields of somebody who has one of three cards. */
 fun Node.oneOfSwitches(app: App) {
-    switch(Icons.numeric_1_box_outline, Texts.numbers(), Texts.numbers_hint(), app.settings.numbers) { app.set { numbers = it } }
     switch(Icons.help, Texts.questions(), Texts.questions_hint(), app.settings.questions) { app.set { questions = it } }
+    switch(Icons.numeric_1_box_outline, Texts.numbers(), Texts.numbers_hint(), app.settings.numbers) { app.set { numbers = it } }
 }
 
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */

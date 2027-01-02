@@ -951,6 +951,8 @@ const steps = {
     await says('One of three cards');
     await says('Show small numbers');
     await says('Set question marks');
+    const both = await text();
+    assert.ok(both.indexOf('Set question marks') < both.indexOf('Show small numbers'));
     await look('update-one-of');
     await tap('Let’s go');
     await says('New game');

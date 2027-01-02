@@ -323,7 +323,7 @@
     <string name="sum_help">Help in new games: «%1$s».</string>
     <string name="sum_suspicions_on">You can «enter suspicions» and mark the table.</string>
     <string name="sum_suspicions_off">You «only mark the table».</string>
-    <string name="sum_one_of_both">If somebody has one of three cards, the app sets «a small number and question marks».</string>
+    <string name="sum_one_of_both">If somebody has one of three cards, the app sets «question marks and a small number».</string>
     <string name="sum_one_of_questions">If somebody has one of three cards, the app sets «only question marks».</string>
     <string name="sum_one_of_none">If somebody has one of three cards, that is «only in the history».</string>
     <string name="sum_one_of_numbers">If somebody has one of three cards, the app sets «only a small number».</string>
