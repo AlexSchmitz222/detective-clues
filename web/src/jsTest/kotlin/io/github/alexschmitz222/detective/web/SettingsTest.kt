@@ -25,12 +25,12 @@ class SettingsTest {
     fun theNamesAndValuesNeverChange() {
         Settings(store).run {
             hide(true, byLaying = true)
-            autoHide = true; autoShow = true; hideAngle = 20; showAngle = 50; suspicions = false; help = Help.HINTS; theme = Theme.DARK; language = Language.GERMAN
+            autoHide = true; autoShow = true; hideAngle = 20; showAngle = 50; suspicions = false; questions = true; help = Help.HINTS; theme = Theme.DARK; language = Language.GERMAN
             haptics = false; confetti = false; sound = false; seenVersion = "0.6.0"; lastGame = "g1"; installDismissed = true; guideDue = true
         }
         val values = mapOf(
             "hidden" to "true", "hidden_by_laying" to "true", "auto_hide" to "true", "auto_show" to "true", "hide_angle" to "20", "show_angle" to "50",
-            "suspicions" to "false", "help" to "hints", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true", "guide_due" to "true",
+            "suspicions" to "false", "questions" to "true", "help" to "hints", "theme" to "dark", "language" to "de", "haptics" to "false", "confetti" to "false", "sound" to "false", "seen_version" to "0.6.0", "last_game" to "g1", "install_dismissed" to "true", "guide_due" to "true",
         )
         assertEquals(values.mapKeys { "clue-detective.setting.${it.key}" }, texts)
     }
@@ -83,17 +83,24 @@ class SettingsTest {
 
     @Test
     fun theIntroductionIsForNewUsersAndTheNewsForOldOnes() {
-        assertEquals(Step.entries - Step.NEWS, assertNotNull(Tour.toBegin(null, empty = true)).steps)
-        assertEquals(Step.entries - Step.NEWS - Step.BACKUP, assertNotNull(Tour.toBegin(null, empty = false)).steps)
-        assertEquals(listOf(Step.NEWS, Step.PLAY), assertNotNull(Tour.toBegin("0.9.0", empty = false)).steps)
-        assertNull(Tour.toBegin(VERSION, empty = false))
+        assertEquals(Step.entries - Step.NEWS - Step.INSTALL, assertNotNull(Tour.toBegin(null, empty = true, way = null)).steps)
+        assertEquals(Step.entries - Step.NEWS - Step.INSTALL - Step.BACKUP, assertNotNull(Tour.toBegin(null, empty = false, way = null)).steps)
+        assertEquals(listOf(Step.NEWS, Step.PLAY, Step.ONE_OF), assertNotNull(Tour.toBegin("0.9.0", empty = false, way = null)).steps)
+        assertNull(Tour.toBegin(VERSION, empty = false, way = null))
+    }
+
+    /** An app that begins empty is better installed before anything is done here. */
+    @Test
+    fun theIntroductionSpeaksOfTheHomeScreenOnlyWhereItMattersBeforeTheFirstGame() {
+        for (way in InstallWay.entries) assertEquals(way.apart, Step.INSTALL in Tour.again(empty = true, way).steps, way.name)
     }
 
     /** Once, and not again with each later update. */
     @Test
     fun aNewSettingIsShownToThoseWhoHadAnOlderVersion() {
-        assertEquals(listOf(Step.PLAY), Step.newSince("0.9.0"))
-        assertEquals(emptyList(), Step.newSince("0.9.1"))
+        assertEquals(listOf(Step.PLAY, Step.ONE_OF), Step.newSince("0.9.0"))
+        assertEquals(listOf(Step.ONE_OF), Step.newSince("0.10.0"))
+        assertEquals(emptyList(), Step.newSince("0.11.0"))
     }
 
     @Test

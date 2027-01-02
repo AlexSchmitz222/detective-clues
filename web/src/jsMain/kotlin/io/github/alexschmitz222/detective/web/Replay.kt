@@ -28,16 +28,18 @@ import org.w3c.dom.asList
 private const val STEP_MILLIS = 1800
 
 /** Works out the steps of a game piece by piece: the browser has only one thread, and the page must go on reacting. */
-class Replays(private val onReady: () -> Unit) {
+class Replays(private val settings: Settings, private val onReady: () -> Unit) {
     private var game: Game? = null
+    private var questions = false
     private var ready: Replay? = null
 
     /** Null until it is worked out. */
     fun of(game: Game): Replay? {
-        if (this.game !== game) {
+        if (this.game !== game || questions != settings.questions) {
             this.game = game
+            questions = settings.questions
             ready = null
-            work(game, Replay.moments(game).iterator(), mutableListOf())
+            work(game, Replay.moments(game, questions).iterator(), mutableListOf())
         }
         return ready
     }

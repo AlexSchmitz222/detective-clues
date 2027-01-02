@@ -3,14 +3,29 @@
 <!-- What only the web app says. Everything else comes from the Android app; a name from there replaces its text. -->
 <resources>
     <string name="web_install">Install as an app</string>
-    <string name="web_install_text">Then it opens from the home screen, over the whole screen and without a connection too.</string>
-    <string name="web_install_ios">Tap “Share” in Safari and then “Add to Home Screen”, best before your first game: the installed app keeps games of its own. Safari may delete the games of a website that you have not opened for a while.</string>
+    <string name="web_install_home">Put the app on the home screen</string>
+    <string name="web_install_ios">Put the app on the Home Screen</string>
+    <string name="web_install_dock">Add the app to the Dock</string>
+    <string name="web_install_text">Then you open it like any other app, without the bars of the browser and without a connection too.</string>
+    <string name="web_install_apart">Best do it before your first game and then go on in the installed app: it begins empty and keeps games of its own. The browser may delete the games of a website that you have not opened for a while.</string>
+    <string name="web_install_bring">You can bring your games along: export a backup here and import it there. Both are in the settings under “Data and about”, “Import &amp; export”.</string>
+    <string name="web_add">Tap “Add”.</string>
+    <string name="web_safari_share">Tap “Share”. If you do not see this symbol, tap “…” first.</string>
+    <string name="web_safari_add">Scroll down in the list and tap “Add to Home Screen”.</string>
+    <string name="web_ios_share">Tap “Share”. The symbol is beside the address or in the menu of the browser.</string>
+    <string name="web_ios_add">Scroll down in the list and tap “Add to Home Screen”.</string>
+    <string name="web_firefox_menu">Tap the three dots beside the address.</string>
+    <string name="web_firefox_add">Tap “Add app to Home screen”. If you do not see it, tap “More” first.</string>
+    <string name="web_mac_file">Click “File” at the top of the screen.</string>
+    <string name="web_mac_add">Click “Add to Dock”.</string>
+    <string name="web_mac_done">Click “Add”.</string>
     <string name="web_dismiss">Dismiss</string>
     <string name="web_storage">Your games are only in this browser. If you clear its website data, they are gone too, so export a backup now and then. You can also import it in the Android app, and the other way round.</string>
     <string name="web_licence_libraries">Kotlin by JetBrains, Apache License 2.0.</string>
     <string name="web_error">Something went wrong. What you have entered is saved.</string>
     <string name="web_reload">Reload</string>
-    <string name="web_motion_denied">Without access to the motion sensors the app cannot tell that the phone is laid down.</string>
+    <string name="web_motion_denied">Without access to the motion sensors the app cannot tell that the device is laid down.</string>
+    <string name="auto_hide_impossible">In this browser or on this device the app cannot tell that it is laid down. Tap the eye to cover the notes instead.</string>
     <string name="web_haptics_impossible">This browser cannot vibrate.</string>
     <string name="web_tip_reopen">Opened again, the app goes on with the last game, also without a connection.</string>
     <string name="reset_app_text">This deletes all games, own marks, symbols, editions and settings of the app in this browser, and the app begins anew. It cannot be undone. If you want to keep your games, export a backup first.</string>

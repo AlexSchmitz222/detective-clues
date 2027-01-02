@@ -12,7 +12,7 @@
     <string name="undo">Rückgängig</string>
     <string name="change">Ändern</string>
     <string name="save_failed">Nicht gespeichert</string>
-    <string name="save_failed_text">Die letzte Änderung konnte nicht geschrieben werden. Schaffe Speicherplatz auf dem Handy und ändere noch einmal etwas, sonst geht sie beim Schließen der App verloren.</string>
+    <string name="save_failed_text">Die letzte Änderung konnte nicht geschrieben werden. Schaffe Speicherplatz auf dem Gerät und ändere noch einmal etwas, sonst geht sie beim Schließen der App verloren.</string>
     <string name="no_games">Noch keine Spiele. Lege eins an, sobald die Karten verteilt sind.</string>
     <string name="new_game">Neues Spiel</string>
     <string name="finished_on">%1$s, abgeschlossen</string>
@@ -132,6 +132,8 @@
     <string name="one_of_text">Wähle die drei Karten, nach denen gefragt wurde.</string>
     <string name="one_of_yes">Hat eine davon</string>
     <string name="one_of_no">Hat keine davon</string>
+    <string name="none_noted">Eingetragen: %1$s hat keine davon.</string>
+    <string name="none_shown">%1$s hat schon gezeigt: %2$s. Der Haken dort bleibt.</string>
     <string name="field_among">%1$s, eine von drei laut Eintrag %2$s</string>
     <string name="wins">Siegesliste</string>
     <string name="wins_empty">Noch hat niemand gewonnen.</string>
@@ -159,7 +161,7 @@
     <string name="help_maybe">Fragezeichen: vielleicht</string>
     <string name="help_maybe_text">Nur eine Notiz für dich. Beim Mitkombinieren zählt sie nicht.</string>
     <string name="help_number">Kleine Zahl: eine von drei</string>
-    <string name="help_number_text">Laut dem Eintrag mit dieser Nummer im Verlauf hat der Spieler eine von drei Karten. Bleibt nur ein Feld mit der Zahl ohne Kreuz übrig, ist es diese Karte.</string>
+    <string name="help_number_text">Laut dem Eintrag mit dieser Nummer im Verlauf hat der Spieler eine von drei Karten. Bleibt nur ein Feld mit der Zahl ohne Kreuz übrig, ist es diese Karte. Wenn du es eingeschaltet hast, steht dort auch ein Fragezeichen.</string>
     <string name="help_seen">Auge: hat deine Karte gesehen</string>
     <string name="help_seen_text">Nur bei deinen eigenen Karten, damit du weißt, wem du sie schon gezeigt hast. In der Spalte „Lösung“: Alle haben diese Karte gesehen. Tippe auf das Kreuz, um es selbst zu setzen.</string>
     <string name="help_derived">Kreis: erschlossen</string>
@@ -175,8 +177,10 @@
     <string name="auto_hide">Beim Hinlegen verdecken</string>
     <string name="auto_hide_hint">Verdeckt die Notizen eines laufenden Spiels schon auf dem Weg nach unten.</string>
     <string name="auto_show">Beim Hochnehmen wieder zeigen</string>
-    <string name="auto_show_hint">Zeigt die Notizen, wenn das Hinlegen sie verdeckt hat. Dann sieht sie jeder, der das Handy hochnimmt.</string>
-    <string name="auto_hide_impossible">Dieses Gerät erkennt nicht, dass es hingelegt wird.</string>
+    <string name="auto_show_hint">Zeigt die Notizen, wenn das Hinlegen sie verdeckt hat. Dann sieht sie jeder, der das Gerät hochnimmt.</string>
+    <string name="auto_show_needs">Geht nur zusammen mit „Beim Hinlegen verdecken“.</string>
+    <string name="unavailable">Hier nicht verfügbar</string>
+    <string name="auto_hide_impossible">Dieses Gerät hat keinen Bewegungssensor. Deshalb merkt die App nicht, wenn es hingelegt wird. Tippe stattdessen auf das Auge, um die Notizen zu verdecken.</string>
     <string name="theme">Farben</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
@@ -196,6 +200,8 @@
     <string name="licence_libraries">AndroidX und Jetpack Compose vom Android Open Source Project, Kotlin und seine Coroutines von JetBrains, alle Apache License 2.0.</string>
     <string name="suspicions">Verdachte eintragen</string>
     <string name="suspicions_hint">Ausgeschaltet entfällt der Knopf dafür, und du markierst nur in der Tabelle. Was eingetragen ist, bleibt.</string>
+    <string name="questions">Fragezeichen setzen</string>
+    <string name="questions_hint">Hat jemand eine von drei Karten, steht in den leeren Feldern neben der kleinen Zahl auch ein Fragezeichen. Es verschwindet, sobald eine der Karten einen Haken hat.</string>
     <string name="own_marks">Eigene Markierungen</string>
     <string name="own_mark">Eigene Markierung</string>
     <string name="own_marks_hint">Eigene Notizen für die Tabelle. Halte ein Feld gedrückt, um eine auszuwählen. Beim Mitkombinieren zählen sie nicht.</string>
@@ -287,12 +293,11 @@
     <string name="intro_welcome_text">Dein Notizblock für Cluedo: Halte fest, wer welche Karte hat und wer nicht, und sieh auf einen Blick, was als Lösung noch übrig ist.</string>
     <string name="intro_privacy">Alles, was du einträgst, bleibt auf diesem Gerät. Was du auf den nächsten Seiten wählst, kannst du jederzeit in den Einstellungen ändern.</string>
     <string name="intro_hide">Niemand schaut in deine Notizen</string>
-    <string name="intro_hide_text">Das Auge oben verdeckt alles. Das kann die App auch von selbst, während du das Handy hinlegst. Ein abgeschlossenes Spiel bleibt immer offen.</string>
-    <string name="intro_backup">Spiele von einem anderen Handy</string>
+    <string name="intro_hide_text">Das Auge oben verdeckt alles. Das kann die App auch von selbst, während du das Gerät hinlegst. Ein abgeschlossenes Spiel bleibt immer offen.</string>
+    <string name="intro_backup">Spiele von einem anderen Gerät</string>
     <string name="intro_backup_text">Wenn du ein Backup hast, kannst du deine Spiele und eigenen Ausgaben jetzt mitbringen. Das geht auch später in den Einstellungen.</string>
     <string name="intro_tips">Gut zu wissen</string>
     <string name="tip_table">Tippe auf ein Feld, um es selbst zu markieren. Halte es gedrückt, um alle Zeichen und den Verlauf des Felds zu sehen.</string>
-    <string name="tip_one_of">Jemand hat eine von drei Karten oder keine davon? Tippe über der Tabelle auf den Namen und notiere es.</string>
     <string name="tip_shortcut">Halte das Symbol der App gedrückt, um das letzte Spiel fortzusetzen oder ein neues zu beginnen.</string>
     <string name="tip_settings">In den Einstellungen gibt es noch mehr: eigene Markierungen und Ausgaben, den Winkel zum Verdecken, Töne und Effekte.</string>
     <string name="tip_photo">Beim Anlegen eines Spiels erkennt die App eure Ausgabe auch per Foto vom Notizzettel.</string>
@@ -301,6 +306,8 @@
     <string name="tip_again">In der nächsten Runde sind deine Mitspieler schon eingetragen. Am Griff ziehst du sie auf ihren Platz.</string>
     <string name="intro_play">Dein Spielstil</string>
     <string name="intro_play_text">Wie viel soll die App selbst tun? Du kannst es in jedem Spiel ändern. Je mehr du einträgst, etwa wer fragt und wer eine Karte zeigt, desto mehr kann sie ausfüllen. Oder du markierst nur in der Tabelle.</string>
+    <string name="intro_one_of">Eine von drei Karten</string>
+    <string name="intro_one_of_text">Jemand hat eine von drei Karten, aber du weißt nicht, welche? Tippe über der Tabelle auf den Namen und wähle die drei Karten. In ihren Feldern steht dann dieselbe kleine Zahl.</string>
     <string name="intro_done">Alles bereit</string>
     <string name="intro_done_text">Tippe auf „Neues Spiel“, sobald die Karten verteilt sind.</string>
     <string name="intro_summary">Deine Einstellungen</string>
@@ -313,6 +320,8 @@
     <string name="sum_help">Hilfe in neuen Spielen: «%1$s».</string>
     <string name="sum_suspicions_on">Du kannst «Verdachte eintragen» und in der Tabelle markieren.</string>
     <string name="sum_suspicions_off">Du markierst «nur in der Tabelle».</string>
+    <string name="sum_questions_on">Hat jemand eine von drei Karten, setzt die App «Fragezeichen».</string>
+    <string name="sum_questions_off">Hat jemand eine von drei Karten, setzt die App «nur eine kleine Zahl».</string>
     <string name="sum_look_system">Das Aussehen folgt «deinem Gerät».</string>
     <string name="sum_look_light">Die App ist «hell».</string>
     <string name="sum_look_dark">Die App ist «dunkel».</string>
@@ -406,7 +415,7 @@
         <item quantity="other">%d Spiele waren schon da.</item>
     </plurals>
     <string name="hide_angle">Winkel zum Verdecken und Zeigen</string>
-    <string name="hide_angle_hint">Halte das Handy so, wie du am Tisch darauf schaust. Liegt es flacher als der Winkel unten, werden die Notizen verdeckt.</string>
+    <string name="hide_angle_hint">Halte das Gerät so, wie du am Tisch darauf schaust. Liegt es flacher als der Winkel unten, werden die Notizen verdeckt.</string>
     <string name="angle_covered">Jetzt %1$d°: Notizen verdeckt</string>
     <string name="angle_between">Jetzt %1$d°: Notizen bleiben, wie sie sind</string>
     <string name="angle_visible">Jetzt %1$d°: Notizen sichtbar</string>

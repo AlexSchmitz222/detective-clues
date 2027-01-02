@@ -77,13 +77,28 @@ class GuideShow(private val app: App) {
         when {
             tap == null && number < GuideTimes.ROUNDS -> after(GuideTimes.REST) { round(number + 1) }
             tap == null -> after(GuideTimes.REST) { over = true }
+            // While the words are still being read it waits: to show what it does, it scrolls too, and that would take them away.
+            !pictureInSight() -> timer = window.setTimeout({ point(number) }, WAIT_MILLIS)
             else -> {
                 val there = aim == tap.at
                 aim = tap.at
+                app.draw()
                 after(if (there) 0 else GuideTimes.MOVE) { pressed = true; after(GuideTimes.PRESS) { done++; pressed = false; after(GuideTimes.LOOK) { point(number) } } }
             }
         }
     }
+}
+
+private const val WAIT_MILLIS = 200
+
+/** How much of what could be seen of the picture is enough to begin. */
+private const val IN_SIGHT = 0.9
+
+/** With large letters the words can leave the picture no place on the screen; then the user scrolls down to it. */
+private fun pictureInSight(): Boolean {
+    val picture = document.querySelector(".guide-picture")?.getBoundingClientRect() ?: return false
+    val page = document.querySelector(".guide")?.getBoundingClientRect() ?: return false
+    return minOf(picture.bottom, page.bottom) - maxOf(picture.top, page.top) >= minOf(picture.height, page.height) * IN_SIGHT
 }
 
 /** Moves the finger to what it points at; on its way there it is as slow as style.css says. */
@@ -92,7 +107,10 @@ private fun placeFinger() {
     val finger = picture.querySelector(".finger") as? HTMLElement ?: return
     val aimed = picture.querySelector("[data-aim]") ?: return
     if (aimed.closest(".table-frame") != null) showInTable(listOf(aimed))
+    val page = document.querySelector(".guide") ?: return
+    val reading = page.scrollTop.takeIf { !pictureInSight() }
     aimed.asDynamic().scrollIntoView(js("({block: 'nearest', inline: 'nearest'})"))
+    if (reading != null) page.scrollTop = reading
     val frame = finger.parentElement!!.getBoundingClientRect()
     val place = aimed.getBoundingClientRect()
     finger.style.left = "${place.left + place.width / 2 - frame.left}px"
@@ -134,9 +152,9 @@ fun Node.guidePage(app: App, show: GuideShow) {
                 this["aria-hidden"] = "true"
                 // In the end it gives way to the button, which stands there as well.
                 this["hidden"] = show.over
-                el("div", if (show.pressed) "finger pressed" else "finger") {
+                el("div", listOfNotNull("finger", "mouse".takeIf { Pointing.withMouse }, "pressed".takeIf { show.pressed }).joinToString(" ")) {
                     el("span", "ring")
-                    icon(Icons.cursor_pointer)
+                    icon(if (Pointing.withMouse) Icons.cursor_default else Icons.cursor_pointer)
                 }
             }
             if (show.over) button("pill guide-again", Texts.guide_again(), Icons.refresh, onTap = show::play)

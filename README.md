@@ -21,7 +21,8 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 - **Cards you showed**: an eye in the table tells who has already seen which of your cards, and you are reminded when the
   same player asks again.
 - **One of three**: tap the name of a player above the table to note that they have one of three cards, or none of them, without
-  entering a whole suspicion.
+  entering a whole suspicion. The three fields get the same small number and, if you switch that on, a question mark for as long as they are
+  empty.
 - **Four levels of help**, chosen with a slider for each game, so that it does not become too easy:
 
   | Level | What the app does |
@@ -44,10 +45,10 @@ Cluedo, and contains no artwork of the game. You need the board game to use it.
 - **Photo**: photograph the note sheet or the board, and the app recognises the edition by the names on it. It shows what it has read
   before you take it over, and asks if several editions fit. The sheet of an unknown edition becomes one of your own. It works best with the
   sheet; a board has only the rooms, which several editions share.
-- **Backup** as a file, to keep or to take along to another phone. An import never changes what is there.
+- **Backup** as a file, to keep or to take along to another device. An import never changes what is there.
 - Two to six players, any number of games, and a list of who has won how often.
-- **How to use the app**: a finger shows the most important handgrips in a small game, one on each page. It comes at the first start, can be
-  skipped, and is in the settings and in the help of a game afterwards.
+- **How to use the app**: a finger, or the pointer of a mouse, shows the most important handgrips in a small game, one on each page. It
+  comes at the first start, can be skipped, and is in the settings and in the help of a game afterwards.
 - An introduction, shortcuts at the app icon, dynamic colours from the wallpaper, and confetti for the winner. All effects can be switched off.
 - A notice on the first page when there is a newer version, if you leave that on.
 - English and German, light and dark, usable with a screen reader and with large fonts.
@@ -70,13 +71,14 @@ tried with drawn sheets and boards and with free photos from the internet, but n
 For phones without Android, such as the iPhone, there is a web app with the same rules, texts and signs. It can do what the Android app
 can, except for what a browser does not offer: dynamic colours, shortcuts at the app icon and, on an iPhone, vibration.
 It has no search for updates and no crash reports, because it is always the version that is online. An iPhone asks once whether the app may
-use the motion sensors, if you want the notes to be covered when you lay it down.
+use the motion sensors, if you want the notes to be covered when you lay it down. Where there are no such sensors, as on most computers, the
+app says so beside the switch.
 
-It works without a connection once it was opened and can be put on the home screen. It asks for nothing but its own files. Those for reading
-photos, about 5 MB, are only loaded with the first photo, and kept. Photos are read in the browser and not sent anywhere. Games are
-only in the browser: if you clear its website data, they are gone, so export a backup now and then. On an iPhone, put it on the home
-screen before the first game, because it has a storage of its own there. The page is served by GitHub, which sees your IP address when
-it is loaded.
+It works without a connection once it was opened and can be put on the home screen; the app tells how, in the words of your browser. It asks
+for nothing but its own files. Those for reading photos, about 5 MB, are only loaded with the first photo, and kept. Photos are read in the
+browser and not sent anywhere. Games are only in the browser: if you clear its website data, they are gone, so export a backup now and then.
+On an iPhone, put it on the home screen before the first game, because it has a storage of its own there. The page is served by GitHub,
+which sees your IP address when it is loaded.
 
 ## Signs in the table
 
@@ -84,7 +86,7 @@ it is loaded.
 |---|---|---|
 | Tick | has the card | is the solution |
 | Cross | does not have the card | is not the solution |
-| Question mark | may have it; only a note | may be the solution; only a note |
+| Question mark | may have it; only a note, or beside a small number also set by the app, if you want that | may be the solution; only a note |
 | Small number | has one of three cards, according to the entry with this number | – |
 | Eye | has seen this card of mine | all have seen this card of mine |
 | Tick or cross in a circle | worked out by the app | worked out by the app |

@@ -150,7 +150,7 @@ fun Node.table(app: App, sheet: NoteSheet, name: String, changed: Set<Cell> = em
                         if (aim == Aim.Field(cell)) this["data-aim"] = ""
                         // Nobody else has a card of mine; there it counts who saw it. What stands in an entry is changed there.
                         val mine = card.key in game.myCards && !owner.me && owner.id != SOLUTION
-                        field(app, game, cell, "${card.name}, ${owner.name}", sheet[cell], mine, cell in inEntries, cell in changed, still)
+                        field(app, sheet, cell, "${card.name}, ${owner.name}", mine, cell in inEntries, cell in changed, still)
                     }
                 }
             }
@@ -170,7 +170,9 @@ private fun Node.ownerHead(app: App, owner: Owner, running: Boolean) {
 fun among(state: String, field: Field): String = if (field.among.isEmpty()) state else Texts.field_among(state, field.among.joinToString())
 
 /** One field in the look that says where its sign comes from. [name]: the card and the owner. [still]: see [table]. */
-private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Field, mine: Boolean, inEntry: Boolean, changed: Boolean, still: Boolean) {
+private fun Node.field(app: App, sheet: NoteSheet, cell: Cell, name: String, mine: Boolean, inEntry: Boolean, changed: Boolean, still: Boolean) {
+    val game = sheet.game
+    val field = sheet[cell]
     val solution = cell.owner == SOLUTION
     val own = field.note?.let { app.library.mark(it) ?: OwnMark(it, UNKNOWN_SIGN, Texts.own_mark()) }
     val mark = field.mark
@@ -188,7 +190,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
         // It goes from hand to hand: a tap only tells the history.
         game.finished -> ({ app.open(Sheet.Marking(cell)) })
         mine -> ({ app.save(game.toggleSeen(cell)) })
-        else -> ({ app.save(game.mark(cell, Marks.next(game.marks[cell]))) })
+        else -> ({ app.save(game.mark(cell, sheet.next(cell))) })
     }
     val look = when {
         field.seen -> "seen"
@@ -207,7 +209,7 @@ private fun Node.field(app: App, game: Game, cell: Cell, name: String, field: Fi
             mark != null -> icon(if (field.origin == Origin.DERIVED) derivedIcon(mark == Marks.YES) else markIcon(mark))
         }
         // The small numbers of the entries it can be meant by stand only where there is no sign of the app or a tick.
-        val corner = if (own != null && mark != null) own.sign else field.numbers
+        val corner = if (own != null && mark != null) own.sign else field.numbers.firstOrNull().orEmpty()
         if (corner.isNotEmpty()) el("span", "corner", corner)
         if (!still) hold({ app.open(Sheet.Marking(cell)) }, onTap)
     }

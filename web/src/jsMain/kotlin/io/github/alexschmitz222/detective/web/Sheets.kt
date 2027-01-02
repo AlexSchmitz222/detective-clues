@@ -37,7 +37,7 @@ fun Node.gameSheet(app: App, game: Game, sheet: Sheet) {
         is Sheet.MoreCards -> moreCardsSheet(app, game, sheet.chosen)
         is Sheet.HelpLevel -> helpLevelSheet(app, game, sheet.chosen)
         is Sheet.OneOf -> oneOfSheet(app, game, sheet.draft)
-        is Sheet.Ask, is Sheet.EditMark, is Sheet.Symbol, Sheet.Photo, Sheet.NotSaved -> Unit
+        is Sheet.Ask, is Sheet.EditMark, is Sheet.Symbol, is Sheet.Installing, Sheet.Photo, Sheet.NotSaved -> Unit
     }
 }
 
@@ -156,7 +156,8 @@ private fun Node.oneOfSheet(app: App, game: Game, draft: OneOfDraft) {
         app.closeSheet()
         app.save(draft.noted(game, has))
         // A new entry closes its sheet by itself, so a slip must be easy to correct.
-        if (has && draft.id == null) app.tell(Note(Texts.entry_saved(), Texts.change()) { app.game(game.id)?.entries?.firstOrNull { it.id == id }?.let(app::changeEntry) })
+        if (!has) offerUndo(app, draft, game)
+        else if (draft.id == null) app.tell(Note(Texts.entry_saved(), Texts.change()) { app.game(game.id)?.entries?.firstOrNull { it.id == id }?.let(app::changeEntry) })
     }
     fun Node.answer(text: String, look: String, has: Boolean) = button(look, text, build = { this["disabled"] = !draft.complete }) { answer(has) }
     sheet(Texts.one_of_title(game.player(draft.player).name), app::closeSheet, "one-of", footer = {
@@ -166,6 +167,22 @@ private fun Node.oneOfSheet(app: App, game: Game, draft: OneOfDraft) {
         el("p", text = Texts.one_of_text())
         for (category in Category.entries) cardGroup(game, category, draft.cards[category.ordinal]) { app.open(Sheet.OneOf(draft.naming(category, it))) }
     }
+}
+
+/** "None" can replace marks and an entry, so it can be taken back. It is also told if the player has shown one of the cards already. */
+private fun offerUndo(app: App, asked: OneOfDraft, before: Game) {
+    val shown = asked.shown(before)
+    val name = before.player(asked.player).name
+    val text = when {
+        shown.isEmpty() -> Texts.none_noted(name)
+        // Which card was shown is one of the notes.
+        app.covered -> Texts.hint_conflict()
+        else -> Texts.none_shown(name, shown.joinToString { before.card(it).name })
+    }
+    app.tell(Note(text, Texts.undo(), telling = shown.isNotEmpty() && !app.covered) {
+        app.passedOn = null
+        app.game(before.id)?.let { app.save(asked.undone(it, before)) }
+    })
 }
 
 /** The cards of one kind, of which one is [chosen]. */

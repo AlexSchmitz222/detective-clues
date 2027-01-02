@@ -36,6 +36,7 @@ fun Node.settingsPage(app: App) = subPage(app, Texts.settings()) {
     section(Texts.introduction()) {
         button("pill", Texts.guide(), Icons.play) { app.open(Route.Guide) }
         button("pill", Texts.repeat_introduction(), Icons.refresh) { app.open(Route.Introduction) }
+        Install.way?.let { way -> button("pill", way.title(), Icons.plus_box_outline, key = "install") { app.install(way) } }
     }
     section(Texts.reset()) {
         button("pill", Texts.reset_settings(), Icons.cog_refresh_outline) {
@@ -64,8 +65,9 @@ fun Node.languageChoice(app: App) = choice(
 fun Node.atTheTablePage(app: App) = subPage(app, Texts.at_the_table()) {
     el("div", "scroll-list") {
         autoHideSwitches(app)
-        if (app.settings.autoHide) linkRow(Icons.angle_acute, Texts.hide_angle()) { app.open(Route.Angle) }
+        if (app.settings.autoHide && Motion.possible) linkRow(Icons.angle_acute, Texts.hide_angle()) { app.open(Route.Angle) }
         suspicionsSwitch(app)
+        questionsSwitch(app)
         linkRow(Icons.pencil_outline, Texts.own_marks()) { app.open(Route.Marks) }
         linkRow(Icons.cards_outline, Texts.editions()) { app.open(Route.Editions) }
     }
@@ -78,12 +80,16 @@ fun Node.usualHelpChoice(app: App) = helpChoice(app.usualHelp) { app.set { help 
 fun Node.suspicionsSwitch(app: App) =
     switch(Icons.plus, Texts.suspicions(), Texts.suspicions_hint(), app.settings.suspicions) { app.set { suspicions = it } }
 
+fun Node.questionsSwitch(app: App) =
+    switch(Icons.help, Texts.questions(), Texts.questions_hint(), app.settings.questions) { app.set { questions = it } }
+
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
 fun Node.autoHideSwitches(app: App) {
     val possible = Motion.possible
     val hides = possible && app.settings.autoHide
-    switch(Icons.eye_off_outline, Texts.auto_hide(), if (possible) Texts.auto_hide_hint() else Texts.auto_hide_impossible(), hides, possible, app::autoHide)
-    switch(Icons.eye_outline, Texts.auto_show(), Texts.auto_show_hint(), hides && app.settings.autoShow, hides) { app.set { autoShow = it } }
+    if (!possible) unavailable(Texts.auto_hide_impossible())
+    switch(Icons.eye_off_outline, Texts.auto_hide(), Texts.auto_hide_hint(), hides, possible, app::autoHide)
+    switch(Icons.eye_outline, Texts.auto_show(), if (possible && !hides) Texts.auto_show_needs() else Texts.auto_show_hint(), hides && app.settings.autoShow, hides) { app.set { autoShow = it } }
 }
 
 /** Chooses the angles at which the notes are covered and shown again, and shows how the phone is held right now. */
@@ -137,7 +143,8 @@ fun Node.effectsPage(app: App) = subPage(app, Texts.effects()) {
     val settings = app.settings
     val vibrates = Vibration.possible
     el("div", "scroll-list") {
-        switch(Icons.vibrate, Texts.haptics(), if (vibrates) Texts.haptics_hint() else Texts.web_haptics_impossible(), vibrates && settings.haptics, vibrates) { app.set { haptics = it } }
+        if (!vibrates) unavailable(Texts.web_haptics_impossible())
+        switch(Icons.vibrate, Texts.haptics(), Texts.haptics_hint(), vibrates && settings.haptics, vibrates) { app.set { haptics = it } }
         switch(Icons.party_popper, Texts.confetti(), Texts.confetti_hint(), settings.confetti) { app.set { confetti = it } }
         switch(Icons.music_note_outline, Texts.sound(), Texts.sound_hint(), settings.sound) { app.set { sound = it } }
     }

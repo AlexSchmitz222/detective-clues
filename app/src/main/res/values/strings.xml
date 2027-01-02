@@ -13,7 +13,7 @@
     <string name="undo">Undo</string>
     <string name="change">Change</string>
     <string name="save_failed">Not saved</string>
-    <string name="save_failed_text">The last change could not be written. Free some storage on the phone and make the change again, or it is lost when the app closes.</string>
+    <string name="save_failed_text">The last change could not be written. Free some storage on the device and make the change again, or it is lost when the app closes.</string>
     <string name="no_games">No games yet. Start one as soon as the cards are dealt.</string>
     <string name="new_game">New game</string>
     <string name="finished_on">%1$s, finished</string>
@@ -133,6 +133,8 @@
     <string name="one_of_text">Choose the three cards that were asked for.</string>
     <string name="one_of_yes">Has one of them</string>
     <string name="one_of_no">Has none of them</string>
+    <string name="none_noted">Entered: %1$s has none of them.</string>
+    <string name="none_shown">%1$s has already shown this: %2$s. The tick there stays.</string>
     <string name="field_among">%1$s, one of three according to entry %2$s</string>
     <string name="wins">List of wins</string>
     <string name="wins_empty">Nobody has won yet.</string>
@@ -160,7 +162,7 @@
     <string name="help_maybe">Question mark: maybe</string>
     <string name="help_maybe_text">Only a note for you. It does not count when clues are combined.</string>
     <string name="help_number">Small number: one of three</string>
-    <string name="help_number_text">According to the entry with this number in the history, the player has one of three cards. If only one field with the number is left without a cross, it is that card.</string>
+    <string name="help_number_text">According to the entry with this number in the history, the player has one of three cards. If only one field with the number is left without a cross, it is that card. If you have switched it on, a question mark stands there too.</string>
     <string name="help_seen">Eye: has seen your card</string>
     <string name="help_seen_text">Only next to your own cards, so that you know whom you have shown them to. In the column “Solution”: all have seen this card. Tap the cross to set it yourself.</string>
     <string name="help_derived">Circle: worked out</string>
@@ -176,8 +178,10 @@
     <string name="auto_hide">Hide when laid down</string>
     <string name="auto_hide_hint">Covers the notes of a running game already on the way down.</string>
     <string name="auto_show">Show when picked up</string>
-    <string name="auto_show_hint">Shows the notes if laying it down has covered them. Then whoever picks up the phone sees them.</string>
-    <string name="auto_hide_impossible">This device cannot tell that it is laid down.</string>
+    <string name="auto_show_hint">Shows the notes if laying it down has covered them. Then whoever picks up the device sees them.</string>
+    <string name="auto_show_needs">Goes only together with “Hide when laid down”.</string>
+    <string name="unavailable">Not available here</string>
+    <string name="auto_hide_impossible">This device has no motion sensor, so the app cannot tell that it is laid down. Tap the eye to cover the notes instead.</string>
     <string name="theme">Colours</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -197,6 +201,8 @@
     <string name="licence_libraries">AndroidX and Jetpack Compose by the Android Open Source Project, Kotlin and its coroutines by JetBrains, all Apache License 2.0.</string>
     <string name="suspicions">Enter suspicions</string>
     <string name="suspicions_hint">Switched off, the button for it is gone and you only mark the table. What was entered stays.</string>
+    <string name="questions">Set question marks</string>
+    <string name="questions_hint">If somebody has one of three cards, the empty fields get a question mark beside the small number. It goes once one of the cards has a tick.</string>
     <string name="own_marks">Own marks</string>
     <string name="own_mark">Own mark</string>
     <string name="own_marks_hint">Notes of your own for the table. Hold a field to choose one. They do not count when clues are combined.</string>
@@ -288,12 +294,11 @@
     <string name="intro_welcome_text">Your note sheet for Cluedo: note who has which card and who does not, and see at a glance what is left as the solution.</string>
     <string name="intro_privacy">Everything you enter stays on this device. What you choose on the next pages can be changed in the settings at any time.</string>
     <string name="intro_hide">Nobody looks at your notes</string>
-    <string name="intro_hide_text">The eye at the top covers everything. The app can also do that by itself while you lay the phone down. A finished game always stays open.</string>
-    <string name="intro_backup">Games from another phone</string>
+    <string name="intro_hide_text">The eye at the top covers everything. The app can also do that by itself while you lay the device down. A finished game always stays open.</string>
+    <string name="intro_backup">Games from another device</string>
     <string name="intro_backup_text">If you have a backup, you can bring your games and own editions along now. That also works later in the settings.</string>
     <string name="intro_tips">Good to know</string>
     <string name="tip_table">Tap a field to mark it yourself. Hold it to see all marks and the history of the field.</string>
-    <string name="tip_one_of">Somebody has one of three cards, or none of them? Tap the name above the table and note it.</string>
     <string name="tip_shortcut">Hold the icon of the app to continue the last game or to begin a new one.</string>
     <string name="tip_settings">There is more in the settings: own marks and editions, the angle for covering, sounds and effects.</string>
     <string name="tip_photo">When you set up a game, the app can also tell your edition from a photo of the note sheet.</string>
@@ -302,6 +307,8 @@
     <string name="tip_again">In the next round your players are already filled in. Drag them to their seats by the handle.</string>
     <string name="intro_play">Your way of playing</string>
     <string name="intro_play_text">How much should the app do by itself? You can change it in every game. The more you enter, such as who asks and who shows a card, the more it can fill in. Or you only mark the table.</string>
+    <string name="intro_one_of">One of three cards</string>
+    <string name="intro_one_of_text">Somebody has one of three cards, but you do not know which? Tap the name above the table and choose the three cards. Their fields then show the same small number.</string>
     <string name="intro_done">All set</string>
     <string name="intro_done_text">Tap “New game” as soon as the cards are dealt.</string>
     <string name="intro_summary">Your settings</string>
@@ -309,11 +316,13 @@
     <string name="sum_language_de">The app is in «German».</string>
     <string name="sum_language_en">The app is in «English».</string>
     <string name="sum_hide_self">You cover and show the notes «yourself» with the eye.</string>
-    <string name="sum_hide">The notes are covered «when you lay the phone down». The eye shows them again.</string>
-    <string name="sum_hide_show">The notes are covered «when you lay the phone down» and shown again «when you pick it up».</string>
+    <string name="sum_hide">The notes are covered «when you lay the device down». The eye shows them again.</string>
+    <string name="sum_hide_show">The notes are covered «when you lay the device down» and shown again «when you pick it up».</string>
     <string name="sum_help">Help in new games: «%1$s».</string>
     <string name="sum_suspicions_on">You can «enter suspicions» and mark the table.</string>
     <string name="sum_suspicions_off">You «only mark the table».</string>
+    <string name="sum_questions_on">If somebody has one of three cards, the app «sets question marks».</string>
+    <string name="sum_questions_off">If somebody has one of three cards, the app sets «only a small number».</string>
     <string name="sum_look_system">The look follows «your device».</string>
     <string name="sum_look_light">The app is «light».</string>
     <string name="sum_look_dark">The app is «dark».</string>
@@ -324,7 +333,7 @@
     <string name="wallpaper_colours_hint">Use the colours of your wallpaper</string>
     <string name="wallpaper_colours_impossible">Needs Android 12 or newer</string>
     <string name="haptics">Vibration feedback</string>
-    <string name="haptics_hint">A short vibration when the phone covers or shows the notes by itself.</string>
+    <string name="haptics_hint">A short vibration when the app covers or shows the notes by itself.</string>
     <string name="confetti">Confetti</string>
     <string name="confetti_hint">When you have won.</string>
     <string name="sound">Sound</string>
@@ -407,7 +416,7 @@
         <item quantity="other">%d games were here already.</item>
     </plurals>
     <string name="hide_angle">Angles for covering and showing</string>
-    <string name="hide_angle_hint">Hold the phone as you do to read at the table. If you hold it flatter than the angle below, the notes are covered.</string>
+    <string name="hide_angle_hint">Hold the device as you do to read at the table. If you hold it flatter than the angle below, the notes are covered.</string>
     <string name="angle_covered">Now %1$d°: notes covered</string>
     <string name="angle_between">Now %1$d°: notes stay as they are</string>
     <string name="angle_visible">Now %1$d°: notes visible</string>

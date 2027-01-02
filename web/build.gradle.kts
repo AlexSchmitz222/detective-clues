@@ -33,12 +33,13 @@ kotlin {
     }
 }
 
-/** The texts and symbols of the Android app as Kotlin, so that everything has the same name in both. Its own texts are in `texts`. */
+/** The texts and symbols of the Android app as Kotlin, so that everything has the same name in both. Its own are in `texts` and `icons`. */
 val generateSources by tasks.registering {
     val resources = rootProject.file("app/src/main/res")
     val own = file("texts")
+    val ownIcons = file("icons")
     val leptonica = rootProject.file("app/src/main/assets/licences/leptonica.txt")
-    inputs.files(fileTree(resources) { include("values*/strings.xml", "drawable/ic_*.xml") }, fileTree(own), leptonica)
+    inputs.files(fileTree(resources) { include("values*/strings.xml", "drawable/ic_*.xml") }, fileTree(own), fileTree(ownIcons), leptonica)
     inputs.property("version", appVersion)
     outputs.dir(generated)
     doLast {
@@ -67,7 +68,9 @@ val generateSources by tasks.registering {
         )
         generated.get().file("Icons.kt").asFile.writeText(
             head + "/** The outline of each symbol, in a square of 24. */\nobject Icons {\n" +
-                resources.resolve("drawable").listFiles { file -> file.name.startsWith("ic_") && !file.name.startsWith("ic_launcher") }!!.sorted().joinToString("") { file ->
+                listOf(resources.resolve("drawable"), ownIcons).flatMap { folder ->
+                    folder.listFiles { file -> file.name.startsWith("ic_") && !file.name.startsWith("ic_launcher") }!!.toList()
+                }.sortedBy { it.name }.joinToString("") { file ->
                     val path = root(file).elements("path").joinToString("") { it.getAttribute("android:pathData") }
                     "    val `${file.nameWithoutExtension.removePrefix("ic_")}` get() = ${quoted(path)}\n"
                 } + "}\n",

@@ -145,6 +145,15 @@ fun Node.switch(icon: String, title: String, hint: String, checked: Boolean, ena
     }
 }
 
+/** Stands above the switches that this device or browser cannot offer, and tells [why]. */
+fun Node.unavailable(why: String) = el("div", "unavailable", key = "unavailable") {
+    icon(Icons.information_outline)
+    el("p") {
+        el("strong", text = Texts.unavailable())
+        el("span", text = why)
+    }
+}
+
 /** A number out of [possible]. [says]: what it means, if the title does not tell. */
 fun Node.slider(title: String, says: String?, value: Int, possible: IntRange, onChange: (Int) -> Unit) = el("input", "slider") {
     this["type"] = "range"

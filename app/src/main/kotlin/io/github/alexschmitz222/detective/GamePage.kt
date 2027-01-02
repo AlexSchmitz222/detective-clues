@@ -21,6 +21,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import io.github.alexschmitz222.detective.core.Cell
@@ -46,9 +48,11 @@ import io.github.alexschmitz222.detective.core.OneOf
 import io.github.alexschmitz222.detective.core.OneOfDraft
 import io.github.alexschmitz222.detective.core.Origin
 import io.github.alexschmitz222.detective.core.SOLUTION
+import io.github.alexschmitz222.detective.core.card
 import io.github.alexschmitz222.detective.core.mark
 import io.github.alexschmitz222.detective.core.nextAsker
 import io.github.alexschmitz222.detective.core.nextEntryId
+import io.github.alexschmitz222.detective.core.player
 import io.github.alexschmitz222.detective.core.put
 import io.github.alexschmitz222.detective.core.restore
 import io.github.alexschmitz222.detective.core.toggleSeen
@@ -75,7 +79,7 @@ private val CellSaver = listSaver<Cell?, Any>(save = { cell -> if (cell == null)
  */
 @Composable
 fun GamePage(
-    game: Game, library: Library, hidden: Boolean, suspicions: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
+    game: Game, library: Library, hidden: Boolean, suspicions: Boolean, questions: Boolean, fresh: Boolean, onHide: (Boolean) -> Unit, onChange: (Game) -> Unit,
     onSetup: () -> Unit, onMarks: () -> Unit, onReplay: (Int?) -> Unit, onSettings: () -> Unit, onGuide: () -> Unit, onTick: () -> Unit,
     onFinish: (Int?) -> Unit, onBack: () -> Unit,
 ) {
@@ -101,7 +105,7 @@ fun GamePage(
     var told by rememberSaveable { mutableStateOf<String?>(null) }
     var finishing by rememberSaveable { mutableStateOf(false) }
     val deduction = deductionOf(game)
-    val sheet = remember(game, deduction) { NoteSheet(game, deduction?.cells.orEmpty()) }
+    val sheet = remember(game, deduction, questions) { NoteSheet(game, deduction?.cells.orEmpty(), questions) }
     val actions = TableActions(
         onName = { oneOf = (passedOn ?: OneOfDraft(it)).copy(player = it) }, onSeen = { onChange(game.toggleSeen(it)) }, onWhy = { asked = it },
         onHold = { marking = it }, onMark = { cell, mark -> onChange(game.mark(cell, mark)) },
@@ -141,8 +145,34 @@ fun GamePage(
         if (new) offerChange(entry.id)
     }
 
+    val undo = stringResource(R.string.undo)
+    val resources = LocalResources.current
+    /** The message on the screen names a card that only I have seen, so it goes when the notes are covered. */
+    var telling by remember { mutableStateOf(false) }
+    LaunchedEffect(hidden) { if (hidden && telling) snackbar.currentSnackbarData?.dismiss() }
+    /** "None" can replace marks and an entry, so it can be taken back. It is also told if the player has shown one of the cards already. */
+    fun offerUndo(asked: OneOfDraft, before: Game) {
+        val shown = asked.shown(before)
+        val name = before.player(asked.player).name
+        val text = when {
+            shown.isEmpty() -> resources.getString(R.string.none_noted, name)
+            // Which card was shown is one of the notes.
+            hidden -> resources.getString(R.string.hint_conflict)
+            else -> resources.getString(R.string.none_shown, name, shown.joinToString { before.card(it).name })
+        }
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            telling = shown.isNotEmpty() && !hidden
+            val result = snackbar.showSnackbar(text, undo, duration = SnackbarDuration.Long)
+            telling = false
+            if (result != SnackbarResult.ActionPerformed) return@launch
+            onChange(asked.undone(current, before))
+            passedOn = null
+        }
+    }
+
     fun answered(asked: OneOfDraft, has: Boolean) {
-        if (has && asked.id == null) offerChange(game.nextEntryId())
+        if (!has) offerUndo(asked, game) else if (asked.id == null) offerChange(game.nextEntryId())
         onChange(asked.noted(game, has))
         passedOn = asked.copy(id = null).takeIf { !has }
         oneOf = null
@@ -150,7 +180,6 @@ fun GamePage(
     }
 
     val undone = stringResource(R.string.entry_deleted)
-    val undo = stringResource(R.string.undo)
     fun delete(id: Int) {
         val index = game.entries.indexOfFirst { it.id == id }
         val entry = game.entries[index]
@@ -209,7 +238,7 @@ fun GamePage(
                 val note: (@Composable () -> Unit)? = when {
                     conflict != null -> { { ConflictNote(game, conflict, ::change.takeIf { !game.finished }) } }
                     game.finished -> null
-                    game.help == Help.HINTS -> { { HintNote(game, told, ::showHint, ::change) } }
+                    game.help == Help.HINTS -> { { HintNote(game, told, { told = null }, ::showHint, ::change) } }
                     game.help == Help.COMBINE -> sheet.solution?.let { cards -> { SolutionNote(cards.joinToString { it.name }) } }
                     else -> null
                 }
@@ -250,7 +279,7 @@ fun GamePage(
     }
     asked?.takeIf { !hidden }?.let { cell -> WhySheet(game, cell, { asked = null }, { it: Entry -> asked = null; change(it) }.takeIf { !game.finished }) }
     marking?.takeIf { !hidden }?.let { cell ->
-        val history = @Composable { FieldHistory(game, cell, library) { marking = null; onReplay(it) } }
+        val history = @Composable { FieldHistory(game, cell, library, questions) { marking = null; onReplay(it) } }
         // Beside a card of mine there is nothing to mark, only who saw it, and that takes a tap.
         if (game.finished || cell.card in game.myCards && cell.owner != game.me) AppSheet(fieldName(game, cell), { marking = null }) { history() }
         else MarkSheet(fieldName(game, cell), library, game.marks[cell], sheet[cell].origin != Origin.MINE, cell.owner == SOLUTION, { marking = null }, onMarks, {

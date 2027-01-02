@@ -40,22 +40,33 @@ object BrowserShelf : Shelf {
     }
 }
 
-/** The way onto the home screen. */
+/** Whether and how the app gets onto the home screen, see [InstallWay]. */
 object Install {
     /** Opened from the home screen already. */
-    val installed: Boolean get() = window.matchMedia("(display-mode: standalone)").matches || window.navigator.asDynamic().standalone == true
+    private val installed: Boolean get() = window.matchMedia("(display-mode: standalone)").matches || window.navigator.asDynamic().standalone == true
+    private val agent get() = window.navigator.userAgent
+    private val touch get() = window.navigator.maxTouchPoints > 1
+    val apple: Boolean get() = InstallWay.isApple(agent, touch)
 
-    /** Safari on an iPhone or iPad does it only by hand. An iPad calls itself a Mac, but has a touch screen. */
-    val apple: Boolean get() = window.navigator.userAgent.let { it.contains("iPhone") || it.contains("iPad") || it.contains("Macintosh") && window.navigator.maxTouchPoints > 1 }
+    /** What makes the browser ask the user, as long as it offers that. */
+    private var prompt: (() -> Unit)? = null
+    val way: InstallWay? get() = if (installed) null else InstallWay.of(agent, touch, prompt != null)
 
-    /** Asks the user, in browsers that can. */
-    var prompt: (() -> Unit)? = null
+    /** It can be asked only once; if the user has declined, the browser may offer it again. */
+    fun ask() {
+        prompt?.invoke()
+        prompt = null
+    }
 
-    fun watch(onChange: () -> Unit) = window.addEventListener("beforeinstallprompt", { event ->
-        event.preventDefault()
-        prompt = { event.asDynamic().prompt() }
-        onChange()
-    })
+    fun watch(onChange: () -> Unit) {
+        window.addEventListener("beforeinstallprompt", { event ->
+            event.preventDefault()
+            prompt = { event.asDynamic().prompt() }
+            onChange()
+        })
+        // Also from the menu of the browser.
+        window.addEventListener("appinstalled", { prompt = null; onChange() })
+    }
 }
 
 /** The phone lies on the table for an hour and is touched now and then; it should not have to be unlocked each time. */
@@ -81,10 +92,39 @@ object Screen {
 
 /** Tells how the phone is held. */
 object Motion {
+    /** A phone tells how it is held many times in this time. */
+    private const val SILENCE_MILLIS = 1500
     private val kind: dynamic get() = window.asDynamic().DeviceMotionEvent
 
     /** A computer knows the event too, but there it never comes. Browsers offer it only to pages that came over a safe connection. */
-    val possible: Boolean get() = kind != null && window.asDynamic().isSecureContext == true && window.navigator.maxTouchPoints > 0
+    private val offered: Boolean get() = kind != null && window.asDynamic().isSecureContext == true && window.navigator.maxTouchPoints > 0
+
+    /** An iPhone tells nothing before the user has allowed it. */
+    private val asks: Boolean get() = jsTypeOf(kind.requestPermission) == "function"
+
+    /** It is offered, but nothing comes: a computer with a touch screen, or a browser that blocks the sensors. */
+    private var silent = false
+    val possible: Boolean get() = offered && !silent
+
+    /** Finds out whether the sensors really tell something. [onChange]: [possible] is no longer what it was. */
+    fun check(onChange: () -> Unit) {
+        if (!offered || asks) return
+        var heard = false
+        var listener: ((Event) -> Unit)? = null
+        listener = { event ->
+            // Without a sensor some browsers send a single event with nothing in it.
+            if (hasGravity(event)) {
+                heard = true
+                window.removeEventListener("devicemotion", listener)
+                if (silent) { silent = false; onChange() }
+            }
+        }
+        window.addEventListener("devicemotion", listener)
+        // It goes on listening: a page that was opened in the background hears nothing until it is in sight.
+        window.setTimeout({ if (!heard) { silent = true; onChange() } }, SILENCE_MILLIS)
+    }
+
+    private fun hasGravity(event: Event): Boolean = event.asDynamic().accelerationIncludingGravity?.z != null
 
     var onMove: (LayDown.Move) -> Unit = {}
 
@@ -96,7 +136,7 @@ object Motion {
 
     /** An iPhone asks the user first, and only after a tap; other browsers just tell. */
     fun ask(onDenied: () -> Unit) {
-        if (allowed || !possible || jsTypeOf(kind.requestPermission) != "function") return
+        if (allowed || !offered || !asks) return
         kind.requestPermission().then({ answer -> if (answer == "granted") { allowed = true; listen() } else onDenied() }, { onDenied() })
     }
 
@@ -115,14 +155,27 @@ object Motion {
         // On an iPhone all directions are the other way round.
         val sign = if (Install.apple) -1 else 1
         listener = { event: Event ->
-            val force = event.asDynamic().accelerationIncludingGravity
-            if (force != null && force.z != null) {
+            if (hasGravity(event)) {
+                val force = event.asDynamic().accelerationIncludingGravity
                 val move = rule.sample(event.timeStamp.toDouble().toLong(), sign * force.x.unsafeCast<Double>(), sign * force.y.unsafeCast<Double>(), sign * force.z.unsafeCast<Double>())
                 rule.angle?.let(onAngle)
                 move?.let(onMove)
             }
         }.also { window.addEventListener("devicemotion", it) }
     }
+}
+
+/** Whether the user works with a mouse or with the fingers. */
+object Pointing {
+    private var last: String? = null
+
+    /**
+     * What was used last. The browser could be asked what the device has, but a phone with a pen then looks like a computer, and a
+     * computer with a touch screen can be used either way.
+     */
+    val withMouse: Boolean get() = last?.let { it == "mouse" } ?: (window.navigator.maxTouchPoints == 0)
+
+    fun watch() = window.addEventListener("pointerdown", { last = it.asDynamic().pointerType.unsafeCast<String>() }, true)
 }
 
 object Vibration {

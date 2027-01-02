@@ -7,6 +7,8 @@
   --error: #b3261e; --error-box: #f9dedc; --on-error-box: #410e0b;
   --page: #fef7ff; --text: #1d1b20; --quiet: #49454f; --line: #79747e; --faint-line: #cac4d0;
   --low: #f7f2fa; --box: #f3edf7; --high: #e6e0e9; --note: #322f35; --on-note: #f5eff7; --note-action: #d0bcff;
+  /* What cannot be used right now. Grey, yet still to be read. */
+  --grey: #6b6770;
   --small: 8px; --medium: 16px; --round: 16px; --touch: 48px;
 }
 @media (prefers-color-scheme: dark) {
@@ -16,7 +18,7 @@
     --second-box: #4a4458; --on-second-box: #e8def8; --third-box: #633b48; --on-third-box: #ffd8e4;
     --error: #f2b8b5; --error-box: #8c1d18; --on-error-box: #f9dedc;
     --page: #141218; --text: #e6e0e9; --quiet: #cac4d0; --line: #938f99; --faint-line: #49454f;
-    --low: #1d1b20; --box: #211f26; --high: #36343b; --note: #e6e0e9; --on-note: #322f35; --note-action: #6750a4;
+    --low: #1d1b20; --box: #211f26; --high: #36343b; --note: #e6e0e9; --on-note: #322f35; --note-action: #6750a4; --grey: #a8a3ae;
   }
 }
 :root[data-theme="dark"] {
@@ -25,7 +27,7 @@
   --second-box: #4a4458; --on-second-box: #e8def8; --third-box: #633b48; --on-third-box: #ffd8e4;
   --error: #f2b8b5; --error-box: #8c1d18; --on-error-box: #f9dedc;
   --page: #141218; --text: #e6e0e9; --quiet: #cac4d0; --line: #938f99; --faint-line: #49454f;
-  --low: #1d1b20; --box: #211f26; --high: #36343b; --note: #e6e0e9; --on-note: #322f35; --note-action: #6750a4;
+  --low: #1d1b20; --box: #211f26; --high: #36343b; --note: #e6e0e9; --on-note: #322f35; --note-action: #6750a4; --grey: #a8a3ae;
 }
 
 * { box-sizing: border-box; }
@@ -107,7 +109,10 @@ button { background: none; border: 0; padding: 0; text-align: inherit; cursor: p
 .switch input { width: 24px; height: 24px; accent-color: var(--primary); }
 .options { display: flex; flex-wrap: wrap; gap: 2px; }
 .option { flex: 1 1 auto; display: flex; align-items: center; gap: var(--small); min-height: var(--touch); padding: 0 var(--medium); background: var(--box); border-radius: 8px; cursor: pointer; }
-.switch:has(:disabled) { cursor: default; }
+.switch:has(:disabled) { cursor: default; color: var(--grey); }
+.switch:has(:disabled) .small { color: inherit; }
+.unavailable { display: flex; gap: var(--medium); padding: var(--medium); border-radius: var(--round); background: var(--second-box); color: var(--on-second-box); }
+.unavailable strong { display: block; font-weight: 500; }
 /* A row that is a button or link as a whole. */
 .row.row-main { flex: none; width: 100%; border-radius: var(--round); }
 a.row { color: inherit; text-decoration: none; }
@@ -142,6 +147,10 @@ progress { width: 100%; height: 8px; accent-color: var(--primary); }
 
 /* The level of help. Its explanation keeps its room, so that nothing below it jumps while the slider moves. */
 .help-choice { display: flex; flex-direction: column; }
+/* A small stroke under each stop. The handle is about 18 px wide in all browsers, and its middle is at the stop. */
+.stops { position: relative; }
+.marks { position: absolute; left: 8px; right: 8px; bottom: 4px; display: flex; justify-content: space-between; pointer-events: none; }
+.marks > span { width: 2px; height: 8px; background: var(--line); }
 .help-choice .small { min-height: calc(3 * 1.4em); }
 .place { font-size: 1.375rem; min-width: 1.5em; }
 .winner { color: var(--primary); }
@@ -162,6 +171,12 @@ progress { width: 100%; height: 8px; accent-color: var(--primary); }
 .plain { color: var(--primary); }
 .tip { display: flex; gap: var(--medium); }
 .tip .icon { color: var(--primary); }
+.handgrips { display: flex; flex-direction: column; gap: var(--medium); margin: 0; padding-left: 1.6em; }
+.handgrips li { padding-left: var(--small); }
+.handgrips li::marker { color: var(--primary); font-weight: 500; }
+.handgrips div { display: flex; gap: var(--medium); }
+.handgrips span { flex: 1; min-width: 0; }
+.handgrips .icon { color: var(--primary); }
 .chosen > .icon:first-child, .chosen strong { color: var(--primary); }
 .tour-foot { display: flex; flex-direction: column; gap: var(--medium); }
 .dots { display: flex; justify-content: center; gap: var(--small); }
@@ -255,6 +270,8 @@ td { padding: 0; height: var(--touch); }
 .finger { position: absolute; left: 80%; top: 70%; width: 0; height: 0; }
 .finger .icon { position: absolute; left: -22px; top: -6px; width: 48px; height: 48px; color: var(--text); stroke: var(--page); stroke-width: 1.5px; paint-order: stroke; transform-origin: 22px 6px; }
 .ring { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border: 3px solid var(--primary); border-radius: 50%; box-shadow: 0 0 0 2px var(--page); opacity: 0; }
+/* The tip of the pointer of a mouse is at its corner. */
+.mouse .icon { left: -13px; top: -5px; transform-origin: 13px 5px; }
 .pressed .icon { transform: scale(0.85); }
 .pressed .ring { opacity: 1; }
 .guide-again { position: absolute; left: 50%; bottom: var(--medium); transform: translateX(-50%); width: max-content; max-width: 90%; }

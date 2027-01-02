@@ -73,8 +73,9 @@ fun AtTheTablePage(settings: AppSettings, usual: Help, onBack: () -> Unit, onOpe
     SubPage(stringResource(R.string.at_the_table), onBack, Modifier.pageWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             AutoHideToggles(settings)
-            if (settings.autoHide) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
+            if (settings.autoHide && LocalContext.current.noticesLayingDown()) LinkRow(R.drawable.ic_angle_acute, R.string.hide_angle) { onOpen(Page.ANGLE) }
             SuspicionsToggle(settings)
+            QuestionsToggle(settings)
             LinkRow(R.drawable.ic_pencil_outline, R.string.own_marks) { onOpen(Page.MARKS) }
             LinkRow(R.drawable.ic_cards_outline, R.string.editions) { onOpen(Page.EDITIONS) }
         }
@@ -140,17 +141,22 @@ private fun AppVersion(onSecret: () -> Unit) = ListItem(
 fun SuspicionsToggle(settings: AppSettings) =
     SettingToggle(R.drawable.ic_plus, R.string.suspicions, settings.suspicions, { settings.suspicions = it }, R.string.suspicions_hint)
 
+@Composable
+fun QuestionsToggle(settings: AppSettings) =
+    SettingToggle(R.drawable.ic_help, R.string.questions, settings.questions, { settings.questions = it }, R.string.questions_hint)
+
 /** Covering when the phone is laid down, and showing when it is picked up, which goes only with the first. */
 @Composable
 fun AutoHideToggles(settings: AppSettings) {
     val context = LocalContext.current
     val possible = remember { context.noticesLayingDown() }
-    SettingToggle(
-        R.drawable.ic_eye_off_outline, R.string.auto_hide, settings.autoHide && possible, { settings.autoHide = it },
-        if (possible) R.string.auto_hide_hint else R.string.auto_hide_impossible, possible,
-    )
+    if (!possible) UnavailableNote(R.string.auto_hide_impossible)
+    SettingToggle(R.drawable.ic_eye_off_outline, R.string.auto_hide, settings.autoHide && possible, { settings.autoHide = it }, R.string.auto_hide_hint, possible)
     val sensible = possible && settings.autoHide
-    SettingToggle(R.drawable.ic_eye_outline, R.string.auto_show, settings.autoShow && sensible, { settings.autoShow = it }, R.string.auto_show_hint, sensible)
+    SettingToggle(
+        R.drawable.ic_eye_outline, R.string.auto_show, settings.autoShow && sensible, { settings.autoShow = it },
+        if (possible && !sensible) R.string.auto_show_needs else R.string.auto_show_hint, sensible,
+    )
 }
 
 @Composable

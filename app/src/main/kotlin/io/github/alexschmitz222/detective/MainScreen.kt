@@ -110,7 +110,8 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
     val tick = rememberTick(model.settings)
     val hidden = game?.covered(model.settings.hidden) == true
     if (page in GamePages && game?.finished == false) AutoHide(model.settings, tick)
-    KeepOutOfRecents(page in GamePages && game?.finished == false)
+    // My cards are chosen on the page for a new game.
+    KeepOutOfRecents(page == Page.NEW || page in GamePages && game?.finished == false)
     val standings = remember(games) { Standings.of(games.mapNotNull { (it as? Readable)?.game }) }
     fun finish(ended: Game, winner: Int?) {
         model.save(ended.copy(finished = true, winner = winner))
@@ -149,7 +150,7 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                 back()
             }
             Page.GAME -> if (game != null) GamePage(
-                game, model.library, hidden, model.settings.suspicions, fresh, { model.settings.hide(it) }, {
+                game, model.library, hidden, model.settings.suspicions, model.settings.questions, fresh, { model.settings.hide(it) }, {
                     // The next game begins as this one is played. After it, the level is only for looking at it once more.
                     if (it.help != game.help && !it.finished) model.settings.help = it.help
                     model.save(it)
@@ -160,7 +161,7 @@ private fun Pages(model: GamesModel, games: List<Stored>, wanted: Shortcut?, onD
                     back()
                 }, back,
             )
-            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, hidden, step, { model.settings.hide(it) }, { finish(game, it) }, back)
+            Page.REPLAY -> if (game != null) ReplayPage(game, model.library, hidden, model.settings.questions, step, { model.settings.hide(it) }, { finish(game, it) }, back)
             Page.SETTINGS -> SettingsPage(model.settings, back, ::open)
             Page.AT_THE_TABLE -> AtTheTablePage(model.settings, model.usualHelp, back, ::open)
             Page.ABOUT -> AboutPage(back, ::open) { model.celebrating = true }

@@ -176,9 +176,15 @@ fun Game.restore(entry: Entry, index: Int): Game {
     return copy(entries = entries.toMutableList().apply { add(index.coerceIn(0, size), back) })
 }
 
-/** Crosses these [cards] out for a [player] who has none of them. */
-fun Game.without(player: Int, cards: List<String>): Game =
-    fixed().let { known -> copy(marks = marks + cards.map { Cell(it, player) }.filter { it !in known }.associateWith { Marks.NO }) }
+/**
+ * Crosses these [cards] out for a [player] who has none of them. One that the player has shown keeps its tick, see [OneOfDraft.shown]: a cross
+ * under it would not be on the screen.
+ */
+fun Game.without(player: Int, cards: List<String>): Game {
+    val fixed = fixed()
+    val certain = certain()
+    return copy(marks = marks + cards.map { Cell(it, player) }.filter { it !in fixed && certain[it] != Marks.YES }.associateWith { Marks.NO })
+}
 
 fun Game.mark(cell: Cell, mark: String?): Game = copy(marks = if (mark == null) marks - cell else marks + (cell to mark))
 

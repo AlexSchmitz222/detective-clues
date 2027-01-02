@@ -136,6 +136,20 @@ object Night {
     val swipe = 80.dp
 }
 
+/** How strong the text of a row is that cannot be used right now. Less would not have the contrast of 4.5 : 1. */
+const val GREY = 0.8f
+
+/** The strokes that mark the stops of a slider: their size, and how far they are from the middle of it. */
+object SliderMarks {
+    val width = 2.dp
+    val height = 10.dp
+    val away = 12.dp
+    /** The handle of a Material slider. Its middle is at the stop, so the first one is half of it away from the edge. */
+    val handle = 4.dp
+    /** The round end of its track: the stops between the first and the last share only what lies between both ends. */
+    val end = 8.dp
+}
+
 /** The least height of what can be tapped. */
 val TouchTarget = 48.dp
 

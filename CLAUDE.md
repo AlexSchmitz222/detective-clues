@@ -18,7 +18,7 @@ other emulators or phones.
 - `core/` holds every rule, with tests, and is used by both apps: `commonMain` calls nothing from `java.*` or Android, and its tests
   run on the JVM and as JavaScript. What only Android needs is in `jvmMain`. `app/` and `web/` only show.
 - `web/` has no framework and, apart from `tesseract.js`, no dependency. Its texts and icons are generated from the resources of
-  `app/` (`web/build.gradle.kts`); the few of its own are in `web/texts/`. Its names in the browser's storage
+  `app/` (`web/build.gradle.kts`); the few of its own are in `web/texts/` and `web/icons/`. Its names in the browser's storage
   (`Store.kt`, `App.kt`) never change. It loads nothing from elsewhere. A page is written anew with every change, `Dom.kt` changes
   only what differs; colours and sizes are in `style.css`.
   The files of the recognition (`site/ocr`) are loaded with the first photo and have a cache of their own in `sw.js`.
@@ -39,6 +39,8 @@ other emulators or phones.
 - `Game.help` is the only switch for what the app does by itself (`Help`). With `HINTS` it may say that something follows, never where
   before the user asks: no worked out field in the table, and the counts beside the headings come from the user's own notes (`Hints`).
   A new feature that helps must say from which level on it is there. Files keep `combine` beside `help`, for older versions.
+- The question marks beside the small numbers (`NoteSheet`, `questions`) repeat what was entered, so they are there on every level of help, but
+  only if the user has switched them on. They are never stored; `NoteSheet.next` skips one's own, or a tap would change nothing.
 - `GameJson` writes version 2 only for a game with a `OneOf`, so that older versions can read all others.
 - `Deduction` never guesses: a field that cannot be decided within the steps stays open. `:core:deductionReport` shows the time.
 - The photo: `Scan` (the picture), `SheetReader` and `PhotoReading` (the lines) and `EditionMatcher` (the edition) are in `core/`; the
@@ -54,7 +56,14 @@ other emulators or phones.
 - "How to use the app" (`Guide` in `core/`, `GuidePage.kt`, web: `Guide.kt`): the script is a small game played by the real rules, and the picture is
   built from the pieces of the app. Whoever changes a handgrip that it shows changes the guide too. One handgrip per page, simple words, no
   technical terms; the words alone must be enough, the picture is silent for TalkBack. It comes once after the introduction (`guideDue`).
+  With large letters the picture is below the words: it must not begin, and nothing may scroll, before the user has scrolled down to it.
+- A switch that cannot be used is grey as a whole and the user is told why: in its own line if it depends on another switch, in a note above
+  (`UnavailableNote`, web: `unavailable`) if the device cannot do it. In the web app only an event of the sensors proves that there are any
+  (`Motion.check`), and only the last click or touch tells whether the guide shows a mouse or a finger (`Pointing`).
+- `InstallWay` (web) alone decides which words lead to the home screen. Its steps quote the menus of the browsers: check them on the pages of Apple,
+  Google and Mozilla before changing them. A browser that could ask by itself and does not gets no hint: there the app is installed already.
 - Two angles, one to cover and one to show; `LayDown` keeps them apart. A new game is never covered.
+- A message that names what only I know goes when the notes are covered (`telling`).
 - Hidden mode leaves the page empty, also for TalkBack: not even how far it was scrolled may show. Check it for every new view.
   The sheet of an entry may stay open, but tells nothing that only I know.
 - The settings keep the order of the sibling apps (`SettingsPage.kt`, `SettingsPages.kt`).
@@ -69,7 +78,7 @@ other emulators or phones.
   the caches of the service worker, the key file.
 - The signing key is `~/.android/cluedetective-release.jks`; with another key an update would delete the games.
 
-Terms: Anleitung „So benutzt du die App“/guide, Einführung/introduction, Spiel/game, Spiel abschließen/finish game, Mitspieler/player, Verdacht (plural Verdachte)/suspicion, falsche Anklage/wrong accusation, Lösung/solution,
+Terms: Gerät/device (not Handy/phone: the web app runs on tablets and computers too), Anleitung „So benutzt du die App“/guide, Einführung/introduction, Spiel/game, Spiel abschließen/finish game, Mitspieler/player, Verdacht (plural Verdachte)/suspicion, falsche Anklage/wrong accusation, Lösung/solution,
 Hilfestufe/level of help (Papier/paper, Ausfüllen/fill in, Hinweise/hints, Mitkombinieren/combine clues), Siegesliste/list of wins, Tabelle/table, Verlauf/history, Notizen/notes, verdeckt/hidden, Mitkombinieren/combining, erschlossen/worked out,
 Tatwerkzeug/weapon, offene Karten/cards on the table, Ausgabe/edition, eigene Markierung/own mark, Runde/round, Symbol/symbol,
 Update/update, Texterkennung/text recognition, Verlauf dieses Felds/history of this field, Spiel abspielen/play back the game, Schritt/step, Backup/backup.

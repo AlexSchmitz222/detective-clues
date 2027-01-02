@@ -87,14 +87,14 @@ class Replay(val moments: List<Moment>) {
         .filter { (step, moment) -> step == 0 || cell in moment.changed }.map { (step, moment) -> FieldMoment(step, moment, moment.sheet[cell]) }
 
     companion object {
-        /** Works out the table for every step: not for the main thread. */
-        fun of(game: Game): Replay = Replay(moments(game).toList())
+        /** Works out the table for every step: not for the main thread. [questions]: see [NoteSheet]. */
+        fun of(game: Game, questions: Boolean = false): Replay = Replay(moments(game, questions).toList())
 
         /** The same one by one, for those who have only one thread. */
-        fun moments(game: Game): Sequence<Moment> = sequence {
+        fun moments(game: Game, questions: Boolean = false): Sequence<Moment> = sequence {
             var last: NoteSheet? = null
             for (state in states(game)) {
-                val sheet = NoteSheet(state.game, if (state.game.help == Help.COMBINE) Deduction.solve(state.game).cells else emptyMap())
+                val sheet = NoteSheet(state.game, if (state.game.help == Help.COMBINE) Deduction.solve(state.game).cells else emptyMap(), questions)
                 yield(Moment(state.at, state.done, sheet, last?.let { before -> sheet.cells.filter { sheet[it] != before[it] }.toSet() }.orEmpty()))
                 last = sheet
             }

@@ -4,6 +4,7 @@ package io.github.alexschmitz222.detective
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,7 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -162,8 +164,24 @@ fun SettingToggle(
     val large = LocalDensity.current.fontScale > LARGE_FONT
     ListItem(
         headlineContent = { Text(stringResource(title)) }, modifier = it, supportingContent = { Text(stringResource(hint)) },
-        leadingContent = if (large) null else { { SymbolIcon(icon, null) } }, trailingContent = { Switch(checked, null, enabled = enabled) }, colors = rowColors(),
+        leadingContent = if (large) null else { { SymbolIcon(icon, null) } }, trailingContent = { Switch(checked, null, enabled = enabled) },
+        colors = if (enabled) rowColors() else greyRowColors(),
     )
+}
+
+/** Stands above the switches that this device cannot offer, and tells [why]. */
+@Composable
+fun UnavailableNote(@StringRes why: Int) = Row(
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.secondaryContainer).padding(Spacing.medium)
+        .semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+) {
+    val color = MaterialTheme.colorScheme.onSecondaryContainer
+    SymbolIcon(R.drawable.ic_information_outline, null, tint = color)
+    Column {
+        Text(stringResource(R.string.unavailable), color = color, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(why), color = color, style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 /** Asks before something is gone for good. */

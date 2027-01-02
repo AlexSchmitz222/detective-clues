@@ -45,6 +45,74 @@ class HelpTest {
         assertEquals(emptyList(), sheet(sample().put(Suspicion(1, 2, THREE, 1, null)))[Cell("weapon.rope", 1)].among)
     }
 
+    @Test fun `an empty field that can be the one of three gets a question mark, if the user wants that`() {
+        val cards = listOf("person.gatow", "weapon.pipe", "room.study")
+        val fields = cards.map { Cell(it, 3) }
+        val game = sample().put(OneOf(1, 3, cards))
+        fun marks(game: Game, questions: Boolean = true) = fields.map { NoteSheet(game, emptyMap(), questions)[it].mark }
+        for (help in Help.entries) {
+            assertEquals(listOf<String?>(null, null, null), marks(game.with(help), questions = false), "$help")
+            assertEquals(List<String?>(3) { Marks.MAYBE }, marks(game.with(help)), "$help")
+        }
+        // It gives way by itself, and is not in the file.
+        assertEquals(listOf(Marks.NO, Marks.MAYBE, Marks.MAYBE), marks(game.mark(fields[0], Marks.NO)))
+        assertEquals(listOf(null, Marks.YES, null), marks(game.mark(fields[1], Marks.YES)))
+        assertEquals(emptyMap(), game.marks)
+        // What the user put there stays.
+        val own = NoteSheet(game.mark(fields[0], "own.1"), emptyMap(), true)[fields[0]]
+        assertEquals(listOf<Any?>(null, "own.1", listOf(1)), listOf(own.mark, own.note, own.among))
+        // When the game is played back it stands there too.
+        val played = Replay.of(sample().record(game, 1), questions = true).moments.last()
+        assertEquals(fields.toSet(), played.changed)
+        assertEquals(Marks.MAYBE, played.sheet[fields[0]].mark)
+    }
+
+    /** Else there would be a tap after which the field looks as before. */
+    @Test fun `every tap on such a field changes what stands there`() {
+        val cell = Cell("weapon.pipe", 3)
+        val game = sample().put(OneOf(1, 3, listOf("person.gatow", "weapon.pipe", "room.study")))
+        fun taps(start: Game, questions: Boolean) = generateSequence(start) { it.mark(cell, NoteSheet(it, emptyMap(), questions).next(cell)) }.take(5)
+            .map { NoteSheet(it, emptyMap(), questions)[cell].mark }.toList()
+        assertEquals(listOf(Marks.MAYBE, Marks.NO, Marks.YES, Marks.MAYBE, Marks.NO), taps(game, true))
+        assertEquals(listOf(Marks.MAYBE, Marks.NO, Marks.YES, Marks.MAYBE, Marks.NO), taps(game.mark(cell, Marks.MAYBE), true))
+        assertEquals(listOf(null, Marks.NO, Marks.YES, Marks.MAYBE, null), taps(game, false))
+        assertEquals(listOf(null, Marks.NO, Marks.YES, Marks.MAYBE, null), taps(sample(), true))
+    }
+
+    /** A number that is cut off would be the one of another entry. */
+    @Test fun `where there is little room fewer numbers are shown`() {
+        fun numbers(vararg among: Int) = Field(null, Origin.MINE, among = among.toList()).numbers
+        assertEquals(emptyList(), numbers())
+        assertEquals(listOf("7", "…"), numbers(7))
+        assertEquals(listOf("10 11", "… 11", "…"), numbers(10, 11))
+        assertEquals(listOf("10 11 12", "… 11 12", "… 12", "…"), numbers(10, 11, 12))
+        assertEquals(listOf("… 12 13", "… 13", "…"), numbers(10, 11, 12, 13))
+    }
+
+    @Test fun `none of three can be taken back, with the marks and the entry that were there`() {
+        val cards = listOf("person.bloom", "weapon.pipe", "room.study")
+        val before = sample().put(OneOf(1, 2, cards)).put(Accusation(2, 3, THREE)).mark(Cell("person.bloom", 2), Marks.YES).mark(Cell("weapon.pipe", 2), "own.1")
+        val draft = OneOfDraft(2, cards, 1)
+        val none = draft.noted(before, false)
+        assertEquals(cards.associate { Cell(it, 2) to Marks.NO }, none.marks)
+        assertEquals(before, draft.undone(none, before))
+        // What was done meanwhile stays.
+        val later = none.mark(Cell("room.hall", 3), Marks.NO)
+        assertEquals(before.marks + (Cell("room.hall", 3) to Marks.NO), draft.undone(later, before).marks)
+        assertEquals(before.copy(entries = before.entries.drop(1)), draft.copy(id = null).let { it.undone(it.noted(before.copy(entries = before.entries.drop(1)), false), before) })
+    }
+
+    @Test fun `a card that was shown cannot be one of none, and no cross is hidden under its tick`() {
+        val game = sample().put(asked)
+        val draft = OneOfDraft(3, listOf("person.bloom", "weapon.pipe", "room.study"))
+        assertEquals(listOf("room.study"), draft.shown(game))
+        assertEquals(setOf(Cell("person.bloom", 3), Cell("weapon.pipe", 3)), draft.noted(game, false).marks.keys)
+        assertEquals(emptyList(), draft.copy(player = 2).shown(game))
+        // On paper the app does not know it, so the cross is in sight.
+        assertEquals(emptyList(), draft.shown(game.with(Help.PAPER)))
+        assertEquals(3, draft.noted(game.with(Help.PAPER), false).marks.size)
+    }
+
     @Test fun `none of three is three crosses`() {
         val game = sample().mark(Cell("person.bloom", 2), Marks.MAYBE).without(2, listOf("person.bloom", "weapon.rope", "room.study"))
         assertEquals(mapOf(Cell("person.bloom", 2) to Marks.NO, Cell("room.study", 2) to Marks.NO), game.marks)

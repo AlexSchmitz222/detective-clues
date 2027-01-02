@@ -128,6 +128,12 @@ fun EmptyState(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifi
 @Composable
 fun rowColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
 
+/** A row that cannot be used right now: grey, yet still to be read, since it tells why. */
+@Composable
+fun greyRowColors() = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = GREY).let {
+    ListItemDefaults.colors(containerColor = Color.Transparent, headlineColor = it, supportingColor = it, leadingIconColor = it)
+}
+
 /**
  * The one look of a tappable list row (settings, links, switches): a filled, rounded surface, so that a row is recognised as
  * a button. [action] is the clickable or toggleable of the row; [content] has to put it on its outermost element. Around a

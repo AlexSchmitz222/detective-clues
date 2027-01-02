@@ -73,4 +73,15 @@ data class OneOfDraft(val player: Int, val cards: List<String?> = listOf(null, n
         val named = cards.filterNotNull()
         return if (has) game.put(OneOf(id ?: game.nextEntryId(), player, named)) else game.copy(entries = game.entries.filter { it.id != id }).without(player, named)
     }
+
+    /** The cards that the player has shown already, so that "none of them" cannot be right. */
+    fun shown(game: Game): List<String> = game.certain().let { certain -> cards.filterNotNull().filter { certain[Cell(it, player)] == Marks.YES } }
+
+    /** The [game] without the answer "none" that was given in the game [before]: the marks in the three fields and the entry are back. */
+    fun undone(game: Game, before: Game): Game {
+        val cells = cards.filterNotNull().map { Cell(it, player) }.toSet()
+        val marks = game.copy(marks = game.marks - cells + before.marks.filterKeys { it in cells })
+        val index = before.entries.indexOfFirst { it.id == id }
+        return if (index < 0) marks else marks.restore(before.entries[index], index)
+    }
 }

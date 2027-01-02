@@ -90,7 +90,8 @@ private fun update(element: Element, node: Node) {
         listening.actions[event] = action
     }
     val text = node.text
-    if (node.children.isEmpty()) { if (element.textContent != text.orEmpty()) element.textContent = text.orEmpty() }
+    // A symbol that is no longer there has no text that would tell.
+    if (node.children.isEmpty()) { if (element.childElementCount > 0 || element.textContent != text.orEmpty()) element.textContent = text.orEmpty() }
     else {
         check(text == null) { "${node.tag} has a text and elements" }
         // It was one with a text before.

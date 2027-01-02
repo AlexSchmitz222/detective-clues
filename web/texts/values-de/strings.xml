@@ -3,14 +3,29 @@
 <!-- What only the web app says. Everything else comes from the Android app; a name from there replaces its text. -->
 <resources>
     <string name="web_install">Als App installieren</string>
-    <string name="web_install_text">Dann öffnet sie sich vom Startbildschirm aus, über den ganzen Bildschirm und auch ohne Verbindung.</string>
-    <string name="web_install_ios">Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“, am besten vor dem ersten Spiel: Die installierte App hat ihre eigenen Spiele. Die Spiele einer Webseite, die du länger nicht geöffnet hast, darf Safari löschen.</string>
+    <string name="web_install_home">App auf den Startbildschirm legen</string>
+    <string name="web_install_ios">App auf den Home-Bildschirm legen</string>
+    <string name="web_install_dock">App ins Dock legen</string>
+    <string name="web_install_text">Dann öffnest du sie wie jede andere App, ohne die Leisten des Browsers und auch ohne Verbindung.</string>
+    <string name="web_install_apart">Mach das am besten vor dem ersten Spiel und geh dann in der installierten App weiter: Sie beginnt leer und hat ihre eigenen Spiele. Die Spiele einer Webseite, die du länger nicht geöffnet hast, darf der Browser löschen.</string>
+    <string name="web_install_bring">Deine Spiele kannst du mitnehmen: Exportiere hier ein Backup und importiere es dort. Beides steht in den Einstellungen unter „Daten und Info“, „Import &amp; Export“.</string>
+    <string name="web_add">Tippe auf „Hinzufügen“.</string>
+    <string name="web_safari_share">Tippe auf „Teilen“. Siehst du dieses Zeichen nicht, tippe zuerst auf „…“.</string>
+    <string name="web_safari_add">Blättere in der Liste nach unten und tippe auf „Zu Home-Bildschirm hinzufügen“ oder „Zum Home-Bildschirm“.</string>
+    <string name="web_ios_share">Tippe auf „Teilen“. Das Zeichen steht neben der Adresse oder im Menü des Browsers.</string>
+    <string name="web_ios_add">Blättere in der Liste nach unten und tippe auf „Zum Startbildschirm hinzufügen“ oder „Zum Home-Bildschirm“.</string>
+    <string name="web_firefox_menu">Tippe neben der Adresse auf die drei Punkte.</string>
+    <string name="web_firefox_add">Tippe auf „App zum Startbildschirm hinzufügen“. Siehst du das nicht, tippe zuerst auf „Mehr“.</string>
+    <string name="web_mac_file">Klicke ganz oben auf dem Bildschirm auf „Ablage“.</string>
+    <string name="web_mac_add">Klicke auf „Zum Dock hinzufügen“.</string>
+    <string name="web_mac_done">Klicke auf „Hinzufügen“.</string>
     <string name="web_dismiss">Ausblenden</string>
     <string name="web_storage">Deine Spiele liegen nur in diesem Browser. Löschst du seine Websitedaten, sind auch sie weg. Exportiere deshalb ab und zu ein Backup. Du kannst es auch in der Android-App importieren und umgekehrt.</string>
     <string name="web_licence_libraries">Kotlin von JetBrains, Apache License 2.0.</string>
     <string name="web_error">Etwas ist schiefgegangen. Was du eingetragen hast, ist gespeichert.</string>
     <string name="web_reload">Neu laden</string>
-    <string name="web_motion_denied">Ohne Zugriff auf die Bewegungssensoren erkennt die App nicht, dass das Handy hingelegt wird.</string>
+    <string name="web_motion_denied">Ohne Zugriff auf die Bewegungssensoren erkennt die App nicht, dass das Gerät hingelegt wird.</string>
+    <string name="auto_hide_impossible">In diesem Browser oder auf diesem Gerät merkt die App nicht, wenn es hingelegt wird. Tippe stattdessen auf das Auge, um die Notizen zu verdecken.</string>
     <string name="web_haptics_impossible">Dieser Browser kann nicht vibrieren.</string>
     <string name="web_tip_reopen">Wieder geöffnet, macht die App beim letzten Spiel weiter, auch ohne Verbindung.</string>
     <string name="reset_app_text">Das löscht alle Spiele, eigenen Markierungen, Symbole, Ausgaben und Einstellungen der App in diesem Browser, und sie beginnt von vorn. Das lässt sich nicht rückgängig machen. Wenn du deine Spiele behalten willst, exportiere vorher ein Backup.</string>

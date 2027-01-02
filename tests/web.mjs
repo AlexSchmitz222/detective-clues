@@ -111,6 +111,7 @@ const LAYOUT = `const wrong = new Set();
     if (about.width < 47.5 || about.height < 47.5) wrong.add(label(e) + ' is only ' + Math.round(box.width) + ' x ' + Math.round(box.height));
     if (!table?.contains(e) && (box.left < -0.5 || box.right > innerWidth + 0.5)) wrong.add(label(e) + ' sticks out');
   }
+  for (const e of front.querySelectorAll('.field:has(svg)')) if (/: (noch offen|open)/.test(e.getAttribute('aria-label'))) wrong.add(label(e) + ' shows a sign');
   const aimed = front.querySelector('[data-aim]')?.getBoundingClientRect();
   if (aimed) {
     const finger = front.querySelector('.finger').getBoundingClientRect();
@@ -205,18 +206,18 @@ const steps = {
     await driver('POST', '/url', { url: HOME });
     await says('Willkommen bei Detective Clues');
     assert.equal(await run('return document.documentElement.lang'), 'de');
-    for (const title of ['Niemand schaut in deine Notizen', 'Dein Spielstil', 'Aussehen', 'Spiele von einem anderen Handy', 'Gut zu wissen', 'Alles bereit']) {
+    for (const title of ['Niemand schaut in deine Notizen', 'Dein Spielstil', 'Eine von drei Karten', 'Aussehen', 'Spiele von einem anderen Gerät', 'Gut zu wissen', 'Alles bereit']) {
       await look(`tour-${title.split(' ')[0]}`);
       await tap('Weiter');
       await says(title);
     }
     await look('tour-done');
     // At the end stands what was chosen, and each line leads back to its page.
-    for (const chosen of ['die Sprache deines Geräts', 'selbst mit dem Auge', 'Verdachte eintragen und', 'Hilfe in neuen Spielen: Ausfüllen', 'Das Aussehen folgt deinem Gerät']) await says(chosen);
+    for (const chosen of ['die Sprache deines Geräts', 'selbst mit dem Auge', 'Verdachte eintragen und', 'setzt die App nur eine kleine Zahl', 'Hilfe in neuen Spielen: Ausfüllen', 'Das Aussehen folgt deinem Gerät']) await says(chosen);
     await tap('Du kannst Verdachte eintragen und in der Tabelle markieren.');
     await says('Dein Spielstil');
     await tap('Verdachte eintragen');
-    for (const title of ['Aussehen', 'Spiele von einem anderen Handy', 'Gut zu wissen', 'Alles bereit']) { await tap('Weiter'); await says(title); }
+    for (const title of ['Eine von drei Karten', 'Aussehen', 'Spiele von einem anderen Gerät', 'Gut zu wissen', 'Alles bereit']) { await tap('Weiter'); await says(title); }
     await says('Du markierst nur in der Tabelle.');
     await run("document.documentElement.style.fontSize = '200%'");
     await look('tour-done-large');
@@ -224,7 +225,7 @@ const steps = {
     await says('Gut zu wissen');
     await look('tour-tips-large');
     await run("document.documentElement.removeAttribute('style')");
-    await tap('Weiter', 'Du markierst nur in der Tabelle.', 'Verdachte eintragen', 'Weiter', 'Weiter', 'Weiter', 'Weiter', 'Los geht’s');
+    await tap('Weiter', 'Du markierst nur in der Tabelle.', 'Verdachte eintragen', 'Weiter', 'Weiter', 'Weiter', 'Weiter', 'Weiter', 'Los geht’s');
     await says('Ein Spiel beginnen');
   },
   async 'then shows new users how to use the app, until they have seen it or skip it'() {
@@ -268,13 +269,96 @@ const steps = {
     await tap('Überspringen');
     await says('Noch keine Spiele');
     await run("const ask = window.matchMedia.bind(window); window.matchMedia = (what) => what.includes('reduced-motion') ? { matches: false } : ask(what)");
+    // The clicks of this test are those of a mouse, so the guide shows its pointer; after a touch it is a finger.
+    const pointer = () => run("return document.querySelector('.finger').className");
     await tap('So benutzt du die App');
+    assert.equal(await pointer(), 'finger mouse');
+    await look('guide-mouse');
+    await run("dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))");
+    await until('a finger', async () => (await pointer()).split(' ')[1] !== 'mouse');
     await until('the names after a tap on “Neues Spiel”', () => run("return document.querySelectorAll('.guide-scene .text-field').length === 3"), 120);
     await tap('Überspringen');
     await page('settings', 'Einführung');
     await tap('So benutzt du die App', 'Überspringen');
     await says('Am Tisch');
+    // With large letters the words need the whole screen. The finger waits until one has scrolled down to the picture, and takes nothing away.
+    await screen(360, 640);
+    await run("document.documentElement.style.fontSize = '200%'");
+    await tap('So benutzt du die App', 'Weiter');
+    await says('Deine Karten');
+    const scrolled = () => run("const page = document.querySelector('.guide'); return [page.scrollTop, page.scrollHeight > page.clientHeight + 50, !!document.querySelector('[data-aim]')]");
+    await sleep(2500);
+    assert.deepEqual(await scrolled(), [0, true, false]);
+    await run("const page = document.querySelector('.guide'); page.scrollTop = page.scrollHeight");
+    await until('the finger points at something', async () => (await scrolled())[2]);
+    await run("document.querySelector('.guide').scrollTop = 0");
+    await sleep(2500);
+    assert.equal((await scrolled())[0], 0);
+    await tap('Überspringen');
+    await run("document.documentElement.removeAttribute('style')");
+    await screen(360, 720);
     await driver('POST', '/url', { url: `${HOME}#/` });
+    await says('Noch keine Spiele');
+  },
+  async 'tells how to get the app onto the home screen, as the device and the browser need it'() {
+    const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+    const become = async (agent, touch = 5) => {
+      await page('settings', 'Am Tisch');
+      await run(`for (const [name, value] of [['userAgent', arguments[0]], ['maxTouchPoints', arguments[1]]]) Object.defineProperty(navigator, name, { value, configurable: true })`, agent, touch);
+      await page('', 'Noch keine Spiele');
+    };
+    // Firefox on a computer cannot do it, so nothing is said.
+    assert.ok(!(await text()).includes('Startbildschirm') && !(await text()).includes('Als App'));
+
+    await become('Mozilla/5.0 (Android 14; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0');
+    await look('install-row');
+    await tap('App auf den Startbildschirm legen');
+    await says('App zum Startbildschirm hinzufügen');
+    await look('install-firefox');
+    assert.ok(!(await text()).includes('Sie beginnt leer'));
+    await tap('Schließen');
+
+    // On an iPhone the installed app begins empty, so the introduction tells it before anything else.
+    await become(`${IOS} Version/18.6 Mobile/15E148 Safari/604.1`);
+    await page('settings/introduction', 'Willkommen');
+    await tap('Weiter');
+    await says('App auf den Home-Bildschirm legen');
+    await says('Zu Home-Bildschirm hinzufügen');
+    await says('Sie beginnt leer');
+    await look('install-tour');
+    await run("document.documentElement.style.fontSize = '200%'");
+    await look('install-tour-large');
+    await run("document.documentElement.removeAttribute('style')");
+
+    await become('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15', 0);
+    await tap('App ins Dock legen');
+    await says('Zum Dock hinzufügen');
+    await look('install-mac');
+    await tap('Schließen');
+
+    // Where the browser asks by itself there is a button for it, which goes with the question.
+    await become('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', 0);
+    assert.ok(!(await text()).includes('Als App'));
+    const offer = () => run(`const event = new Event('beforeinstallprompt', { cancelable: true });
+      event.prompt = () => { window.questions = (window.questions ?? 0) + 1; };
+      dispatchEvent(event); return event.defaultPrevented`);
+    assert.equal(await offer(), true);
+    await tap('Als App installieren');
+    assert.equal(await run('return window.questions'), 1);
+    assert.ok(!(await text()).includes('Als App'));
+    // Dismissed, it is only left in the settings, until the app is installed.
+    await offer();
+    await says('Als App installieren');
+    await tap('Ausblenden');
+    assert.ok(!(await text()).includes('Als App'));
+    await page('settings', 'Als App installieren');
+    await look('install-settings');
+    await run("dispatchEvent(new Event('appinstalled'))");
+    assert.ok(!(await text()).includes('Als App'));
+
+    await run("localStorage.removeItem('clue-detective.setting.install_dismissed')");
+    await page('', 'Noch keine Spiele');
+    await driver('POST', '/refresh');
     await says('Noch keine Spiele');
   },
   async 'says what is missing before a game can begin'() {
@@ -324,6 +408,23 @@ const steps = {
     await is('Leuchter, Ben', 'hat die Karte nicht');
     await says('Eingetragen');
   },
+  async 'a card that was shown cannot be one of none, and the message about it goes with the notes'() {
+    const none = async () => { await tap('Clara', 'Oberst von Gatow', 'Dolch', 'Billardzimmer', 'Hat keine davon'); await gone('dialog'); };
+    await none();
+    await says('Clara hat schon gezeigt: Oberst von Gatow. Der Haken dort bleibt.');
+    await is('Oberst von Gatow, Clara', 'hat die Karte');
+    await is('Dolch, Clara', 'hat die Karte nicht');
+    await look('none-shown');
+    await tap('Rückgängig');
+    await is('Dolch, Clara', 'noch offen');
+    await none();
+    await says('Clara hat schon gezeigt');
+    await tap('Notizen verdecken');
+    await says('verdeckt');
+    assert.ok(!(await text()).includes('Gatow'));
+    await tap('Notizen zeigen', 'Dolch, Clara', 'Dolch, Clara', 'Dolch, Clara', 'Billardzimmer, Clara', 'Billardzimmer, Clara', 'Billardzimmer, Clara');
+    await is('Billardzimmer, Clara', 'noch offen');
+  },
   async 'taps go through the marks and keep the focus'() {
     await tap('Dolch, Ben');
     await is('Dolch, Ben', 'hat die Karte nicht');
@@ -341,6 +442,21 @@ const steps = {
     await is('Pistole, David', 'hat die Karte vielleicht');
     await tap('Pistole, David');
     await is('Pistole, David', 'noch offen');
+  },
+  async 'a field that is emptied again leaves nothing behind, nor does what followed from it'() {
+    // What the table shows, not only what it says to a screen reader.
+    const shown = () => run("return [...document.querySelectorAll('tbody .field')].map((e) => [e.getAttribute('aria-label'), e.className, e.innerHTML].join(' '))");
+    const before = await shown();
+    const name = before.find((field) => /, Lösung: noch offen/.test(field)).split(':')[0];
+    await tap(name);
+    await tap(name);
+    await is(name, 'ist die Lösung');
+    const followed = (await shown()).filter((field, index) => field !== before[index]);
+    assert.ok(followed.some((field) => field.includes('erschlossen')), followed.join());
+    await tap(name);
+    await tap(name);
+    await is(name, 'noch offen');
+    assert.deepEqual(await shown(), before);
   },
   async 'Escape closes what lies over the page'() {
     await tap('Mehr');
@@ -498,7 +614,19 @@ const steps = {
   },
   async 'laying the phone down covers the notes, picking it up shows them'() {
     await page('settings/table', 'Beim Hinlegen verdecken');
-    await tap('Beim Hinlegen verdecken', 'Beim Hochnehmen wieder zeigen');
+    const usable = () => run("return [...document.querySelectorAll('.switch input')].slice(0, 2).map((e) => !e.disabled)");
+    // So far nothing has told how it is held, as on a computer with a touch screen.
+    await says('Hier nicht verfügbar');
+    assert.deepEqual(await usable(), [false, false]);
+    await look('no-sensors');
+    await tilt(50, 50);
+    await gone('.unavailable');
+    assert.deepEqual(await usable(), [true, false]);
+    await says('Geht nur zusammen mit „Beim Hinlegen verdecken“.');
+    await look('only-together');
+    await tap('Beim Hinlegen verdecken');
+    assert.deepEqual(await usable(), [true, true]);
+    await tap('Beim Hochnehmen wieder zeigen');
     await look('at-the-table');
     await tap('Winkel zum Verdecken und Zeigen');
     await tilt(50);
@@ -773,7 +901,15 @@ const steps = {
       for (const theme of ['light', 'dark']) for (const [page, open] of Object.entries(pages)) {
         await open();
         await run("document.documentElement.style.fontSize = arguments[0]; document.documentElement.dataset.theme = arguments[1]", `${letters * 100}%`, theme);
-        if (page.startsWith('guide')) await painted();
+        if (page.startsWith('guide')) {
+          await painted();
+          // With large letters the words come first, and the picture waits below them for whoever has read them.
+          await run(`const aimed = document.querySelector('[data-aim]'), guide = document.querySelector('.guide');
+            if (!aimed || guide.scrollHeight <= guide.clientHeight) return;
+            guide.scrollTop = guide.scrollHeight;
+            const above = guide.getBoundingClientRect().top - aimed.getBoundingClientRect().top;
+            if (above > 0) guide.scrollTop -= above + 8`);
+        }
         await shot(`${size}-${theme}-${page}`);
         for (const fault of await run(LAYOUT)) faults.push(`${size}, ${theme}, ${page}: ${fault}`);
       }
@@ -811,6 +947,10 @@ const steps = {
     await says('Your way of playing');
     await says('of 4: ');
     await look('update-setting');
+    await tap('Next');
+    await says('One of three cards');
+    await says('Set question marks');
+    await look('update-questions');
     await tap('Let’s go');
     await says('New game');
     await driver('POST', '/refresh');
@@ -949,6 +1089,34 @@ const steps = {
     await gone('dialog');
     await says('Entered');
     for (const card of ['Oberst von Gatow', 'Pistole', 'Salon']) await is(`${card}, Ben`, 'open, one of three according to entry 1');
+    // If the user wants it, a question mark stands there too. It is nobody's mark, so the next tap goes on from it.
+    const here = await run('return location.hash.slice(2)');
+    const questions = async () => { await page('settings/table', 'Set question marks'); await tap('Set question marks'); await page(here, 'Finish game'); };
+    await questions();
+    const maybe = 'may have the card, one of three according to entry 1';
+    for (const card of ['Oberst von Gatow', 'Pistole', 'Salon']) await is(`${card}, Ben`, maybe);
+    await look('questions');
+    await tap('Pistole, Ben');
+    await is('Pistole, Ben', 'does not have the card');
+    await is('Salon, Ben', maybe);
+    await tap('Pistole, Ben');
+    await is('Pistole, Ben', 'has the card');
+    await is('Salon, Ben', 'open');
+    await tap('Pistole, Ben');
+    await is('Pistole, Ben', maybe);
+    await questions();
+    await is('Pistole, Ben', 'open, one of three according to entry 1');
+    // A slip with "none" can be taken back, with the tick that it has replaced.
+    await tap('Pistole, Clara', 'Pistole, Clara');
+    await is('Pistole, Clara', 'has the card');
+    await tap('Clara', 'Oberst von Gatow', 'Pistole', 'Salon', 'Has none of them');
+    await gone('dialog');
+    await is('Pistole, Clara', 'does not have the card');
+    await says('Entered: Clara has none of them.');
+    await tap('Undo');
+    await is('Pistole, Clara', 'has the card');
+    await is('Salon, Clara', 'open');
+    await tap('Pistole, Clara', 'Pistole, Clara');
     // Nobody else has one: for the next player the cards are still chosen.
     await tap('Clara', 'Oberst von Gatow', 'Pistole', 'Salon', 'Has none of them');
     await gone('dialog');
@@ -997,6 +1165,13 @@ const steps = {
     await tap('Oberst von Gatow, Solution', 'Oberst von Gatow, Solution');
     await says('Something can be worked out.');
     await says('found');
+    // The same hint again has to be asked for again.
+    await tap('Oberst von Gatow, Solution', 'Oberst von Gatow, Solution');
+    await is('Oberst von Gatow, Solution', 'open');
+    await says('Something can be worked out.');
+    await tap('Where?');
+    await says('Take a closer look at “Oberst von Gatow”.');
+    await tap('Oberst von Gatow, Solution', 'Oberst von Gatow, Solution');
     await tap('Hide notes');
     assert.ok(!(await text()).includes('worked out'));
     await tap('Show notes');

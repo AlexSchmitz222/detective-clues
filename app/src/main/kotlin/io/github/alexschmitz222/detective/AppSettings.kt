@@ -60,6 +60,9 @@ class AppSettings(context: Context) {
     /** Offer to enter suspicions. Without it one marks only the table; what was entered stays in the games. */
     var suspicions by setting(stored.getBoolean("suspicions", true)) { putBoolean("suspicions", it) }
 
+    /** A question mark in the empty fields of somebody who has one of three cards, see NoteSheet. */
+    var questions by setting(stored.getBoolean("questions", false)) { putBoolean("questions", it) }
+
     /** The level of help for new games: the last one that was chosen; null before that. */
     var help by setting(Help.of(stored.getString(HELP, null))) { if (it == null) remove(HELP) else putString(HELP, it.id) }
 
@@ -116,6 +119,7 @@ class AppSettings(context: Context) {
         hideAngle = LayDown.ANGLE
         showAngleChoice = null
         suspicions = true
+        questions = false
         help = null
         theme = ThemeMode.SYSTEM
         wallpaperColours = false

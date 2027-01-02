@@ -63,6 +63,7 @@ enum class Step(@param:DrawableRes val icon: Int, @param:StringRes val title: In
     HIDE(R.drawable.ic_eye_off_outline, R.string.intro_hide, "0.5.0"),
     /** The levels of help are from 0.9.0, but there they were only told about. */
     PLAY(R.drawable.ic_cards_outline, R.string.intro_play, "0.9.1"),
+    ONE_OF(R.drawable.ic_help, R.string.intro_one_of, "0.11.0"),
     LOOK(R.drawable.ic_palette, R.string.look),
     UPDATES(R.drawable.ic_update, R.string.intro_updates),
     BACKUP(R.drawable.ic_import, R.string.intro_backup),
@@ -150,6 +151,10 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
             HelpChoice(model.usualHelp) { model.settings.help = it }
             SuspicionsToggle(model.settings)
         }
+        Step.ONE_OF -> {
+            Body(R.string.intro_one_of_text)
+            QuestionsToggle(model.settings)
+        }
         Step.LOOK -> {
             ThemeChoice(model.settings)
             WallpaperToggle(model.settings)
@@ -167,7 +172,6 @@ private fun ColumnScope.StepContent(step: Step, model: GamesModel, seen: String?
             Tip(R.drawable.ic_camera_outline, R.string.tip_photo)
             Tip(R.drawable.ic_pencil_outline, R.string.tip_table)
             Tip(R.drawable.ic_help_circle_outline, R.string.tip_signs)
-            Tip(R.drawable.ic_account_outline, R.string.tip_one_of)
             Tip(R.drawable.ic_flag_checkered, R.string.tip_finish)
             Tip(R.drawable.ic_account_multiple_outline, R.string.tip_again)
             Tip(R.drawable.ic_play, R.string.tip_shortcut)
@@ -202,6 +206,7 @@ private fun Summary(model: GamesModel, onStep: (Step) -> Unit) = Group(R.string.
     )
     Chosen(R.drawable.ic_lightbulb_on_outline, Step.PLAY, onStep, stringResource(R.string.sum_help, stringResource(helpName(model.usualHelp))))
     Chosen(Step.PLAY.icon, Step.PLAY, onStep, if (settings.suspicions) R.string.sum_suspicions_on else R.string.sum_suspicions_off)
+    Chosen(Step.ONE_OF.icon, Step.ONE_OF, onStep, if (settings.questions) R.string.sum_questions_on else R.string.sum_questions_off)
     Chosen(
         Step.LOOK.icon, Step.LOOK, onStep,
         when (settings.theme) {

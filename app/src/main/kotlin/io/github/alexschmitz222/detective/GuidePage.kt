@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 package io.github.alexschmitz222.detective
 
+import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +54,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
@@ -110,21 +114,24 @@ fun GuidePage(model: GamesModel, onDone: () -> Unit) {
     val lesson = lessons[page]
     BackHandler(page > 0) { page-- }
     val words = @Composable { modifier: Modifier -> Words(lesson, page == lessons.lastIndex, modifier) }
-    val picture = @Composable { modifier: Modifier -> key(page) { Demonstration(lesson, lessons.any { it.topic == Topic.SUSPICION }, model.library, modifier) } }
+    /** [room]: the height in which the picture can be seen. */
+    val picture = @Composable { room: Int, modifier: Modifier -> key(page) { Demonstration(lesson, lessons.any { it.topic == Topic.SUSPICION }, model.library, room, modifier) } }
+    // Each page begins at its top.
+    val scroll = key(page) { rememberScrollState() }
     val bar: @Composable ColumnScope.() -> Unit = { StepBar(page, lessons.size, stringResource(title(lesson)), stringResource(R.string.start), { page = it }, onDone) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxHeight < LowHeight) Row {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Skip(page < lessons.lastIndex, onDone)
-                words(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                words(Modifier.weight(1f).verticalScroll(scroll))
                 bar()
             }
-            picture(Modifier.weight(1f).fillMaxHeight().padding(Spacing.small))
+            picture(Int.MAX_VALUE, Modifier.weight(1f).fillMaxHeight().padding(Spacing.small))
         } else Column(Modifier.pageWidth()) {
             Skip(page < lessons.lastIndex, onDone)
-            Stacked(Modifier.weight(1f)) {
+            Stacked(scroll, Modifier.weight(1f)) { room ->
                 words(Modifier)
-                picture(Modifier.padding(Spacing.small))
+                picture(room, Modifier.padding(Spacing.small))
             }
             bar()
         }
@@ -133,9 +140,9 @@ fun GuidePage(model: GamesModel, onDone: () -> Unit) {
 
 /** The words and below them the picture, which takes the room that is left. With large letters that can be too little; then both scroll. */
 @Composable
-private fun Stacked(modifier: Modifier, content: @Composable () -> Unit) = BoxWithConstraints(modifier) {
+private fun Stacked(scroll: ScrollState, modifier: Modifier, content: @Composable (room: Int) -> Unit) = BoxWithConstraints(modifier) {
     val room = constraints.maxHeight
-    Layout(content, Modifier.verticalScroll(rememberScrollState())) { (words, picture), limits ->
+    Layout({ content(room) }, Modifier.verticalScroll(scroll)) { (words, picture), limits ->
         val above = words.measure(limits.copy(minHeight = 0))
         val below = picture.measure(Constraints.fixed(limits.maxWidth, maxOf(room - above.height, GuidePicture.roundToPx())))
         layout(limits.maxWidth, above.height + below.height) {
@@ -146,6 +153,9 @@ private fun Stacked(modifier: Modifier, content: @Composable () -> Unit) = BoxWi
 }
 
 private const val LARGE_FONT = 1.5f
+
+/** How much of what could be seen of the picture is enough to begin, see [Demonstration]. */
+private const val IN_SIGHT = 0.9f
 
 /** What this is, and the way out. On the last page the button is gone, but keeps its place, so that nothing jumps. */
 @Composable
@@ -200,10 +210,11 @@ private fun text(lesson: Lesson): Int = when (lesson.topic) {
 
 /**
  * The [lesson] as a moving picture of the app. It plays a few times by itself; without animations it is a still one. With [suspicions]
- * there is a button for them, where it does not take the room from the table.
+ * there is a button for them, where it does not take the room from the table. Where the words leave it no place on the screen, it waits until
+ * the user has scrolled down to it in the [room]: to show what it does, it scrolls too, and that would take the words away.
  */
 @Composable
-private fun Demonstration(lesson: Lesson, suspicions: Boolean, library: Library, modifier: Modifier) {
+private fun Demonstration(lesson: Lesson, suspicions: Boolean, library: Library, room: Int, modifier: Modifier) {
     val motion = rememberMotion()
     val target = remember { Target() }
     /** How many taps have been made. */
@@ -211,6 +222,7 @@ private fun Demonstration(lesson: Lesson, suspicions: Boolean, library: Library,
     var round by remember { mutableIntStateOf(0) }
     var over by remember { mutableStateOf(false) }
     val finger = remember { Finger() }
+    var inSight by remember { mutableStateOf(false) }
     LaunchedEffect(round) {
         val taps = lesson.taps
         if (taps.isEmpty()) return@LaunchedEffect
@@ -220,6 +232,7 @@ private fun Demonstration(lesson: Lesson, suspicions: Boolean, library: Library,
             done = 0
             delay(GuideTimes.READ.toLong())
             taps.forEachIndexed { index, tap ->
+                snapshotFlow { inSight }.first { it }
                 finger.goTo(target, tap.at)
                 finger.press.animateTo(1f, tween(GuideTimes.PRESS))
                 done = index + 1
@@ -231,7 +244,7 @@ private fun Demonstration(lesson: Lesson, suspicions: Boolean, library: Library,
         over = true
     }
     val shape = MaterialTheme.shapes.medium
-    Box(modifier) {
+    Box(modifier.onGloballyPositioned { inSight = it.boundsInRoot().height >= minOf(it.size.height, room) * IN_SIGHT }) {
         Surface(Modifier.fillMaxSize().border(Spacing.hair, MaterialTheme.colorScheme.outlineVariant, shape), shape) {
             BoxWithConstraints(
                 // Only to look at: no touch, no keyboard and no TalkBack gets in.
@@ -277,8 +290,14 @@ private class Finger {
     }
 }
 
-/** The tip of the index finger in the symbol, as a share of its size. */
-private val FingerTip = Offset(11f / 24f, 3f / 24f)
+/** What points at something: a finger, or the pointer of a mouse where there is nothing to touch. [tip]: as a share of the symbol's size. */
+private enum class Pointer(@param:DrawableRes val symbol: Int, val tip: Offset) {
+    FINGER(R.drawable.ic_cursor_pointer, Offset(11f / 24f, 3f / 24f)),
+    MOUSE(R.drawable.ic_cursor_default, Offset(6.5f / 24f, 2.5f / 24f)),
+}
+
+@Composable
+private fun pointer() = if (LocalConfiguration.current.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH) Pointer.MOUSE else Pointer.FINGER
 private const val PRESSED_SCALE = 0.85f
 
 /** Where it waits at the beginning, as a share of the picture. */
@@ -287,6 +306,7 @@ private val FingerRest = Offset(0.8f, 0.7f)
 @Composable
 private fun BoxScope.Hand(finger: Finger, target: Target) {
     val colors = MaterialTheme.colorScheme
+    val pointer = pointer()
     val modifier = Modifier.align(Alignment.TopStart)
     Box(
         modifier.clearAndSetSemantics {}.offset { finger.place(target).round() - IntOffset(GuideRing.roundToPx() / 2, GuideRing.roundToPx() / 2) }.size(GuideRing)
@@ -294,18 +314,18 @@ private fun BoxScope.Hand(finger: Finger, target: Target) {
             .border(TableSizes.changedFrame + GuideEdge, colors.surface, CircleShape).padding(GuideEdge).border(TableSizes.changedFrame, colors.primary, CircleShape),
     )
     Box(
-        modifier.offset { (finger.place(target) - FingerTip * GuideFinger.toPx()).round() }
+        modifier.offset { (finger.place(target) - pointer.tip * GuideFinger.toPx()).round() }
             .graphicsLayer {
-                transformOrigin = TransformOrigin(FingerTip.x, FingerTip.y)
+                transformOrigin = TransformOrigin(pointer.tip.x, pointer.tip.y)
                 scaleX = 1f - (1f - PRESSED_SCALE) * finger.press.value
                 scaleY = scaleX
             },
     ) {
         // An edge in the colour of the page, so that it can be seen on everything.
         for (x in listOf(-GuideEdge, GuideEdge)) for (y in listOf(-GuideEdge, GuideEdge)) SymbolIcon(
-            R.drawable.ic_cursor_pointer, null, Modifier.offset(x, y), GuideFinger, colors.surface,
+            pointer.symbol, null, Modifier.offset(x, y), GuideFinger, colors.surface,
         )
-        SymbolIcon(R.drawable.ic_cursor_pointer, null, size = GuideFinger, tint = colors.onSurface)
+        SymbolIcon(pointer.symbol, null, size = GuideFinger, tint = colors.onSurface)
     }
 }
 

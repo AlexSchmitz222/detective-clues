@@ -26,7 +26,13 @@ fun helpText(help: Help): String = when (help) {
 fun Node.helpChoice(help: Help, onChange: (Help) -> Unit) = el("div", "help-choice", key = "help-level") {
     val level = Texts.level_of(help.ordinal + 1, Help.entries.size, helpName(help))
     el("p", text = level)
-    slider(Texts.help_level(), level, help.ordinal, Help.entries.indices) { onChange(Help.entries[it]) }
+    el("div", "stops") {
+        slider(Texts.help_level(), level, help.ordinal, Help.entries.indices) { onChange(Help.entries[it]) }
+        el("div", "marks") {
+            this["aria-hidden"] = "true"
+            for (stop in Help.entries) el("span", key = stop.name)
+        }
+    }
     el("p", "small", helpText(help))
 }
 
@@ -53,11 +59,13 @@ private fun App.help(game: Game, help: Help) {
 fun Node.hintNote(app: App, game: Game) {
     val result = app.deduction(game) ?: return
     val conflict = result.conflict
+    val card = if (conflict == null) Hints.card(NoteSheet(game, emptyMap()), result.cells) else CONFLICT
+    // Once there is something else to tell: else the next hint for it would come without being asked for.
+    if (app.hinted != card) app.hinted = null
     if (conflict != null) {
         if (app.hinted == CONFLICT) conflictNote(app, game, conflict) else levelNote(Icons.alert_outline, Texts.hint_conflict()) { app.hinted = CONFLICT; app.draw() }
         return
     }
-    val card = Hints.card(NoteSheet(game, emptyMap()), result.cells)
     when (card) {
         null -> levelNote(Icons.lightbulb_on_outline, Texts.hint_none())
         app.hinted -> levelNote(Icons.lightbulb_on_outline, Texts.hint_card(game.card(card).name))

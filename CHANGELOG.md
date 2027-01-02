@@ -5,6 +5,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-02
+
+### Added
+
+- Question marks by themselves, if you want: when somebody has one of three cards, the empty fields get a question mark beside the small
+  number. It goes as soon as one of the cards has a tick. The switch is under “At the table” and is shown once after the update.
+- “Has none of them” can be undone, with the marks that were there before.
+- Small strokes under the slider for the level of help mark its four stops.
+- “How to use the app” shows the pointer of a mouse instead of a finger if you work with a mouse.
+- Web app: it tells how to get it onto the home screen, into the Dock or among the programs, step by step for your device and browser. The
+  hint is on the first page and in the settings; on an iPhone, iPad or Mac with Safari it is also in the introduction, before the first game.
+
+### Changed
+
+- A switch that cannot be used right now is grey as a whole. If the device or browser cannot tell that it is laid down, a note above the
+  switches says so; the web app now also notices when a browser offers the sensors but they stay silent.
+- The texts speak of your device instead of your phone: the web app also runs on tablets and computers.
+
+### Fixed
+
+- “Has none of them” for a card that the player has already shown was accepted without a word. Now the app says so, and the tick stays.
+- On the level “Hints” the app could name a card without being asked, if you had asked for the same card before.
+- Small numbers of entries in a narrow field could be cut off and then look like the number of another entry.
+- “How to use the app” with large letters: every page begins at its top, and the picture waits until you have scrolled down to it instead of
+  scrolling the text away while you read.
+- The overview of recent apps no longer shows your cards while you set up a new game (from Android 13 on).
+- Web app: a field that was tapped until it is empty kept showing its question mark. Signs that had gone could also stay visible
+  while a game was played back.
+
 ## [0.10.0] - 2027-01-01
 
 ### Added

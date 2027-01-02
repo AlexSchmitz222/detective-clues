@@ -12,9 +12,13 @@ enum class Step(val icon: String, private val message: Message, private val sinc
     /** After an update instead of [WELCOME]: what is new. */
     NEWS(Icons.party_popper, Texts.intro_news),
     WELCOME(Icons.cards_outline, Texts.intro_welcome),
+
+    /** Before the first game, and before all that is chosen here, if the installed app begins without what was done here. */
+    INSTALL(Icons.plus_box_outline, Texts.web_install),
     HIDE(Icons.eye_off_outline, Texts.intro_hide),
     /** The levels of help are from 0.9.0, but there they were only told about. */
     PLAY(Icons.cards_outline, Texts.intro_play, "0.9.1"),
+    ONE_OF(Icons.help, Texts.intro_one_of, "0.11.0"),
     LOOK(Icons.palette, Texts.look),
     BACKUP(Icons.import, Texts.intro_backup),
     TIPS(Icons.lightbulb_on_outline, Texts.intro_tips),
@@ -22,7 +26,7 @@ enum class Step(val icon: String, private val message: Message, private val sinc
     /** What was chosen on the pages before, to check it once more. */
     DONE(Icons.check_circle_outline, Texts.intro_done);
 
-    val title get() = message()
+    val title get() = (Install.way?.title.takeIf { this == INSTALL } ?: message)()
 
     companion object {
         /** The pages with settings that somebody who had the version [seen] does not know yet. */
@@ -36,14 +40,23 @@ class Tour private constructor(val steps: List<Step>, val since: String? = null)
 
     companion object {
         /** At the start of the app: for new users, and after an update; else null. */
-        fun toBegin(seen: String?, empty: Boolean): Tour? = when {
-            seen == null -> again(empty)
+        fun toBegin(seen: String?, empty: Boolean, way: InstallWay? = Install.way): Tour? = when {
+            seen == null -> again(empty, way)
             Versions.isNewer(VERSION, seen) -> Tour(listOf(Step.NEWS) + Step.newSince(seen), seen)
             else -> null
         }
 
         /** The offer to import is for those who have no game yet. */
-        fun again(empty: Boolean) = Tour(Step.entries.filter { it != Step.NEWS && (it != Step.BACKUP || empty) })
+        fun again(empty: Boolean, way: InstallWay? = Install.way) = Tour(
+            Step.entries.filter {
+                when (it) {
+                    Step.NEWS -> false
+                    Step.INSTALL -> way?.apart == true
+                    Step.BACKUP -> empty
+                    else -> true
+                }
+            },
+        )
     }
 }
 
@@ -85,6 +98,7 @@ private fun Node.content(app: App, step: Step, since: String?, onStep: (Step) ->
             el("p", text = Texts.intro_privacy())
             languageChoice(app)
         }
+        Step.INSTALL -> Install.way?.let { installSteps(app, it) }
         Step.HIDE -> {
             el("p", text = Texts.intro_hide_text())
             autoHideSwitches(app)
@@ -94,6 +108,10 @@ private fun Node.content(app: App, step: Step, since: String?, onStep: (Step) ->
             usualHelpChoice(app)
             suspicionsSwitch(app)
         }
+        Step.ONE_OF -> {
+            el("p", text = Texts.intro_one_of_text())
+            questionsSwitch(app)
+        }
         Step.LOOK -> themeChoice(app)
         Step.BACKUP -> {
             el("p", text = Texts.intro_backup_text())
@@ -102,7 +120,7 @@ private fun Node.content(app: App, step: Step, since: String?, onStep: (Step) ->
         }
         Step.TIPS -> for ((icon, text) in listOf(
             Icons.camera_outline to Texts.tip_photo(), Icons.pencil_outline to Texts.tip_table(), Icons.help_circle_outline to Texts.tip_signs(),
-            Icons.account_outline to Texts.tip_one_of(), Icons.flag_checkered to Texts.tip_finish(), Icons.account_multiple_outline to Texts.tip_again(),
+            Icons.flag_checkered to Texts.tip_finish(), Icons.account_multiple_outline to Texts.tip_again(),
             Icons.play to Texts.web_tip_reopen(), Icons.cog_outline to Texts.tip_settings(),
         )) el("div", "tip") { icon(icon); el("p", text = text) }
         Step.DONE -> {
@@ -133,6 +151,7 @@ private fun Node.summary(app: App, onStep: (Step) -> Unit) {
     )
     chosen(Icons.lightbulb_on_outline, Step.PLAY, onStep, Texts.sum_help(helpName(app.usualHelp)), "help")
     chosen(Step.PLAY.icon, Step.PLAY, onStep, if (settings.suspicions) Texts.sum_suspicions_on() else Texts.sum_suspicions_off())
+    chosen(Step.ONE_OF.icon, Step.ONE_OF, onStep, if (settings.questions) Texts.sum_questions_on() else Texts.sum_questions_off())
     chosen(
         Step.LOOK.icon, Step.LOOK, onStep,
         when (settings.theme) {

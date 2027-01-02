@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
 import io.github.alexschmitz222.detective.core.Aim
@@ -170,7 +172,7 @@ private fun TableActions.tapOn(sheet: NoteSheet, cell: Cell, mine: Boolean, inEn
         !mine && origin == Origin.DERIVED -> ({ onWhy(cell) })
         sheet.game.finished -> ({ onHold(cell) })
         mine -> ({ onSeen(cell) })
-        else -> ({ onMark(cell, Marks.next(sheet.game.marks[cell])) })
+        else -> ({ onMark(cell, sheet.next(cell)) })
     }
 }
 
@@ -263,7 +265,7 @@ fun among(state: String, field: Field): String =
 @Composable
 private fun CertainField(card: String, owner: Owner, mark: String, note: OwnMark?, modifier: Modifier, onHold: (() -> Unit)?) = FieldBox(
     stringResource(R.string.field, card, owner.name, noted(stringResource(fieldState(mark, owner.id == SOLUTION)), note)),
-    MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant, markIcon(mark), modifier, onHold = onHold, corner = note?.sign,
+    MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurfaceVariant, markIcon(mark), modifier, onHold = onHold, corner = listOfNotNull(note?.sign),
 )
 
 /** A field that the app has worked out: the sign stands in a circle, and a tap tells why. */
@@ -274,7 +276,7 @@ private fun DerivedField(card: String, owner: Owner, has: Boolean, note: OwnMark
     val state = stringResource(R.string.field_derived, stringResource(fieldState(has, owner.id == SOLUTION)))
     FieldBox(
         stringResource(R.string.field, card, owner.name, noted(state, note)), background, content, derivedIcon(has),
-        modifier, stringResource(R.string.why), onWhy, onHold, corner = note?.sign,
+        modifier, stringResource(R.string.why), onWhy, onHold, corner = listOfNotNull(note?.sign),
     )
 }
 
@@ -300,13 +302,13 @@ private fun SeenField(
 }
 
 /**
- * What all fields look like: an [icon] or a [sign] of the user's own in the middle, another one small in the [corner].
+ * What all fields look like: an [icon] or a [sign] of the user's own in the middle, another one small in the [corner], the first that fits.
  * Without [onTap] it cannot be tapped, but perhaps still be held.
  */
 @Composable
 private fun FieldBox(
     description: String, background: Color, content: Color, @DrawableRes icon: Int?, modifier: Modifier,
-    action: String? = null, onTap: (() -> Unit)? = null, onHold: (() -> Unit)? = null, sign: String? = null, corner: String? = null,
+    action: String? = null, onTap: (() -> Unit)? = null, onHold: (() -> Unit)? = null, sign: String? = null, corner: List<String> = emptyList(),
 ) {
     val shape = MaterialTheme.shapes.extraSmall
     val all = stringResource(R.string.all_marks)
@@ -326,11 +328,18 @@ private fun FieldBox(
     ) {
         if (icon != null) SymbolIcon(icon, null, tint = content)
         if (sign != null) Text(sign, Modifier.clearAndSetSemantics {}, color = content, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
-        if (corner != null) Text(
-            corner, Modifier.align(Alignment.TopEnd).padding(horizontal = Spacing.tiny).clearAndSetSemantics {}, color = content,
-            style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false,
-        )
+        if (corner.isNotEmpty()) FirstThatFits(corner, content, Modifier.align(Alignment.TopEnd).padding(horizontal = Spacing.tiny).clearAndSetSemantics {})
     }
+}
+
+/** Of these [texts] the first one that is not too wide, else the last one. */
+@Composable
+private fun FirstThatFits(texts: List<String>, color: Color, modifier: Modifier) = Layout(
+    { for (text in texts) Text(text, color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }, modifier,
+) { all, limits ->
+    val measured = all.map { it.measure(Constraints()) }
+    val fits = measured.firstOrNull { it.width <= limits.maxWidth } ?: measured.last()
+    layout(fits.width, fits.height) { fits.place(0, 0) }
 }
 
 @DrawableRes

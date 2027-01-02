@@ -55,10 +55,13 @@ sealed interface Sheet {
     /** Before something that cannot be taken back. */
     class Ask(val title: String, val text: String, val yes: String, val onYes: () -> Unit) : Sheet
     data object NotSaved : Sheet
+
+    /** How to put the app onto the home screen by hand. */
+    data class Installing(val way: InstallWay) : Sheet
 }
 
-/** Something that was done, with one [action] that can still be taken. */
-class Note(val text: String, val label: String? = null, val action: () -> Unit = {})
+/** Something that was done, with one [action] that can still be taken. [telling]: it names what only I know, so it goes when the notes are covered. */
+class Note(val text: String, val label: String? = null, val telling: Boolean = false, val action: () -> Unit = {})
 
 /** What came of an export or import. */
 class Outcome(val good: Boolean, val text: String)
@@ -100,7 +103,7 @@ class App(private val store: Store, private val root: HTMLElement) {
     var setup: SetupState? = null
     var editing: EditionState? = null
     var playback: Playback? = null
-    val replays = Replays(::draw)
+    val replays = Replays(settings, ::draw)
     val photo = PhotoSearch(::draw)
 
     /** The introduction or the news, in place of all pages. */
@@ -134,6 +137,7 @@ class App(private val store: Store, private val root: HTMLElement) {
         window.addEventListener("storage", { games = store.games(); readLibrary(); draw() })
         Motion.onAngle = { angle -> if (route == Route.Angle && this.angle != angle.roundToInt()) { this.angle = angle.roundToInt(); draw() } }
         Motion.onMove = ::moved
+        Pointing.watch()
         val last = settings.lastGame
         if (window.location.hash.isEmpty() && last != null && game(last)?.finished == false) {
             // Opened again in the middle of a game: go on there, with the list of games behind it.
@@ -147,6 +151,7 @@ class App(private val store: Store, private val root: HTMLElement) {
         document.addEventListener("click", { if (settings.autoHide) Motion.ask(::cannotTell) }, js("({once: true, capture: true})"))
         applyLook()
         if (tour == null && settings.guideDue || route == Route.Guide) beginGuide() else draw()
+        Motion.check(::draw)
     }
 
     private fun beginGuide() {
@@ -333,7 +338,7 @@ class App(private val store: Store, private val root: HTMLElement) {
     }
 
     /** With what the app has worked out, if it is to fill that in and not only to give hints. */
-    fun noteSheet(game: Game) = NoteSheet(game, if (game.help == Help.COMBINE) deduction(game)?.cells.orEmpty() else emptyMap())
+    fun noteSheet(game: Game) = NoteSheet(game, if (game.help == Help.COMBINE) deduction(game)?.cells.orEmpty() else emptyMap(), settings.questions)
 
     fun celebrate() = Party.begin(settings.confetti, settings.sound)
 
@@ -349,6 +354,7 @@ class App(private val store: Store, private val root: HTMLElement) {
     fun hide(hide: Boolean, byLaying: Boolean = false) {
         // All others stay: laying the phone down must not answer a question or take away a message.
         if (hide && sheet?.telling == true) sheet = null
+        if (hide && note?.telling == true) dismissNote()
         if (hide) {
             playback?.pause()
             // A finger that still rests on a field would open its sheet in a moment.

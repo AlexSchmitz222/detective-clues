@@ -88,6 +88,7 @@ private fun App.sheetNode(sheet: Sheet, game: Game?): Node? {
         }) { el("p", text = sheet.text) }
         is Sheet.EditMark -> around.markEditor(this, sheet)
         is Sheet.Symbol -> around.symbolSheet(this, sheet)
+        is Sheet.Installing -> around.sheet(sheet.way.title(), ::closeSheet, "installing") { installSteps(this@sheetNode, sheet.way) }
         Sheet.Photo -> setup?.let { state -> around.photoSheet(this) { closeSheet(); state.choose(it); draw() } }
         else -> if (game != null) around.gameSheet(this, game, sheet)
     }
@@ -150,14 +151,3 @@ private fun Node.winsPage(app: App) = subPage(app, Texts.wins()) {
 }
 
 private fun App.askToDelete(id: String) = ask(Texts.delete_game(), Texts.delete_game_text(), Texts.delete()) { delete(id) }
-
-/** How to get the app onto the home screen, as long as it is not there. */
-private fun Node.installRow(app: App) {
-    if (app.settings.installDismissed || Install.installed) return
-    val prompt = Install.prompt
-    if (prompt == null && !Install.apple) return
-    row(
-        words(Texts.web_install()), below = listOf(if (prompt != null) Texts.web_install_text() else Texts.web_install_ios()), icon = Icons.import, key = "install",
-        onTap = prompt?.let { { it(); Install.prompt = null; app.draw() } },
-    ) { tool(Icons.close_thick, Texts.web_dismiss()) { app.set { installDismissed = true } } }
-}

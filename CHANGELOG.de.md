@@ -5,6 +5,37 @@ Die vollständige, englische Liste steht in `CHANGELOG.md`. Diese hier zeigt die
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-02
+
+### Neu
+
+- Fragezeichen von selbst, wenn du magst: Hat jemand eine von drei Karten, steht in den leeren Feldern neben der kleinen Zahl auch ein
+  Fragezeichen. Es verschwindet, sobald eine der Karten einen Haken hat. Der Schalter steht unter „Am Tisch“.
+- „Hat keine davon“ lässt sich rückgängig machen, samt den Markierungen, die vorher da waren.
+- Kleine Striche unter dem Regler für die Hilfestufe markieren seine vier Stufen.
+- „So benutzt du die App“ zeigt einen Mauszeiger statt eines Fingers, wenn du mit der Maus arbeitest.
+- Web-App: Sie erklärt, wie du sie auf den Startbildschirm, ins Dock oder zu deinen Programmen legst, Schritt für Schritt für dein Gerät
+  und deinen Browser. Der Hinweis steht auf der ersten Seite und in den Einstellungen, auf iPhone, iPad und Mac mit Safari auch in der
+  Einführung vor dem ersten Spiel.
+
+### Geändert
+
+- Ein Schalter, der gerade nicht geht, ist jetzt als Ganzes ausgegraut. Merkt das Gerät oder der Browser nicht, wenn es hingelegt wird,
+  steht das als Hinweis über den Schaltern. Die Web-App erkennt nun auch, wenn ein Browser die Sensoren zwar anbietet, aber nichts von ihnen kommt.
+- Die Texte sprechen von deinem Gerät statt von deinem Handy: Die Web-App läuft auch auf Tablets und Computern.
+
+### Behoben
+
+- „Hat keine davon“ bei einer Karte, die der Mitspieler schon gezeigt hat, wurde stillschweigend angenommen. Jetzt sagt die App es dir, und
+  der Haken bleibt.
+- Auf der Stufe „Hinweise“ konnte die App eine Karte ungefragt nennen, wenn du schon einmal nach ihr gefragt hattest.
+- Kleine Zahlen konnten in schmalen Feldern abgeschnitten werden und dann wie die Nummer eines anderen Eintrags aussehen.
+- „So benutzt du die App“ mit großer Schrift: Jede Seite beginnt oben, und das Bild wartet, bis du zu ihm geblättert hast, statt dir den
+  Text beim Lesen wegzuschieben.
+- Die Übersicht der letzten Apps zeigt deine Karten nicht mehr, während du ein neues Spiel anlegst (ab Android 13).
+- Web-App: Ein Feld, das du bis zum leeren Zustand weitergetippt hast, zeigte weiter sein Fragezeichen. Auch beim Abspielen eines Spiels
+  konnten Zeichen stehen bleiben, die schon weg waren.
+
 ## [0.10.0] - 2027-01-01
 
 ### Neu
