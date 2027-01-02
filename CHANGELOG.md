@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-02
+
+### Added
+
+- The small numbers of “one of three cards” can be switched off, and the question marks without the numbers can be switched on. Both switches
+  are under “At the table” and are shown once after the update.
+
 ## [0.11.0] - 2027-01-02
 
 ### Added
